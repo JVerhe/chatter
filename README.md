@@ -151,7 +151,7 @@ The file `src/chatter-app/tsconfig.json` looks like this:
 
 The `"lib"` part tells the TypeScript compiler and language server that we are in the browser context and so we have access to the DOM.
 
-The `"rootDirs"` (plural) is telling the TypeScript compiler and language server that we might are going to merge the given paths together in one directory.
+The `"rootDirs"` (plural) is telling the TypeScript compiler and language server that we are going to merge the given paths together in one directory.
 
 This is such that we will be able to write, e.g., in `src/chatter-app/chat-client.ts` the following:
 
