@@ -3,7 +3,7 @@
 
 import { expect, describe, it } from 'vitest';
 
-import { MockWebSocket, MockWebSocketServer } from './ws-mock.js';
+import { MockWebSocket, MockWebSocketServer } from './ws-mock.mjs';
 
 // async function flushPromises() {
 //   await new Promise((resolve) => setTimeout(resolve));

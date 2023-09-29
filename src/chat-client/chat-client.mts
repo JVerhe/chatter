@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import { s } from '../lib/foo.js';
+import { s } from '../lib/foo.mjs';
 
 const ws = new WebSocket('ws://127.0.0.1:8080/');
 

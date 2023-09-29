@@ -3,8 +3,8 @@
 
 import { WebSocket, type RawData } from 'ws';
 import type { IncomingMessage } from 'node:http';
-import type { ChannelId, ChannelName, Message } from '../protocol/proto.js';
-import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.js';
+import type { ChannelId, ChannelName, Message } from '../protocol/proto.mjs';
+import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
 
 import Debug from 'debug';
 const debug = Debug('chatter:ChatServer');
@@ -26,7 +26,7 @@ export class ChatServer {
   start() {
     if (this.started) return;
     this.server.on('connection', (ws: IWebSocket, request: IncomingMessage | string | undefined) =>
-      this.onConnection(ws, request)
+      this.onConnection(ws, request),
     );
     this.server.on('error', (error: Error) => this.onServerError(error));
     this.server.on('close', () => this.onServerClose());

@@ -2,7 +2,7 @@
 // date: 2022-10-24
 
 import { WebSocket, type RawData } from 'ws'; // for the WebSocket.readyState values
-import type { IWebSocket, IWebSocketEvents, IWebSocketServer, IWebSocketServerEvents } from '../ws-interface.js';
+import type { IWebSocket, IWebSocketEvents, IWebSocketServer, IWebSocketServerEvents } from '../ws-interface.mjs';
 
 import Debug from 'debug';
 const debug = Debug('ws-mock');

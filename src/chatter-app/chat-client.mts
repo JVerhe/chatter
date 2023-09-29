@@ -25,5 +25,5 @@ textInput?.addEventListener('keydown', (e) => {
   }
 });
 
-import { s } from './lib/foo.js';
+import { s } from '../lib/foo.mjs';
 console.log(s);

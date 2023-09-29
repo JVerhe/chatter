@@ -84,24 +84,24 @@ You should see the following output (we shortened the output here a bit...):
 
 [10:46:40 AM] Building project '/Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/tsconfig.json'...
 
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.js.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.js
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.ts.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.ts
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.js.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.js
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.d.ts.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.d.ts
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/protocol/proto.js.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.mjs.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.mjs
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.mts.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.mts
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.mjs.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.mjs
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.d.mts.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-client/chat-client.d.mts
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/protocol/proto.mjs.map
 ... more lines ...
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.js.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.js
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.d.ts.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.d.ts
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.js.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.js
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.d.ts.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.d.ts
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.mjs.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.mjs
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.d.mts.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server.d.mts
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.mjs.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.mjs
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.d.mts.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chat-server/chat-server-script.d.mts
 ... more lines ...
 TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/tsconfig.tsbuildinfo
 
@@ -109,14 +109,14 @@ TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/tsconfig.
 
 [10:46:42 AM] Building project '/Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/src/chatter-app/tsconfig.json'...
 
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.js.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.js
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.ts.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.ts
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.js.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.js
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.d.ts.map
-TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.d.ts
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.mjs.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.mjs
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.mts.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/lib/foo.d.mts
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.mjs.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.mjs
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.d.mts.map
+TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/chat-client.d.mts
 TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/chatter-app/tsconfig.tsbuildinfo
 
 > chatter@1.0.0 copy-files
@@ -129,7 +129,7 @@ TSFILE: /Users/dirknuyens/Dropbox/teaching/p-en-o-cw/2022-2023-chatter/build/cha
 
 You should notice that the files in `lib` are in both projects (and are generated twice).
 
-The final command that we execute is to copy the `build/lib` directory inside of the `build/chatter-app` directory such that we obtain `build/chatter-app/lib` there as well... This way our JavaScript code on the web will be able to import from `"./lib/foo.js"`.
+The final command that we execute is to copy the `build/lib` directory inside of the `build/chatter-app` directory such that we obtain `build/chatter-app/lib` there as well... This way our JavaScript code on the web will be able to import from `"./lib/foo.mjs"`.
 
 ### The `tsconfig.json` file for the web app
 
@@ -138,7 +138,7 @@ The file `src/chatter-app/tsconfig.json` looks like this:
 ```json
 {
   "extends": "../../tsconfig-base.json",
-  "include": ["**/*.ts", "../lib/**/*.ts"],
+  "include": ["**/*.mts", "../lib/**/*.mts"],
   "compilerOptions": {
     "lib": ["es2022", "dom"],
     "types": [],
@@ -153,10 +153,10 @@ The `"lib"` part tells the TypeScript compiler and language server that we are i
 
 The `"rootDirs"` (plural) is telling the TypeScript compiler and language server that we are going to merge the given paths together in one directory.
 
-This is such that we will be able to write, e.g., in `src/chatter-app/chat-client.ts` the following:
+This is such that we will be able to write, e.g., in `src/chatter-app/chat-client.mts` the following:
 
 ```typescript
-import { s } from './lib/foo.js';
+import { s } from './lib/foo.mjs';
 console.log(s);
 ```
 
@@ -168,7 +168,7 @@ But the `"rootDirs"` option has instructed the language server to know that we w
 If you have correctly build the Node and the web code then we first start the chat server:
 
 ```shell
-DEBUG=* npx ts-node-esm src/chat-server/chat-server-script.ts
+DEBUG=* npx tsx src/chat-server/chat-server-script.mts
 ```
 
 (In fact we could have just build the web code as we are using the TypeScript code here for the Node part...)
@@ -212,19 +212,19 @@ Hit CTRL-C to stop the server
 [2023-02-14T23:34:02.123Z]  "GET /" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Safari/605.1.15"
 (node:52897) [DEP0066] DeprecationWarning: OutgoingMessage.prototype._headers is deprecated
 (Use `node --trace-deprecation ...` to show where the warning was created)
-[2023-02-14T23:34:02.153Z]  "GET /chat-client.js" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Safari/605.1.15"
-[2023-02-14T23:34:02.161Z]  "GET /lib/foo.js" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Safari/605.1.15"
+[2023-02-14T23:34:02.153Z]  "GET /chat-client.mjs" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Safari/605.1.15"
+[2023-02-14T23:34:02.161Z]  "GET /lib/foo.mjs" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.2 Safari/605.1.15"
 [2023-02-14T23:34:10.766Z]  "GET /" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"
-[2023-02-14T23:34:10.799Z]  "GET /chat-client.js" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"
-[2023-02-14T23:34:10.824Z]  "GET /lib/foo.js" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"
+[2023-02-14T23:34:10.799Z]  "GET /chat-client.mjs" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"
+[2023-02-14T23:34:10.824Z]  "GET /lib/foo.mjs" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36"
 ```
 
 Important to check is that you see lines which say
 
 ```
 GET /
-GET /chat-client.js
-GET /lib/foo.js
+GET /chat-client.mjs
+GET /lib/foo.mjs
 ```
 
-The first line is fetching the `index.html` file which is loading our `chat-client.js` script which imports the `./lib/foo.js` file...
+The first line is fetching the `index.html` file which is loading our `chat-client.mjs` script which imports the `./lib/foo.mjs` file...

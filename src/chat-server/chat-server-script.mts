@@ -1,5 +1,5 @@
 import { WebSocketServer } from 'ws';
-import { ChatServer } from './chat-server.js';
+import { ChatServer } from './chat-server.mjs';
 
 import Debug from 'debug';
 const debug = Debug('chatter:chat-server-script');

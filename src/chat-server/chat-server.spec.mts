@@ -3,8 +3,8 @@
 
 import { expect, describe, it, vi } from 'vitest';
 
-import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.js';
-import { ChatServer } from './chat-server.js';
+import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import { ChatServer } from './chat-server.mjs';
 
 async function flushPromises() {
   await new Promise<void>((resolve) => setTimeout(resolve));
