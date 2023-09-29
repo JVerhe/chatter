@@ -1,7 +1,7 @@
 // author: Dirk Nuyens
 // date: 2022-10-24
 
-import { WebSocket, RawData } from 'ws'; // for the WebSocket.readyState values
+import { WebSocket, type RawData } from 'ws'; // for the WebSocket.readyState values
 import type { IWebSocket, IWebSocketEvents, IWebSocketServer, IWebSocketServerEvents } from '../ws-interface.js';
 
 import Debug from 'debug';

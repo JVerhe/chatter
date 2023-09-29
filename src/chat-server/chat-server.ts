@@ -1,7 +1,7 @@
 // author: Dirk Nuyens
 // date: 2022-10-24
 
-import { WebSocket, RawData } from 'ws';
+import { WebSocket, type RawData } from 'ws';
 import type { IncomingMessage } from 'node:http';
 import type { ChannelId, ChannelName, Message } from '../protocol/proto.js';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.js';
