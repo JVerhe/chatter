@@ -9,8 +9,8 @@
     "test": "vitest run",
     "test-watch": "vitest",
     "coverage": "vitest run --coverage",
-    "lint": "eslint",
-    "lint-fix": "eslint -fix",
+    "lint": "eslint src/",
+    "lint-fix": "eslint -fix src/",
     "copy-files": "copyfiles -u 1 src/**/*.html src/**/*.css build/",
     "copy-lib": "copyfiles -u 1 build/lib/* build/chatter-app/"
   },
