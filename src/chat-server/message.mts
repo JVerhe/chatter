@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export class Message {
   private message_ID: number;
   private sender_ID: number;
