@@ -4,15 +4,15 @@
   "description": "P&O CW 2023-2024 chatter",
   "type": "module",
   "scripts": {
-    "build": "tsc --build tsconfig-build.json -v && npm run copy-files && npm run copy-lib",
-    "clean": "tsc --build tsconfig-build.json --clean",
+    "build": "tsc --build",
+    "clean": "tsc --build --clean",
     "test": "vitest run",
-    "test-watch": "vitest",
     "coverage": "vitest run --coverage",
+    "test-watch": "vitest",
     "lint": "eslint src/",
     "lint-fix": "eslint -fix src/",
-    "copy-files": "copyfiles -u 1 src/**/*.html src/**/*.css build/",
-    "copy-lib": "copyfiles -u 1 build/lib/* build/chatter-app/"
+    "prettier-check": "prettier --check src/",
+    "prettier": "prettier --write src/"
   },
   "author": "Dirk Nuyens, P&O CW 2023-2024",
   "license": "ISC",
@@ -23,7 +23,6 @@
     "@typescript-eslint/eslint-plugin": "6.7.3",
     "@vitest/coverage-c8": "0.33.0",
     "@vitest/coverage-v8": "0.34.6",
-    "copyfiles": "2.4.1",
     "eslint": "8.50.0",
     "eslint-config-prettier": "9.0.0",
     "prettier": "3.0.3",
@@ -34,6 +33,6 @@
   "dependencies": {
     "debug": "4.3.4",
     "ws": "8.14.2",
-    "zod": "3.22.2"
+    "zod": "3.22.4"
   }
 }
