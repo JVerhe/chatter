@@ -33,7 +33,18 @@ export class ServerConnection {
     const msg = JSON.stringify(request);
     this.ws.send(Buffer.from(msg, 'utf-8'));
     return new Promise((resolve, reject) => {
-      this.pendingResponses.set(request.id, [resolve, reject]);
+      const timeoutHandle = setTimeout(() => {
+        if (!this.pendingResponses.has(request.id)) {
+          reject('request timed out');
+        }
+      }, 2000);
+      this.pendingResponses.set(request.id, [
+        (obj) => {
+          clearTimeout(timeoutHandle);
+          resolve(obj);
+        },
+        reject,
+      ]);
     });
   }
 
