@@ -1,33 +1,36 @@
+//author: Florian De Smedt
+//date: 30/10/2023
+
 export class User {
-  #user_name: string;
+  #userName: string;
   #email: string;
-  #last_seen_utc_timestamp: Date;
-  #hashed_pass: string;
+  #lastSeenUtcTimestamp: Date;
+  #hashedPass: string;
   #channelIds: number[];
-  #self_destruct_at_utc_timestamp: Date;
+  #selfDestructAtUtcTimestamp: Date;
 
   constructor(
-    user_name: string,
+    userName: string,
     email: string,
-    last_seen_utc_timestamp: Date,
-    hashed_pass: string,
+    lastSeenUtcTimestamp: Date,
+    hashedPass: string,
     channelIds: number[],
-    self_destruct_at_utc_timestamp: Date,
+    selfDestructAtUtcTimestamp: Date,
   ) {
-    this.#user_name = user_name;
+    this.#userName = userName;
     this.#email = email;
-    this.#last_seen_utc_timestamp = last_seen_utc_timestamp;
-    this.#hashed_pass = hashed_pass;
+    this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
+    this.#hashedPass = hashedPass;
     this.#channelIds = channelIds;
-    this.#self_destruct_at_utc_timestamp = self_destruct_at_utc_timestamp;
+    this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
   }
 
   public setUserName(user_name: string) {
-    this.#user_name = user_name;
+    this.#userName = user_name;
   }
 
   public getUserName(): string {
-    return this.#user_name;
+    return this.#userName;
   }
 
   public setEmail(email: string) {
@@ -39,19 +42,19 @@ export class User {
   }
 
   public setLastSeenUtcTimestamp(last_seen_utc_timestamp: Date) {
-    this.#last_seen_utc_timestamp = last_seen_utc_timestamp;
+    this.#lastSeenUtcTimestamp = last_seen_utc_timestamp;
   }
 
   public getLastSeenUtcTimestamp(): Date {
-    return this.#last_seen_utc_timestamp;
+    return this.#lastSeenUtcTimestamp;
   }
 
   public setHashedPass(hashed_pass: string) {
-    this.#hashed_pass = hashed_pass;
+    this.#hashedPass = hashed_pass;
   }
 
   public getHashedPass(): string {
-    return this.#hashed_pass;
+    return this.#hashedPass;
   }
 
   public setChannelIds(channelIds: number[]) {
@@ -63,10 +66,10 @@ export class User {
   }
 
   public setSelfDestructAtUtcTimestamp(self_destruct_at_utc_timestamp: Date) {
-    this.#self_destruct_at_utc_timestamp = self_destruct_at_utc_timestamp;
+    this.#selfDestructAtUtcTimestamp = self_destruct_at_utc_timestamp;
   }
 
   public getSelfDestructAtUtcTimestamp(): Date {
-    return this.#self_destruct_at_utc_timestamp;
+    return this.#selfDestructAtUtcTimestamp;
   }
 }
