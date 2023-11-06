@@ -1,7 +1,6 @@
 // @author Briek Morel
 // @date 2023-11-01
 
-import type { lookup } from 'dns';
 import { z } from 'zod';
 
 export type UserId = string;
