@@ -37,13 +37,56 @@ export const MessageSendRequest = BaseClientRequest.extend({
 
 export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
 
-export const ClientRequest = z.discriminatedUnion('method', [LoginRequest, LogoutRequest, MessageSendRequest]);
+export const ChannelJoinRequest = BaseClientRequest.extend({
+  method: z.literal('channelJoin'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+
+export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
+
+export const ChannelLeaveRequest = BaseClientRequest.extend({
+  method: z.literal('channelLeave'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+
+export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
+
+export const ChannelCheckRequest = BaseClientRequest.extend({
+  method: z.literal('channelCheck'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+
+export type ChannelCheckRequest = z.infer<typeof ChannelCheckRequest>;
+
+export const ChannelAliveRequest = BaseClientRequest.extend({
+  method: z.literal('channelAlive'),
+  channel_id: z.string(),
+});
+
+export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
+
+export const ClientRequest = z.discriminatedUnion('method', [
+  LoginRequest,
+  LogoutRequest,
+  MessageSendRequest,
+  ChannelJoinRequest,
+  ChannelLeaveRequest,
+  ChannelCheckRequest,
+  ChannelAliveRequest,
+]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
 
 export interface IClientRequests {
   login: LoginRequest;
   logout: LogoutRequest;
   sendMessage: MessageSendRequest;
+  channelJoin: ChannelJoinRequest;
+  channelLeave: ChannelLeaveRequest;
+  ChannelCheck: ChannelCheckRequest;
+  channelAlive: ChannelAliveRequest;
 }
 
 export const BaseServerResponse = z.object({
