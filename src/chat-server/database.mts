@@ -10,10 +10,13 @@ export class Database {
   #messages: Message[] = [];
   #channels: Channel[] = [];
 
-  constructor() {}
-
-  async loadDB(file: string) {
-    const contents: string = await readFile(file, 'utf-8');
+  async loadDB(file: string): Promise<boolean> {
+    let contents: string = '';
+    try {
+      contents = await readFile(file, 'utf-8');
+    } catch {
+      return false;
+    }
 
     // Z Objects
     const userObj = z.object({
@@ -58,8 +61,9 @@ export class Database {
     for (const i of objects.channels) {
       this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs));
     }
+
+    return true;
   }
 
   // Methods
 }
-
