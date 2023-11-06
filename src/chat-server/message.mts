@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 export class Message {
   #id: number;
   #senderID: number;

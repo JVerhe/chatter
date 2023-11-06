@@ -10,6 +10,24 @@ export class Database {
   #messages: Message[] = [];
   #channels: Channel[] = [];
 
+  get users(): User[] {
+    return this.#users.slice();
+  }
+
+  get messages(): Message[] {
+    return this.#messages.slice();
+  }
+
+  get channels(): Channel[] {
+    return this.#channels.slice();
+  }
+
+  constructor(users: User[], messages: Message[], channels: Channel[]) {
+    this.#users = users;
+    this.#messages = messages;
+    this.#channels = channels;
+  }
+
   // Z Objects
   userObj = z.object({
     username: z.string(),
@@ -22,7 +40,7 @@ export class Database {
 
   messageObj = z.object({
     id: z.number(),
-    senderID: z.number(),
+    senderID: z.string(),
     channelID: z.number(),
     sendAtUtcTimestamp: z.date(),
   });
@@ -62,14 +80,7 @@ export class Database {
     // Add Users
     for (const i of parsed.data.users) {
       this.#users.push(
-        new User(
-          i.username,
-          i.email,
-          i.lastSeenUtcTimestamp,
-          i.hashedPass,
-          new Set(i.channelIDs),
-          i.selfDestructAtUtcTimestamp,
-        ),
+        new User(i.username, i.email, i.lastSeenUtcTimestamp, i.hashedPass, i.channelIDs, i.selfDestructAtUtcTimestamp),
       );
     }
 
