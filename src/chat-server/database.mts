@@ -77,18 +77,24 @@ export class Database {
   }
 
   /** SAVE METHODS **/
+  async saveDB(userFile: string, messageFile: string, channelFile: string) {
+    await this.saveUsers(userFile);
+    await this.saveMessages(messageFile);
+    await this.saveChannels(channelFile);
+  }
+
   // Users
   async saveUsers(file: string) {
-    await writeFile(userFile, JSON.stringify(this.#users));
+    await writeFile(file, JSON.stringify(this.#users));
   }
 
   // Messages
   async saveMessages(file: string) {
-    await writeFile(messageFile, JSON.stringify(this.#messages));
+    await writeFile(file, JSON.stringify(this.#messages));
   }
 
   // Channels
   async saveChannels(file: string) {
-    await writeFile(channelFile, JSON.stringify(this.#channels));
+    await writeFile(file, JSON.stringify(this.#channels));
   }
 }
