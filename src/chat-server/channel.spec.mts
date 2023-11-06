@@ -7,6 +7,7 @@ describe('Channel', () => {
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
 
+    expect(() => new Channel(id, user_id, message_id)).not.toThrow();
     const channel = new Channel(id, user_id, message_id);
 
     expect(channel.getID()).toEqual(id);

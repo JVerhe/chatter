@@ -1,12 +1,12 @@
 export class Channel {
   private ID: number;
-  private users_ID: string[];
-  private messages_ID: number[];
+  private usersID: string[];
+  private messagesID: number[];
 
   public constructor(ID: number, users: string[], messages: number[]) {
     this.ID = ID;
-    this.users_ID = users;
-    this.messages_ID = messages;
+    this.usersID = users;
+    this.messagesID = messages;
   }
 
   public getID(): number {
@@ -14,10 +14,10 @@ export class Channel {
   }
 
   public getUsers(): string[] {
-    return this.users_ID;
+    return this.usersID;
   }
 
   public getMessages(): number[] {
-    return this.messages_ID;
+    return this.messagesID;
   }
 }
