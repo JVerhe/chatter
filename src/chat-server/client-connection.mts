@@ -10,6 +10,10 @@ import {
   LoginRequest,
   LogoutRequest,
   BaseServerResponse,
+  ChannelJoinRequest,
+  ChannelLeaveRequest,
+  ChannelCheckRequest,
+  ChannelAliveRequest,
 } from '../protocol/proto.mjs';
 
 export class ClientConnection {
@@ -44,6 +48,10 @@ export class ClientConnection {
           this.onClientMessage(ws, req);
           break;
         }
+        case 'channelJoin': {
+          this.onClientChannelJoinRequest(ws, req);
+          break;
+        }
       }
     } catch (e) {
       console.error('Client sent invalid message');
@@ -64,6 +72,11 @@ export class ClientConnection {
   onClientLogoutRequest(_ws: IWebSocket, req: LogoutRequest) {
     debug('Received login request: %o', req);
     this.sendResponse({ id: req.id, result: 'success' });
+  }
+
+  onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest) {
+    debug('Received channeljoin request: %o', req);
+    this.sendResponse({ id: req.id, result: 'succes' });
   }
 
   onClientClose(code: number, reason: Buffer) {

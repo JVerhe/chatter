@@ -73,6 +73,15 @@ export class ServerConnection {
     await this.sendRequest('sendMessage', req);
   }
 
+  // missing certain checks
+  async ChannelJoin(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelJoin', req);
+  }
+
   handleServerMessage(data: RawData) {
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';
