@@ -52,6 +52,18 @@ export class ClientConnection {
           this.onClientChannelJoinRequest(ws, req);
           break;
         }
+        case 'channelLeave': {
+          this.onClientChannelLeaveRequest(ws, req);
+          break;
+        }
+        case 'channelCheck': {
+          this.onChannelCheckRequest(ws, req);
+          break;
+        }
+        case 'channelAlive': {
+          this.onChannelAliveRequest(ws, req);
+          break;
+        }
       }
     } catch (e) {
       console.error('Client sent invalid message');
@@ -76,6 +88,21 @@ export class ClientConnection {
 
   onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest) {
     debug('Received channeljoin request: %o', req);
+    this.sendResponse({ id: req.id, result: 'succes' });
+  }
+
+  onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
+    debug('Received channelleave request: %o', req);
+    this.sendResponse({ id: req.id, result: 'succes' });
+  }
+
+  onChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
+    debug('Received channelcheck request: %o', req);
+    this.sendResponse({ id: req.id, result: 'succes' });
+  }
+
+  onChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
+    debug('Received channelalive request: %o', req);
     this.sendResponse({ id: req.id, result: 'succes' });
   }
 

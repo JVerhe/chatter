@@ -1,6 +1,7 @@
 // @author Briek Morel
 // @date 2023-11-01
 
+import type { S } from 'vitest/dist/reporters-5f784f42.js';
 import { BaseServerResponse, type BaseClientRequest, type IClientRequests } from '../protocol/proto.mjs';
 import WebSocket, { type RawData } from 'ws';
 
@@ -74,12 +75,41 @@ export class ServerConnection {
   }
 
   // missing certain checks
-  async ChannelJoin(channel_id: string, email: string) {
+  // check if channel_id exists
+  // check if email is valid?
+  // check if user not yet in channel
+  async channelJoin(channel_id: string, email: string) {
     const req = {
       channel_id,
       email,
     };
     await this.sendRequest('channelJoin', req);
+  }
+
+  // TODO safety checks
+  async channelLeave(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelLeave', req);
+  }
+
+  // TODO
+  async channelCheck(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelCheck', req);
+  }
+
+  // TODO
+  async channelAlive(channel_id: string) {
+    const req = {
+      channel_id,
+    };
+    await this.sendRequest('channelAlive', req);
   }
 
   handleServerMessage(data: RawData) {
