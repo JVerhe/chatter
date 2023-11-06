@@ -1,18 +1,19 @@
-// author: Dirk Nuyens
+// author: Dirk Nuyens, Briek Morel
 // date: 2023-10-30
 
-import { WebSocket, type RawData } from 'ws';
 import type { IncomingMessage } from 'node:http';
-import type { ChannelId, ChannelName, Message } from '../protocol/proto.mjs';
+import { type ChannelId, type ChannelName } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
+import { ClientConnection } from './client-connection.mjs';
 
 import Debug from 'debug';
-const debug = Debug('chatter:ChatServer');
+export const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
   ended: Promise<void>;
   server: IWebSocketServer;
   channels = new Map<ChannelId, ChannelName>();
+  connectedClients = new Set<ClientConnection>();
 
   constructor(server: IWebSocketServer) {
     this.server = server;
@@ -42,30 +43,8 @@ export class ChatServer {
   onConnection(ws: IWebSocket, request: IncomingMessage | string | undefined) {
     const ip = typeof request === 'string' ? request : request?.socket?.remoteAddress ?? '{unknown IP}';
     debug(`Connection from ${ip}, current number of connected clients is ${this.server.clients.size}`);
-    // Now install a listener for messages from this client:
-    ws.on('message', (data: RawData, isBinary: boolean) => this.onClientRawMessage(ws, data, isBinary));
-    ws.on('close', (code: number, reason: Buffer) => this.onClientClose(code, reason));
-  }
 
-  onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
-    debug('Received raw message %o', data);
-    // Now do something (parse the message and act accordingly).
-    // Assume the message is just a text string for now: (FIXME, this is where you need to use zod...)
-    const msg = data.toString();
-    this.onClientMessage(ws, { msg });
-  }
-
-  onClientMessage(_ws: IWebSocket, msg: Message) {
-    debug('Received message %o', msg);
-    // Let's send this message to all connected clients for now (including ourselves):
-    for (const client of this.server.clients) {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(msg.msg);
-      }
-    }
-  }
-
-  onClientClose(code: number, reason: Buffer) {
-    debug('Client closed connection: %d: %s', code, reason.toString());
+    const conn = new ClientConnection(this, ws);
+    this.connectedClients.add(conn);
   }
 }
