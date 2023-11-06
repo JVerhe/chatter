@@ -9,16 +9,22 @@ import {
   MessageSendRequest,
   LoginRequest,
   LogoutRequest,
-  BaseServerResponse,
+  ServerResponse,
+  ServerResultCode,
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelCheckRequest,
   ChannelAliveRequest,
+  LookupRequest,
+  SignUpRequest,
+  DeleteUserRequest,
+  SentFileRequest,
 } from '../protocol/proto.mjs';
 
 export class ClientConnection {
   ws: IWebSocket;
   server: ChatServer;
+  currentEmail: string | null = null;
 
   constructor(server: ChatServer, ws: IWebSocket) {
     this.ws = ws;
@@ -73,45 +79,112 @@ export class ClientConnection {
 
   onClientMessage(_ws: IWebSocket, req: MessageSendRequest) {
     debug('Received message send request %o', req);
-    this.sendResponse({ id: req.id, result: 'success' });
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    // message opslaan in database, email, time,... invullen
+    this.sendResponse(req.id, 'success');
   }
 
   onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
     debug('Received login request: %o', req);
-    this.sendResponse({ id: req.id, result: 'success' });
+    if (this.currentEmail !== null) {
+      this.sendResponse(req.id, 'already logged in');
+      return;
+    }
+
+    //if (!this.server.database.exists(req.email)) {
+    //this.sendResponse(req.id, 'unknown_user');
+    //} // functie moet in database kunnen kijken of email bestaat
+    //1.kijk na of er een user met deze email bestaat
+    // geef foutmelding indien niet bestaat
+    //2.verify password
+    //if (!this.server.database.verify(req.password)) {
+    // this.sendResponse(req.id, 'invalid_password');
+    //} //verify moet password controlleren; geeft false terug indien onjuist password
+
+    // geef foutmelding indien password fout
+    //3.extend termination date
+    //this.server.database.ExtendTerminationDate(req.email);
+    //4.Toevoegen aan ingelogde users--> anders is inloggen overbodig, nog te implementeren
+    this.currentEmail = req.email;
+    this.sendResponse(req.id, 'success');
   }
 
   onClientLogoutRequest(_ws: IWebSocket, req: LogoutRequest) {
-    debug('Received login request: %o', req);
-    this.sendResponse({ id: req.id, result: 'success' });
+    debug('Received logout request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    // Verwijderen user uit ingelogde users
+    this.currentEmail = null;
+    // communiceren met database over laatst actieve tijdstip
+
+    this.sendResponse(req.id, 'success');
   }
 
   onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest) {
     debug('Received channeljoin request: %o', req);
-    this.sendResponse({ id: req.id, result: 'succes' });
+    this.sendResponse(req.id, 'success');
   }
 
   onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
     debug('Received channelleave request: %o', req);
-    this.sendResponse({ id: req.id, result: 'succes' });
+    this.sendResponse(req.id, 'success');
   }
 
   onChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
     debug('Received channelcheck request: %o', req);
-    this.sendResponse({ id: req.id, result: 'succes' });
+    this.sendResponse(req.id, 'success');
   }
 
   onChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
     debug('Received channelalive request: %o', req);
-    this.sendResponse({ id: req.id, result: 'succes' });
+    this.sendResponse(req.id, 'success');
   }
 
   onClientClose(code: number, reason: Buffer) {
     debug('Client closed connection: %d: %s', code, reason.toString());
+
     this.server.connectedClients.delete(this);
   }
 
-  sendResponse(resp: BaseServerResponse) {
-    this.ws.send(JSON.stringify(resp));
+  onClientLookupRequest(_ws: IWebSocket, req: LookupRequest) {
+    debug('Received lookup request %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    // aan database vragen om rond datum bericht terug te geven
+  }
+  onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
+    debug('Received sign up request %o', req);
+    //if (database.lookup.contains(req.email)){
+    //  this.sendResponse(req.id, 'email already registered');
+    //}
+  }
+  onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
+    debug('Received sent file request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    // bestand opslaan in database +zenden?
+  }
+  onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
+    debug('Received delete user request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    // verzzoek sturen naar database om alles verwijderen
+  }
+
+  // the optional `result` parameter depends on the request being responded to
+  sendResponse(id: number, result_code: ServerResultCode, result?: unknown) {
+    const response: ServerResponse = { message_type: 'response', id, result_code, result };
+    this.ws.send(JSON.stringify(response));
   }
 }
