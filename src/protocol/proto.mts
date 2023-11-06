@@ -46,32 +46,32 @@ export interface IClientRequests {
   sendMessage: MessageSendRequest;
 }
 
-export const BaseServerResponse = z.object({
+export const ServerResultCode = z.enum(['success', 'unknown_user', 'invalid_password', 'not_logged_in']);
+export type ServerResultCode = z.infer<typeof ServerResultCode>;
+
+export const ServerResponse = z.object({
+  message_type: z.literal('response'),
   id: z.number().int(),
-  result: z.any(),
+  result_code: ServerResultCode,
+  // this field may contain an object
+  // the type depends on the request this is an answer to
+  result: z.unknown().optional(),
+});
+export type ServerResponse = z.infer<typeof ServerResponse>;
+
+export const NewMessageNotification = z.object({
+  notification_kind: z.literal('newMessage'),
+  channel_id: z.string(),
+  author: z.string(),
+  contents: z.string(),
 });
 
-export type BaseServerResponse = z.infer<typeof BaseServerResponse>;
-export const LoginResponse = BaseServerResponse.extend({
-  email: z.string(),
+export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [NewMessageNotification]);
+
+export const ServerNotification = z.object({
+  message_type: z.literal('notification'),
+  notification: ServerNotificationObject,
 });
 
-export type LoginResponse = z.infer<typeof LoginResponse>;
-
-export const LogoutResponse = BaseServerResponse.extend({
-  email: z.string(),
-});
-
-export type LogoutResponse = z.infer<typeof LogoutResponse>;
-
-export const ServerResponse = z.union([LogoutResponse, LoginResponse]);
-
-export const ServerError = z.object({
-  id: z.number().int().nullish(),
-  error: z.any(),
-});
-
-export type ServerError = z.infer<typeof ServerError>;
-
-export const ServerMessage = z.union([ServerResponse, ServerError]);
+export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);
 export type ServerMessage = z.infer<typeof ServerMessage>;

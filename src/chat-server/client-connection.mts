@@ -9,7 +9,8 @@ import {
   MessageSendRequest,
   LoginRequest,
   LogoutRequest,
-  BaseServerResponse,
+  ServerResponse,
+  ServerResultCode,
 } from '../protocol/proto.mjs';
 
 export class ClientConnection {
@@ -53,17 +54,17 @@ export class ClientConnection {
 
   onClientMessage(_ws: IWebSocket, req: MessageSendRequest) {
     debug('Received message send request %o', req);
-    this.sendResponse({ id: req.id, result: 'success' });
+    this.sendResponse(req.id, 'success');
   }
 
   onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
     debug('Received login request: %o', req);
-    this.sendResponse({ id: req.id, result: 'success' });
+    this.sendResponse(req.id, 'success');
   }
 
   onClientLogoutRequest(_ws: IWebSocket, req: LogoutRequest) {
     debug('Received login request: %o', req);
-    this.sendResponse({ id: req.id, result: 'success' });
+    this.sendResponse(req.id, 'success');
   }
 
   onClientClose(code: number, reason: Buffer) {
@@ -71,7 +72,9 @@ export class ClientConnection {
     this.server.connectedClients.delete(this);
   }
 
-  sendResponse(resp: BaseServerResponse) {
-    this.ws.send(JSON.stringify(resp));
+  // the optional `result` parameter depends on the request being responded to
+  sendResponse(id: number, result_code: ServerResultCode, result?: unknown) {
+    const response: ServerResponse = { message_type: 'response', id, result_code, result };
+    this.ws.send(JSON.stringify(response));
   }
 }
