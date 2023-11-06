@@ -10,10 +10,17 @@ export class Database {
   #messages: Message[] = [];
   #channels: Channel[] = [];
 
-  async loadDB(file: string): Promise<boolean> {
-    let contents: string = '';
+  async loadDB(userFile: string, messageFile: string, channelFile: string): Promise<boolean> {
+    // Initialize File Contents
+    let userContents: string = '';
+    let messageContents: string = '';
+    let channelContents: string = '';
+
+    // Verify File Existance
     try {
-      contents = await readFile(file, 'utf-8');
+      userContents = await readFile(userFile, 'utf-8');
+      messageContents = await readFile(messageFile, 'utf-8');
+      channelContents = await readFile(channelFile, 'utf-8');
     } catch {
       return false;
     }
@@ -41,28 +48,38 @@ export class Database {
       messageIDs: z.number().array(),
     });
 
-    const dbObj = z.object({ users: z.array(userObj), messages: z.array(messageObj), channels: z.array(channelObj) });
-
-    const objects = dbObj.parse(contents);
-
+    /** Initialize Instances **/
     // Users
-    for (const i of objects.users) {
+    for (const i of z.object({ users: userObj.array() }).parse(userContents).users) {
       this.#users.push(
-        new User(i.username, i.email, i.lastSeenUtcTimestamp, i.hashedPass, i.channelIDs, i.selfDestructAtUtcTimestamp),
+        new User(
+          i.username,
+          i.email,
+          i.lastSeenUtcTimestamp,
+          i.hashedPass,
+          new Set(i.channelIDs),
+          i.selfDestructAtUtcTimestamp,
+        ),
       );
     }
 
     // Messages
-    for (const i of objects.messages) {
+    for (const i of z.object({ messages: messageObj.array() }).parse(messageContents).messages) {
       this.#messages.push(new Message(i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
     }
 
     // Channels
-    for (const i of objects.channels) {
+    for (const i of z.object({ channels: channelObj.array() }).parse(channelContents).channels) {
       this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs));
     }
 
     return true;
+  }
+
+  async saveDB(userFile: string, messageFile: string, channelFile: string) {
+    // Users
+    // Messages
+    // Channels
   }
 
   // Methods
