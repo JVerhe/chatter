@@ -10,47 +10,57 @@ export class Database {
   #messages: Message[] = [];
   #channels: Channel[] = [];
 
-  async loadDB(userFile: string, messageFile: string, channelFile: string): Promise<boolean> {
-    // Initialize File Contents
-    let userContents: string = '';
-    let messageContents: string = '';
-    let channelContents: string = '';
+  // Z Objects
+  userObj = z.object({
+    username: z.string(),
+    email: z.string(),
+    lastSeenUtcTimestamp: z.date(),
+    hashedPass: z.string(),
+    channelIDs: z.number().array(),
+    selfDestructAtUtcTimestamp: z.date(),
+  });
 
-    // Verify File Existance
+  messageObj = z.object({
+    id: z.number(),
+    senderID: z.number(),
+    channelID: z.number(),
+    sendAtUtcTimestamp: z.date(),
+  });
+
+  channelObj = z.object({
+    id: z.number(),
+    userIDs: z.string().array(),
+    messageIDs: z.number().array(),
+  });
+
+  /** LOAD **/
+  async loadDB(userFile: string, messageFile: string, channelFile: string): Promise<boolean> {
+    return (
+      (await this.loadUsers(userFile)) &&
+      (await this.loadMessages(messageFile)) &&
+      (await this.loadChannels(channelFile))
+    );
+  }
+
+  // Users
+  async loadUsers(file: string): Promise<boolean> {
+    // Clear Users
+    this.#users = [];
+
+    // Read File
+    let contents: string = '';
     try {
-      userContents = await readFile(userFile, 'utf-8');
-      messageContents = await readFile(messageFile, 'utf-8');
-      channelContents = await readFile(channelFile, 'utf-8');
+      contents = await readFile(file, 'utf-8');
     } catch {
       return false;
     }
 
-    // Z Objects
-    const userObj = z.object({
-      username: z.string(),
-      email: z.string(),
-      lastSeenUtcTimestamp: z.date(),
-      hashedPass: z.string(),
-      channelIDs: z.number().array(),
-      selfDestructAtUtcTimestamp: z.date(),
-    });
+    // Parse Contents
+    const parsed = z.object({ users: this.userObj.array() }).safeParse(contents);
+    if (!parsed.success) return false;
 
-    const messageObj = z.object({
-      id: z.number(),
-      senderID: z.number(),
-      channelID: z.number(),
-      sendAtUtcTimestamp: z.date(),
-    });
-
-    const channelObj = z.object({
-      id: z.number(),
-      userIDs: z.string().array(),
-      messageIDs: z.number().array(),
-    });
-
-    /** Initialize Instances **/
-    // Users
-    for (const i of z.object({ users: userObj.array() }).parse(userContents).users) {
+    // Add Users
+    for (const i of parsed.data.users) {
       this.#users.push(
         new User(
           i.username,
@@ -63,20 +73,60 @@ export class Database {
       );
     }
 
-    // Messages
-    for (const i of z.object({ messages: messageObj.array() }).parse(messageContents).messages) {
+    return true;
+  }
+
+  // Messages
+  async loadMessages(file: string): Promise<boolean> {
+    // Clear Messages
+    this.#messages = [];
+
+    // Read File
+    let contents: string = '';
+    try {
+      contents = await readFile(file, 'utf-8');
+    } catch {
+      return false;
+    }
+
+    // Parse Contents
+    const parsed = z.object({ messages: this.messageObj.array() }).safeParse(contents);
+    if (!parsed.success) return false;
+
+    // Add Messages
+    for (const i of parsed.data.messages) {
       this.#messages.push(new Message(i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
     }
 
-    // Channels
-    for (const i of z.object({ channels: channelObj.array() }).parse(channelContents).channels) {
+    return true;
+  }
+
+  // Channels
+  async loadChannels(file: string): Promise<boolean> {
+    // Clear Channels
+    this.#channels = [];
+
+    // Read File
+    let contents: string = '';
+    try {
+      contents = await readFile(file, 'utf-8');
+    } catch {
+      return false;
+    }
+
+    // Parse Contents
+    const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contents);
+    if (!parsed.success) return false;
+
+    // Add Messages
+    for (const i of parsed.data.channels) {
       this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs));
     }
 
     return true;
   }
 
-  /** SAVE METHODS **/
+  /** SAVE **/
   async saveDB(userFile: string, messageFile: string, channelFile: string) {
     await this.saveUsers(userFile);
     await this.saveMessages(messageFile);
