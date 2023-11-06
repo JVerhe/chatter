@@ -6,7 +6,7 @@ export class User {
   #email: string;
   #lastSeenUtcTimestamp: Date;
   #hashedPass: string;
-  #channelIds: number[];
+  #channelIds: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
 
   constructor(
@@ -14,7 +14,7 @@ export class User {
     email: string,
     lastSeenUtcTimestamp: Date,
     hashedPass: string,
-    channelIds: number[],
+    channelIds: Set<number>,
     selfDestructAtUtcTimestamp: Date,
   ) {
     this.#userName = userName;
@@ -22,6 +22,7 @@ export class User {
     this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
     this.#hashedPass = hashedPass;
     this.#channelIds = channelIds;
+
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
   }
 
@@ -57,11 +58,19 @@ export class User {
     return this.#hashedPass;
   }
 
-  public setChannelIds(channelIds: number[]) {
+  public setChannelIds(channelIds: Set<number>) {
     this.#channelIds = channelIds;
   }
 
-  public getChannelIds(): number[] {
+  public addChannelId(channelId: number) {
+    this.#channelIds.add(channelId);
+  }
+
+  public removeChannelId(channelId: number) {
+    this.#channelIds.delete(channelId);
+  }
+
+  public getChannelIds(): Set<number> {
     return this.#channelIds;
   }
 
