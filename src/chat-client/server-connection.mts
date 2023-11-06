@@ -74,10 +74,7 @@ export class ServerConnection {
     await this.sendRequest('sendMessage', req);
   }
 
-  // missing certain checks
-  // check if channel_id exists
-  // check if email is valid?
-  // check if user not yet in channel
+  // mTODO
   async channelJoin(channel_id: string, email: string) {
     const req = {
       channel_id,
