@@ -85,7 +85,7 @@ export interface IClientRequests {
   sendMessage: MessageSendRequest;
   channelJoin: ChannelJoinRequest;
   channelLeave: ChannelLeaveRequest;
-  ChannelCheck: ChannelCheckRequest;
+  channelCheck: ChannelCheckRequest;
   channelAlive: ChannelAliveRequest;
 }
 
