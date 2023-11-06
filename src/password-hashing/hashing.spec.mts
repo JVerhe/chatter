@@ -5,7 +5,7 @@ describe('Password hashing', () => {
   it('Does hashPassword return the password hashed', async () => {
     const myPassword = 'SecurePassword';
     const myHashedPassword = await hashPassword(myPassword);
-    expect(myHashedPassword).toEqual('');
+    expect(myHashedPassword.length).toEqual(96);
   });
 });
 
