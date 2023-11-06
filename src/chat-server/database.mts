@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import { User } from './user.mjs';
@@ -76,11 +76,19 @@ export class Database {
     return true;
   }
 
-  async saveDB(userFile: string, messageFile: string, channelFile: string) {
-    // Users
-    // Messages
-    // Channels
+  /** SAVE METHODS **/
+  // Users
+  async saveUsers(userFile: string) {
+    await writeFile(userFile, JSON.stringify(this.#users));
   }
 
-  // Methods
+  // Messages
+  async saveMessages(messageFile: string) {
+    await writeFile(messageFile, JSON.stringify(this.#messages));
+  }
+
+  // Channels
+  async saveChannels(channelFile: string) {
+    await writeFile(channelFile, JSON.stringify(this.#channels));
+  }
 }
