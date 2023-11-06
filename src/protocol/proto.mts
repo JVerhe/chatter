@@ -20,8 +20,14 @@ export const LoginRequest = BaseClientRequest.extend({
   password: z.string(),
 });
 
-export type LoginRequest = z.infer<typeof LoginRequest>;
+export const SentFileRequest = BaseClientRequest.extend({
+  method: z.literal('sentFile'),
+  huffmantree: z.string(),
+  compressed: z.string(),
+});
 
+export type LoginRequest = z.infer<typeof LoginRequest>;
+export type SentFileRequest = z.infer<typeof SentFileRequest>;
 export const LogoutRequest = BaseClientRequest.extend({
   method: z.literal('logout'),
   email: z.string(),
@@ -34,7 +40,24 @@ export const MessageSendRequest = BaseClientRequest.extend({
   channel_id: z.string(),
   message: z.string(),
 });
+export const SignUpRequest = BaseClientRequest.extend({
+  method: z.literal('signUp'),
+  channel_id: z.string(),
+  email: z.string(),
+  password: z.string(),
+});
+export const LookupRequest = BaseClientRequest.extend({
+  method: z.literal('lookupMessage'),
+  channel_id: z.string(),
+  date: z.date(),
+});
+export const DeleteUserRequest = BaseClientRequest.extend({
+  method: z.literal('deleteUser'),
+  email: z.string(),
+});
 
+export type SignUpRequest = z.infer<typeof SignUpRequest>;
+export type LookupRequest = z.infer<typeof LookupRequest>;
 export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
 
 export const ChannelJoinRequest = BaseClientRequest.extend({
@@ -68,6 +91,8 @@ export const ChannelAliveRequest = BaseClientRequest.extend({
 
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 
+export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
+
 export const ClientRequest = z.discriminatedUnion('method', [
   LoginRequest,
   LogoutRequest,
@@ -76,6 +101,10 @@ export const ClientRequest = z.discriminatedUnion('method', [
   ChannelLeaveRequest,
   ChannelCheckRequest,
   ChannelAliveRequest,
+  LookupRequest,
+  SignUpRequest,
+  SentFileRequest,
+  DeleteUserRequest,
 ]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
 
@@ -87,34 +116,46 @@ export interface IClientRequests {
   channelLeave: ChannelLeaveRequest;
   channelCheck: ChannelCheckRequest;
   channelAlive: ChannelAliveRequest;
+  lookupMessage: LookupRequest;
+  signUp: SignUpRequest;
+  sentFile: SentFileRequest;
+  deleteUser: DeleteUserRequest;
 }
 
-export const BaseServerResponse = z.object({
+export const ServerResultCode = z.enum([
+  'success',
+  'unknown_user',
+  'invalid_password',
+  'not_logged_in',
+  'login required',
+  'email already registered',
+  'already logged in',
+]);
+export type ServerResultCode = z.infer<typeof ServerResultCode>;
+
+export const ServerResponse = z.object({
+  message_type: z.literal('response'),
   id: z.number().int(),
-  result: z.any(),
+  result_code: ServerResultCode,
+  // this field may contain an object
+  // the type depends on the request this is an answer to
+  result: z.unknown().optional(),
+});
+export type ServerResponse = z.infer<typeof ServerResponse>;
+
+export const NewMessageNotification = z.object({
+  notification_kind: z.literal('newMessage'),
+  channel_id: z.string(),
+  author: z.string(),
+  contents: z.string(),
 });
 
-export type BaseServerResponse = z.infer<typeof BaseServerResponse>;
-export const LoginResponse = BaseServerResponse.extend({
-  email: z.string(),
+export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [NewMessageNotification]);
+
+export const ServerNotification = z.object({
+  message_type: z.literal('notification'),
+  notification: ServerNotificationObject,
 });
 
-export type LoginResponse = z.infer<typeof LoginResponse>;
-
-export const LogoutResponse = BaseServerResponse.extend({
-  email: z.string(),
-});
-
-export type LogoutResponse = z.infer<typeof LogoutResponse>;
-
-export const ServerResponse = z.union([LogoutResponse, LoginResponse]);
-
-export const ServerError = z.object({
-  id: z.number().int().nullish(),
-  error: z.any(),
-});
-
-export type ServerError = z.infer<typeof ServerError>;
-
-export const ServerMessage = z.union([ServerResponse, ServerError]);
+export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
