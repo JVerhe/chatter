@@ -1,31 +1,31 @@
 import { z } from 'zod';
 
 export class Message {
-  #messageID: number;
+  #id: number;
   #senderID: number;
   #channelID: number;
-  #sendAtUtcTimestamp: Date;
+  #timestamp: Date;
 
-  constructor(messageID: number, senderID: number, channelID: number, sendAtUtcTimestamp: Date) {
-    this.#messageID = messageID;
+  constructor(id: number, senderID: number, channelID: number, timestamp: Date) {
+    this.#id = id;
     this.#senderID = senderID;
     this.#channelID = channelID;
-    this.#sendAtUtcTimestamp = sendAtUtcTimestamp;
+    this.#timestamp = timestamp;
   }
 
-  get getMessage_ID() {
-    return this.#messageID;
+  get id() {
+    return this.#id;
   }
 
-  get getSender_ID() {
+  get senderID() {
     return this.#senderID;
   }
 
-  get Channel_ID() {
+  get channelID() {
     return this.#channelID;
   }
 
-  public getTimeStamp() {
-    return this.#sendAtUtcTimestamp;
+  get timestamp() {
+    return this.#timestamp;
   }
 }
