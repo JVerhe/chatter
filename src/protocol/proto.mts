@@ -1,6 +1,7 @@
 // @author Briek Morel
 // @date 2023-11-01
 
+import type { lookup } from 'dns';
 import { z } from 'zod';
 
 export type UserId = string;
@@ -20,8 +21,14 @@ export const LoginRequest = BaseClientRequest.extend({
   password: z.string(),
 });
 
-export type LoginRequest = z.infer<typeof LoginRequest>;
+export const SentFileRequest = BaseClientRequest.extend({
+  method: z.literal('sentFile'),
+  huffmantree: z.string(),
+  compressed: z.string(),
+});
 
+export type LoginRequest = z.infer<typeof LoginRequest>;
+export type SentFileRequest = z.infer<typeof SentFileRequest>;
 export const LogoutRequest = BaseClientRequest.extend({
   method: z.literal('logout'),
   email: z.string(),
@@ -34,19 +41,56 @@ export const MessageSendRequest = BaseClientRequest.extend({
   channel_id: z.string(),
   message: z.string(),
 });
+export const SignUpRequest = BaseClientRequest.extend({
+  method: z.literal('signUp'),
+  channel_id: z.string(),
+  email: z.string(),
+  password: z.string(),
+});
+export const LookupRequest = BaseClientRequest.extend({
+  method: z.literal('lookupMessage'),
+  channel_id: z.string(),
+  date: z.date(),
+});
+export const DeleteUserRequest = BaseClientRequest.extend({
+  method: z.literal('deleteUser'),
+  email: z.string(),
+});
 
+export type SignUpRequest = z.infer<typeof SignUpRequest>;
+export type LookupRequest = z.infer<typeof LookupRequest>;
 export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
-
-export const ClientRequest = z.discriminatedUnion('method', [LoginRequest, LogoutRequest, MessageSendRequest]);
+export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
+export const ClientRequest = z.discriminatedUnion('method', [
+  LoginRequest,
+  LogoutRequest,
+  MessageSendRequest,
+  LookupRequest,
+  SignUpRequest,
+  SentFileRequest,
+  DeleteUserRequest,
+]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
 
 export interface IClientRequests {
   login: LoginRequest;
   logout: LogoutRequest;
   sendMessage: MessageSendRequest;
+  lookupMessage: LookupRequest;
+  signUp: SignUpRequest;
+  sentFile: SentFileRequest;
+  deleteUser: DeleteUserRequest;
 }
 
-export const ServerResultCode = z.enum(['success', 'unknown_user', 'invalid_password', 'not_logged_in']);
+export const ServerResultCode = z.enum([
+  'success',
+  'unknown_user',
+  'invalid_password',
+  'not_logged_in',
+  'login required',
+  'email already registered',
+  'already logged in',
+]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 
 export const ServerResponse = z.object({
