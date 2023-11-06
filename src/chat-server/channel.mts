@@ -1,7 +1,7 @@
 export class Channel {
   #id: number;
-  #userIDs: string[];
-  #messageIDs: number[];
+  #userIDs: string[] = [];
+  #messageIDs: number[] = [];
 
   constructor(id: number, userIDs: string[], messageIDs: number[]) {
     this.#id = id;

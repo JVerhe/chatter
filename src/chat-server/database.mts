@@ -149,9 +149,71 @@ export class Database {
   }
 
   /** Methods **/
-  async channelExists(id: number) {
-    for (const i of this.#channels) {
-      if i
+  // User
+  addUser(username: string, email: string, hashedPass: string, expirationTime: number): boolean {
+    // Verify Email is Available
+    for (const i of this.#users) {
+      if (i.email === email) return false;
     }
+
+    // Add User
+    this.#users.push(
+      new User(
+        username,
+        email,
+        new Date(),
+        hashedPass,
+        new Set(),
+        new Date(new Date().getTime() + expirationTime * 24 * 60 * 60 * 1000),
+      ),
+    );
+    return true;
+  }
+
+  removeUser(email: string): boolean {
+    for (let i = 0; i < this.#users.length; i++) {
+      if (this.#users[i]!.email === email) {
+        // Remove User
+        this.#users.splice(i, i);
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  getHashedPass(email: string): string | undefined {
+    for (const i of this.#users) {
+      if (i.email === email) return i.hashedPass;
+    }
+
+    // User Not Found
+    return undefined;
+  }
+
+  // Channel
+  addChannel(): boolean {
+    this.#channels.push(new Channel(this.#channels[this.#channels.length - 1]!.id + 1, [], []));
+    return true;
+  }
+
+  removeChannel(id: number): boolean {
+    for (let i = 0; i < this.#channels.length; i++) {
+      if (this.#channels[i]!.id === id) {
+        this.#channels.splice(i, i);
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  channelExists(id: number): Channel | undefined {
+    for (const i of this.#channels) {
+      if (i.id === id) return i;
+    }
+
+    // Channel Not Found
+    return undefined;
   }
 }

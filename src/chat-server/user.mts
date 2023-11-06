@@ -14,15 +14,16 @@ export class User {
     email: string,
     lastSeenUtcTimestamp: Date,
     hashedPass: string,
-    channelIds: Set<number>,
+    channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
   ) {
     this.#username = username;
     this.#email = email;
     this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
     this.#hashedPass = hashedPass;
-    this.#channelIDs = channelIds;
+    this.#channelIDs = channelIDs;
 
+    // Destruct User After 30 Days of Inactivity
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
   }
 
@@ -62,11 +63,11 @@ export class User {
     this.#channelIDs.add(channelID);
   }
 
-  removeChannelId(channelID: number) {
+  removeChannelID(channelID: number) {
     this.#channelIDs.delete(channelID);
   }
 
-  get channelIds(): Set<number> {
+  get channelIDs(): Set<number> {
     return new Set(this.#channelIDs);
   }
 
