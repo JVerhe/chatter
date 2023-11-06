@@ -4,8 +4,8 @@
 import { expect, describe, it } from 'vitest';
 import { User } from './user.mjs';
 
-describe('ChatServer', () => {
-  it('Constructor, getters and setters of user works correctly', () => {
+describe('User', () => {
+  it('works correctly', () => {
     const userName = 'Bart';
     const email = 'bart.mertens@telenet.be';
     const testDate1 = new Date(8.64e15);
@@ -22,18 +22,23 @@ describe('ChatServer', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
     );
-    console.log(new User(userName, email, lastSeenUtcTimestamp, hashedPass, channelIds, selfDestructAtUtcTimestamp));
-    console.log(JSON.stringify(user));
-    expect(user.getUserName()).toEqual('Bart');
-    expect(user.getEmail()).toEqual('bart.mertens@telenet.be');
-    expect(user.getLastSeenUtcTimestamp()).toEqual(testDate1);
-    expect(user.getHashedPass()).toEqual('abc');
-    expect(user.getChannelIds()).toEqual([2, 3]);
-    expect(user.getSelfDestructAtUtcTimestamp()).toEqual(testDate2);
-    console.log('BANAAN');
-  });
+    expect(user.username).toEqual('Bart');
+    expect(user.email).toEqual('bart.mertens@telenet.be');
+    expect(user.lastSeenUtcTimestamp).toEqual(testDate1);
+    expect(user.hashedPass).toEqual('abc');
+    expect(user.channelIDs).toEqual([2, 3]);
+    expect(user.SelfDestructAtUtcTimestamp).toEqual(testDate2);
 
-  it('Add and remove Channel ID works', () => {
+    user.setUsername('xX_Bart_Xx');
+    expect(user.username).toEqual('xX_Bart_Xx');
+    user.setLastSeenUtcTimestamp(new Date(5));
+    expect(user.lastSeenUtcTimestamp).toEqual(new Date(5));
+    user.setHashedPass('hashedPassWord');
+    expect(user.hashedPass).toEqual('hashedPassWord');
+    user.setSelfDestructAtUtcTimestamp(new Date(6));
+    expect(user.SelfDestructAtUtcTimestamp).toEqual(new Date(6));
+  });
+  it('adds and removes ChannelIDs correctly', () => {
     const userName = 'Bart';
     const email = 'bart.mertens@telenet.be';
     const testDate1 = new Date(8.64e15);
@@ -50,9 +55,11 @@ describe('ChatServer', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
     );
-    user.addChannelId(5);
-    expect(user.getChannelIds()).toEqual([2, 3, 5]);
-    user.removeChannelId(3);
-    expect(user.getChannelIds()).toEqual([2, 5]);
+    user.addChannelID(5);
+    expect(user.channelIDs).toEqual([2, 3, 5]);
+    user.removeChannelID(3);
+    expect(user.channelIDs).toEqual([2, 5]);
+    user.setChannelIDs([3, 4, 5]);
+    expect(user.channelIDs).toEqual([3, 4, 5]);
   });
 });

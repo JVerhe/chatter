@@ -1,3 +1,6 @@
+//author: Tom Schraepen
+//date: 30/10/2023
+
 import { Channel } from './channel.mjs';
 import { it, expect, describe } from 'vitest';
 
@@ -10,8 +13,8 @@ describe('Channel', () => {
     expect(() => new Channel(id, user_id, message_id)).not.toThrow();
     const channel = new Channel(id, user_id, message_id);
 
-    expect(channel.getID()).toEqual(id);
-    expect(channel.getUsers()).toEqual(user_id);
-    expect(channel.getMessages()).toEqual(message_id);
+    expect(channel.id).toEqual(id);
+    expect(channel.userIDs).toEqual(user_id);
+    expect(channel.messagesIDs).toEqual(message_id);
   });
 });
