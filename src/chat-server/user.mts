@@ -2,83 +2,79 @@
 //date: 30/10/2023
 
 export class User {
-  #userName: string;
+  #username: string;
   #email: string;
   #lastSeenUtcTimestamp: Date;
   #hashedPass: string;
-  #channelIds: Set<number>;
+  #channelIDs: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
 
   constructor(
-    userName: string,
+    username: string,
     email: string,
     lastSeenUtcTimestamp: Date,
     hashedPass: string,
     channelIds: Set<number>,
     selfDestructAtUtcTimestamp: Date,
   ) {
-    this.#userName = userName;
+    this.#username = username;
     this.#email = email;
     this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
     this.#hashedPass = hashedPass;
-    this.#channelIds = channelIds;
+    this.#channelIDs = channelIds;
 
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
   }
 
-  public setUserName(user_name: string) {
-    this.#userName = user_name;
+  setUsername(username: string) {
+    this.#username = username;
   }
 
-  public getUserName(): string {
-    return this.#userName;
+  get username(): string {
+    return this.#username;
   }
 
-  public setEmail(email: string) {
-    this.#email = email;
-  }
-
-  public getEmail(): string {
+  get email(): string {
     return this.#email;
   }
 
-  public setLastSeenUtcTimestamp(last_seen_utc_timestamp: Date) {
-    this.#lastSeenUtcTimestamp = last_seen_utc_timestamp;
+  setLastSeenUtcTimestamp(lastSeenUtcTimestamp: Date) {
+    this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
   }
 
-  public getLastSeenUtcTimestamp(): Date {
+  get lastSeenUtcTimestamp(): Date {
     return this.#lastSeenUtcTimestamp;
   }
 
-  public setHashedPass(hashed_pass: string) {
+  setHashedPass(hashed_pass: string) {
     this.#hashedPass = hashed_pass;
   }
 
-  public getHashedPass(): string {
+  get hashedPass(): string {
     return this.#hashedPass;
   }
 
-  public setChannelIds(channelIds: Set<number>) {
-    this.#channelIds = channelIds;
+  setChannelIDs(channelIDs: Set<number>) {
+    this.#channelIDs = channelIDs;
   }
 
-  public addChannelId(channelId: number) {
-    this.#channelIds.add(channelId);
+  addChannelID(channelID: number) {
+    this.#channelIDs.add(channelID);
   }
 
-  public removeChannelId(channelId: number) {
-    this.#channelIds.delete(channelId);
+  removeChannelId(channelID: number) {
+    this.#channelIDs.delete(channelID);
   }
 
-  public getChannelIds(): Set<number> {
-    return this.#channelIds;
+  get channelIds(): Set<number> {
+    return new Set(this.#channelIDs);
   }
 
-  public setSelfDestructAtUtcTimestamp(self_destruct_at_utc_timestamp: Date) {
-    this.#selfDestructAtUtcTimestamp = self_destruct_at_utc_timestamp;
+  setSelfDestructAtUtcTimestamp(selfDestructAtUtcTimestamp: Date) {
+    this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
   }
 
-  public getSelfDestructAtUtcTimestamp(): Date {
+  get SelfDestructAtUtcTimestamp(): Date {
     return this.#selfDestructAtUtcTimestamp;
   }
 }

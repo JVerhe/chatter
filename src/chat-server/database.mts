@@ -147,4 +147,11 @@ export class Database {
   async saveChannels(file: string) {
     await writeFile(file, JSON.stringify(this.#channels));
   }
+
+  /** Methods **/
+  async channelExists(id: number) {
+    for (const i of this.#channels) {
+      if i
+    }
+  }
 }

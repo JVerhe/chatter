@@ -1,23 +1,23 @@
 export class Channel {
-  private ID: number;
-  private usersID: string[];
-  private messagesID: number[];
+  #id: number;
+  #userIDs: string[];
+  #messageIDs: number[];
 
-  public constructor(ID: number, users: string[], messages: number[]) {
-    this.ID = ID;
-    this.usersID = users;
-    this.messagesID = messages;
+  constructor(id: number, userIDs: string[], messageIDs: number[]) {
+    this.#id = id;
+    this.#userIDs = userIDs;
+    this.#messageIDs = messageIDs;
   }
 
-  public getID(): number {
-    return this.ID;
+  get id(): number {
+    return this.#id;
   }
 
-  public getUsers(): string[] {
-    return this.usersID;
+  get userIDs(): string[] {
+    return this.#userIDs.slice();
   }
 
-  public getMessages(): number[] {
-    return this.messagesID;
+  get messagesIDs(): number[] {
+    return this.#messageIDs.slice();
   }
 }
