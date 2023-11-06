@@ -10,7 +10,7 @@ import argon2 from 'argon2';
  * @returns a hash of the password
  */
 export async function hashPassword(password: string): Promise<string> {
-  const hashedPassword = await argon2.hash(password);
+  const hashedPassword = await argon2.hash(password, { memoryCost: 1024 });
   return hashedPassword;
 }
 /**
@@ -21,6 +21,6 @@ export async function hashPassword(password: string): Promise<string> {
  * @returns true if the passwords match and false if the passwords dont match
  */
 export async function verifyPassword(hashedPassword: string, password: string): Promise<boolean> {
-  const passwordMatch = await argon2.verify(hashedPassword, password);
+  const passwordMatch = await argon2.verify(hashedPassword, password, { memoryCost: 1024 });
   return passwordMatch;
 }
