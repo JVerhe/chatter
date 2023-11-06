@@ -78,17 +78,17 @@ export class Database {
 
   /** SAVE METHODS **/
   // Users
-  async saveUsers(userFile: string) {
+  async saveUsers(file: string) {
     await writeFile(userFile, JSON.stringify(this.#users));
   }
 
   // Messages
-  async saveMessages(messageFile: string) {
+  async saveMessages(file: string) {
     await writeFile(messageFile, JSON.stringify(this.#messages));
   }
 
   // Channels
-  async saveChannels(channelFile: string) {
+  async saveChannels(file: string) {
     await writeFile(channelFile, JSON.stringify(this.#channels));
   }
 }
