@@ -14,14 +14,22 @@ function getCurChannel(): string {
   return 'foobar';
 }
 
+function getUserEmail(): string {
+  return 'foo@bar';
+}
+
 /**
  * Sorts the input string to the equivalent server-connection function (see server-connection.mts)
  * Current inputs that can be sorted:
  * -login
  * -logout
+ * -channelJoin
+ * -channelLeave
+ * -channelAlive
  * -sendMessage (default case)
+ *
  *  TODO:
- * -
+ * -channelCheck (I need to check what this function is used for)
  * -
  * -
  *
@@ -35,6 +43,15 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\login':
       await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
+      break;
+    case '\\join':
+      await conn.channelJoin(inputRequest.split(' ')[1] || '', getUserEmail());
+      break;
+    case '\\leave':
+      await conn.channelLeave(inputRequest.split(' ')[1] || '', getUserEmail());
+      break;
+    case '\\Alive':
+      await conn.channelAlive(inputRequest.split(' ')[1] || '');
       break;
     default:
       console.log('default case');
