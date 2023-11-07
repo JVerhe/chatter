@@ -48,6 +48,10 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 // DEBUG: Initial login and sendMessage call
 await conn.login('test@test.test', 'fancy password');
 await conn.sendMessage('foobar', 'Hello World!');
+await conn.channelJoin('some_channel', 'foo@bar');
+await conn.channelLeave('some_channel', 'joe@mail');
+await conn.channelCheck('some_channel', 'joey@mail.com');
+await conn.channelAlive('the_best_channel');
 
 const rl = readline.createInterface({
   input: process.stdin,

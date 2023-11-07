@@ -81,6 +81,41 @@ export class ServerConnection {
     return (await this.sendRequest('sendMessage', req)).result_code;
   }
 
+  // mTODO
+  async channelJoin(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelJoin', req);
+  }
+
+  // TODO safety checks
+  async channelLeave(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelLeave', req);
+  }
+
+  // TODO
+  async channelCheck(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelCheck', req);
+  }
+
+  // TODO
+  async channelAlive(channel_id: string) {
+    const req = {
+      channel_id,
+    };
+    await this.sendRequest('channelAlive', req);
+  }
+
   handleServerMessage(data: RawData) {
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';

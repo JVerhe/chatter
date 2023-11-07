@@ -11,6 +11,10 @@ import {
   LogoutRequest,
   ServerResponse,
   ServerResultCode,
+  ChannelJoinRequest,
+  ChannelLeaveRequest,
+  ChannelCheckRequest,
+  ChannelAliveRequest,
   LookupRequest,
   SignUpRequest,
   DeleteUserRequest,
@@ -48,6 +52,22 @@ export class ClientConnection {
           break;
         case 'sendMessage': {
           this.onClientMessage(ws, req);
+          break;
+        }
+        case 'channelJoin': {
+          this.onClientChannelJoinRequest(ws, req);
+          break;
+        }
+        case 'channelLeave': {
+          this.onClientChannelLeaveRequest(ws, req);
+          break;
+        }
+        case 'channelCheck': {
+          this.onChannelCheckRequest(ws, req);
+          break;
+        }
+        case 'channelAlive': {
+          this.onChannelAliveRequest(ws, req);
           break;
         }
       }
@@ -102,6 +122,26 @@ export class ClientConnection {
     this.currentEmail = null;
     // communiceren met database over laatst actieve tijdstip
 
+    this.sendResponse(req.id, 'success');
+  }
+
+  onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest) {
+    debug('Received channeljoin request: %o', req);
+    this.sendResponse(req.id, 'success');
+  }
+
+  onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
+    debug('Received channelleave request: %o', req);
+    this.sendResponse(req.id, 'success');
+  }
+
+  onChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
+    debug('Received channelcheck request: %o', req);
+    this.sendResponse(req.id, 'success');
+  }
+
+  onChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
+    debug('Received channelalive request: %o', req);
     this.sendResponse(req.id, 'success');
   }
 
