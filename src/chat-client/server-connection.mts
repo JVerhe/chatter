@@ -81,7 +81,7 @@ export class ServerConnection {
     return (await this.sendRequest('sendMessage', req)).result_code;
   }
 
-  // mTODO
+  // TODO safety checks
   async channelJoin(channel_id: string, email: string) {
     const req = {
       channel_id,
@@ -99,7 +99,15 @@ export class ServerConnection {
     await this.sendRequest('channelLeave', req);
   }
 
-  // TODO
+  async channelSwitch(channel_id: string, email: string) {
+    const req = {
+      channel_id,
+      email,
+    };
+    await this.sendRequest('channelSwitch', req);
+  }
+
+  // TODO safety checks
   async channelCheck(channel_id: string, email: string) {
     const req = {
       channel_id,
@@ -108,7 +116,7 @@ export class ServerConnection {
     await this.sendRequest('channelCheck', req);
   }
 
-  // TODO
+  // TODO safety checks
   async channelAlive(channel_id: string) {
     const req = {
       channel_id,
