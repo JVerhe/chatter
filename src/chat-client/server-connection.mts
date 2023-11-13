@@ -107,10 +107,10 @@ export class ServerConnection {
     await this.sendRequest('channelSwitch', req);
   }
 
-  async sendText(channel_id: string, huffmantree: Map<string, string>, compressed: string, email: string){
+  async sendText(channel_id: string, huffmantree: Map<string, string>, compressed: string, email: string) {
     const req = {
       channel_id,
-      huffmantree, 
+      huffmantree,
       compressed,
       email,
     };

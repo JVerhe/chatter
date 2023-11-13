@@ -4,7 +4,6 @@
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
 
-
 /**
  * Gets the current channel name
  *

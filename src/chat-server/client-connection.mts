@@ -193,7 +193,7 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // verzzoek sturen naar database om alles verwijderen
+    // verzoek sturen naar database om alles verwijderen
   }
 
   // the optional `result` parameter depends on the request being responded to

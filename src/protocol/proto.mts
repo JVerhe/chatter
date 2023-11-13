@@ -65,13 +65,12 @@ export const SentFileRequest = BaseClientRequest.extend({
   channel_id: z.string(),
   huffmantree: z.map(z.string(), z.string()),
   compressed: z.string(),
-  email: z.string()
+  email: z.string(),
 });
 export const DeleteUserRequest = BaseClientRequest.extend({
   method: z.literal('deleteUser'),
   email: z.string(),
 });
-
 
 export type BaseClientRequest = z.infer<typeof BaseClientRequest>;
 export type LoginRequest = z.infer<typeof LoginRequest>;
