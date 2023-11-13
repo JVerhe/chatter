@@ -52,6 +52,14 @@ export class Database {
   });
 
   /** LOAD **/
+
+  /**
+   * Loads the whole Database from the given formatted JSON-files. It returns TRUE if succeeded.
+   * @param userFile The file path for the JSON-formatted USER-data
+   * @param messageFile The file path for the JSON-formatted MESSAGE-data
+   * @param channelFile The file path for the JSON-formatted CHANNEL-data
+   * @returns TRUE if the Database succesfully loaded, else FALSE
+   */
   async loadDB(userFile: string, messageFile: string, channelFile: string): Promise<boolean> {
     return (
       (await this.loadUsers(userFile)) &&
@@ -60,7 +68,11 @@ export class Database {
     );
   }
 
-  // Users
+  /**
+   * Loads the USERS from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
+   * @param file The file path for the JSON-formatted USER-data
+   * @returns TRUE if the Database succesfully loaded, else FALSE
+   */
   async loadUsers(file: string): Promise<boolean> {
     // Clear Users
     this.#users = [];
@@ -87,7 +99,11 @@ export class Database {
     return true;
   }
 
-  // Messages
+  /**
+   * Loads the MESSAGES from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
+   * @param file The file path for the JSON-formatted MESSAGE-data
+   * @returns TRUE if the Database succesfully loaded, else FALSE
+   */
   async loadMessages(file: string): Promise<boolean> {
     // Clear Messages
     this.#messages = [];
@@ -112,7 +128,11 @@ export class Database {
     return true;
   }
 
-  // Channels
+  /**
+   * Loads the CHANNELS from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
+   * @param file The file path for the JSON-formatted CHANNEL-data
+   * @returns TRUE if the Database succesfully loaded, else FALSE
+   */
   async loadChannels(file: string): Promise<boolean> {
     // Clear Channels
     this.#channels = [];
@@ -138,25 +158,41 @@ export class Database {
   }
 
   /** SAVE **/
+
+  /**
+   * Saves the whole Database in the corresponding files in JSON-formatting
+   * @param userFile The file path for the USER-data
+   * @param messageFile The file path for the MESSAGE-data
+   * @param channelFile The file path for the CHANNEL-data
+   */
   async saveDB(userFile: string, messageFile: string, channelFile: string) {
     await this.saveUsers(userFile);
     await this.saveMessages(messageFile);
     await this.saveChannels(channelFile);
   }
 
-  // Users
+  /**
+   * Saves the USER-data into the file using JSON
+   * @param file The file path for the USER-data
+   */
   async saveUsers(file: string) {
-    await writeFile(file, JSON.stringify(this.#users));
+    await writeFile(file, JSON.stringify({ users: this.#users }));
   }
 
-  // Messages
+  /**
+   * Saves the MESSAGE-data in the file using JSON
+   * @param file The file path for the MESSAGE-data
+   */
   async saveMessages(file: string) {
-    await writeFile(file, JSON.stringify(this.#messages));
+    await writeFile(file, JSON.stringify({ messages: this.#messages }));
   }
 
-  // Channels
+  /**
+   * Saves the CHANNEL-data in the file using JSON
+   * @param file The file path for the CHANNEL-data
+   */
   async saveChannels(file: string) {
-    await writeFile(file, JSON.stringify(this.#channels));
+    await writeFile(file, JSON.stringify({ channels: this.#channels }));
   }
 
   /** Methods **/

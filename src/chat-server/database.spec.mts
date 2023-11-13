@@ -39,9 +39,9 @@ describe('Database', () => {
     const messageFile: string = 'assets/database/testMessages.json';
     const channelFile: string = 'assets/database/testChannels.json';
 
-    await DB.loadUsers(userFile);
-    await DB.loadMessages(messageFile);
-    await DB.loadChannels(channelFile);
+    expect(await DB.loadUsers(userFile)).toEqual(true);
+    expect(await DB.loadMessages(messageFile)).toEqual(true);
+    expect(await DB.loadChannels(channelFile)).toEqual(true);
 
     console.log(JSON.stringify(DB.users));
     console.log(JSON.stringify(DB.messages));
