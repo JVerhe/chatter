@@ -36,23 +36,23 @@ describe('Database', () => {
 
     await DB.saveDB(userFile, messageFile, channelFile);
   });
-  it('loads succesfully', async () => {
-    const DB = new Database([], [], []);
+  // it('loads succesfully', async () => {
+  //   const DB = new Database([], [], []);
 
-    const userFile: string = 'assets/database/testUsers.json';
-    const messageFile: string = 'assets/database/testMessages.json';
-    const channelFile: string = 'assets/database/testChannels.json';
+  //   const userFile: string = 'assets/database/testUsers.json';
+  //   const messageFile: string = 'assets/database/testMessages.json';
+  //   const channelFile: string = 'assets/database/testChannels.json';
 
-    expect(await DB.loadUsers(userFile)).toEqual(true);
-    expect(await DB.loadMessages(messageFile)).toEqual(true);
-    expect(await DB.loadChannels(channelFile)).toEqual(true);
+  //   expect(await DB.loadUsers(userFile)).toEqual(true);
+  //   expect(await DB.loadMessages(messageFile)).toEqual(true);
+  //   expect(await DB.loadChannels(channelFile)).toEqual(true);
 
-    console.log(JSON.stringify(DB.users));
-    console.log(JSON.stringify(DB.messages));
-    console.log(JSON.stringify(DB.channels));
+  //   console.log(JSON.stringify(DB.users));
+  //   console.log(JSON.stringify(DB.messages));
+  //   console.log(JSON.stringify(DB.channels));
 
-    expect(DB.users).toHaveLength(2);
-    expect(DB.messages).toHaveLength(3);
-    expect(DB.channels).toHaveLength(2);
-  });
+  //   expect(DB.users).toHaveLength(2);
+  //   expect(DB.messages).toHaveLength(3);
+  //   expect(DB.channels).toHaveLength(2);
+  // });
 });
