@@ -53,7 +53,7 @@ async function sortRequest(inputRequest: string) {
     case '\\switch':
       await conn.channelSwitch(inputRequest.split(' ')[1] || '', 'user@email');
       break;
-    case '\\channelCheck':
+    case '\\check':
       await conn.channelCheck(inputRequest.split(' ')[1] || '', 'user@email');
       break;
     case '\\alive':
