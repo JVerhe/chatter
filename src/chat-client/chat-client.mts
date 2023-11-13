@@ -14,14 +14,22 @@ function getCurChannel(): string {
   return 'foobar';
 }
 
+function getUserEmail(): string {
+  return 'foo@bar';
+}
+
 /**
  * Sorts the input string to the equivalent server-connection function (see server-connection.mts)
  * Current inputs that can be sorted:
  * -login
  * -logout
+ * -channelJoin
+ * -channelLeave
+ * -channelAlive
  * -sendMessage (default case)
+ *
  *  TODO:
- * -
+ * -channelCheck (I need to check what this function is used for)
  * -
  * -
  *
