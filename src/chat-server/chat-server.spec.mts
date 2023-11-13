@@ -23,13 +23,13 @@ describe('ChatServer', () => {
     expect(wss.socketsClientToServer.has(ws2)).toEqual(true);
     const p1 = new Promise<void>((resolve) => {
       ws1.on('message', (data) => {
-        receivedData.push(data.toString());
+        receivedData.push(Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString());
         resolve();
       });
     });
     const p2 = new Promise<void>((resolve) => {
       ws2.on('message', (data) => {
-        receivedData.push(data.toString());
+        receivedData.push(Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString());
         resolve();
       });
     });
