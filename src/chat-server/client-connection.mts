@@ -21,6 +21,10 @@ import {
   SentFileRequest,
   ChannelSwitchRequest,
 } from '../protocol/proto.mjs';
+import { Database } from './database.mjs';
+
+//TODO, copy implementation of sisterbranch
+const database = new Database([], [], []);
 
 export class ClientConnection {
   ws: IWebSocket;
@@ -173,11 +177,23 @@ export class ClientConnection {
     }
     // aan database vragen om rond datum bericht terug te geven
   }
+
+  //TODO:
+  // -Merge branch hashedpassword, so password can be hashed
+
+  /**
+   * Verwerkt signuprequest:
+   * -voegt de user toe aan de database, een user heeft een nickname, email, wachtwoord en termination date
+   * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
+   */
   onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
     debug('Received sign up request %o', req);
-    //if (database.lookup.contains(req.email)){
-    //  this.sendResponse(req.id, 'email already registered');
-    //}
+    if (database.userExists(req.email) === false) {
+      const hashedPassword = req.password;
+      const nickname = req.email;
+      const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
+      database.addUser(nickname, req.email, hashedPassword, terminationDate);
+    }
   }
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
     debug('Received sent file request: %o', req);
@@ -187,13 +203,19 @@ export class ClientConnection {
     }
     // bestand opslaan in database +zenden?
   }
+  /**
+   * Verwerkt DeleteRequest:
+   * -verwijderd de user en zijn berichen uit de database
+   * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
+   */
   onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
     debug('Received delete user request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // verzoek sturen naar database om alles verwijderen
+    database.removeUser(req.email);
+    // verzzoek sturen naar database om alles verwijderen
   }
 
   // the optional `result` parameter depends on the request being responded to
