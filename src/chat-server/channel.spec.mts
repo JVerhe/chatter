@@ -9,32 +9,61 @@ describe('Channel', () => {
     const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
+    const display_name: string = 'main';
 
-    expect(() => new Channel(id, user_id, message_id)).not.toThrow();
-    const channel = new Channel(id, user_id, message_id);
+    expect(() => new Channel(id, user_id, message_id, display_name)).not.toThrow();
+    const channel = new Channel(id, user_id, message_id, display_name);
 
     expect(channel.id).toEqual(id);
     expect(channel.userIDs).toEqual(user_id);
     expect(channel.messagesIDs).toEqual(message_id);
+    expect(channel.displayName).toEqual(display_name);
   });
   it('gets the attributes correctly', () => {
     const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
+    const display_name: string = 'main';
 
-    const channel = new Channel(id, user_id, message_id);
+    const channel = new Channel(id, user_id, message_id, display_name);
 
     expect(channel.id).toEqual(id);
     expect(channel.userIDs).toEqual(user_id);
     expect(channel.messagesIDs).toEqual(message_id);
+    expect(channel.displayName).toEqual(display_name);
   });
   it('stringifies correclty', () => {
     const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
+    const display_name: string = 'main';
 
-    const channel = new Channel(id, user_id, message_id);
+    const channel = new Channel(id, user_id, message_id, display_name);
 
-    expect(JSON.stringify(channel)).toEqual('{"id":500,"userIDs":["a@be","b@be","c@be"],"messageIDs":[1,2,3]}');
+    expect(JSON.stringify(channel)).toEqual(
+      '{"id":500,"userIDs":["a@be","b@be","c@be"],"messageIDs":[1,2,3],"displayName":"main"}',
+    );
+  });
+  it('mutates the properties correctly', () => {
+    const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
+    const message_id: number[] = new Array<number>(1, 2, 3);
+    const id: number = 500;
+    const display_name: string = 'main';
+
+    const channel = new Channel(id, user_id, message_id, display_name);
+
+    expect(channel.addUser('gren@dine')).toEqual(true);
+    channel.setDisplayName('database');
+    expect(channel.addMessage(5500)).toEqual(true);
+
+    expect(channel.messagesIDs).toEqual([1, 2, 3, 5500]);
+    expect(channel.userIDs).toEqual(['a@be', 'b@be', 'c@be', 'gren@dine']);
+    expect(channel.displayName).toEqual('database');
+
+    expect(channel.removeMessage(5500)).toEqual(true);
+    expect(channel.removeUser('a@be')).toEqual(true);
+
+    expect(channel.messagesIDs).toEqual([1, 2, 3]);
+    expect(channel.userIDs).toEqual(['b@be', 'c@be', 'gren@dine']);
   });
 });
