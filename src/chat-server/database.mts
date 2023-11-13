@@ -318,11 +318,11 @@ export class Database {
     for (let i = 0; i < this.#channels.length; i++) {
       if (this.#channels[i]!.id === id) {
         this.#channels.splice(i, i);
-        return { success: true, msg: '' };
+        return true;
       }
     }
 
-    return { success: false, msg: 'Channel not found' };
+    return false;
   }
 
   /**
