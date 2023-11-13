@@ -1,4 +1,4 @@
-// @author Briek Morel
+// @author Briek Morel, Alec Van Deuren
 // @date 2023-11-01
 
 import readline from 'node:readline';
@@ -59,6 +59,14 @@ async function sortRequest(inputRequest: string) {
     case '\\alive':
       await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
       break;
+    case '\\send_file': {
+      // const filepath = inputRequest.split(" ")[1];
+      const huffmanMapping = new Map<string, string>();
+      const encoded = '';
+      // [Huffmanboom, encoded] = encode(filepath)
+      await conn.sendText(getCurChannel(), huffmanMapping, encoded, 'user@email');
+      break;
+    }
     default:
       // console.log('default case');
       await conn.sendMessage(getCurChannel(), inputRequest);

@@ -107,6 +107,16 @@ export class ServerConnection {
     await this.sendRequest('channelSwitch', req);
   }
 
+  async sendText(channel_id: string, huffmantree: Map<string, string>, compressed: string, email: string) {
+    const req = {
+      channel_id,
+      huffmantree,
+      compressed,
+      email,
+    };
+    await this.sendRequest('sentFile', req);
+  }
+
   // TODO safety checks
   async channelCheck(channel_id: string, email: string) {
     const req = {
