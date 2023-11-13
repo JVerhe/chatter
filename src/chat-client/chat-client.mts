@@ -59,7 +59,7 @@ async function sortRequest(inputRequest: string) {
     case '\\alive':
       await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
       break;
-    case '\\send_file': {
+    case '\\sendfile': {
       // const filepath = inputRequest.split(" ")[1];
       const huffmanMapping = new Map<string, string>();
       const encoded = '';
