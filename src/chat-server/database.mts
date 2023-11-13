@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { User } from './user.mjs';
 import { Message } from './message.mjs';
 import { Channel } from './channel.mjs';
-import type { BlockList } from 'node:net';
 
 export class Database {
   #users: User[] = [];
