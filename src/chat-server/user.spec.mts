@@ -62,4 +62,25 @@ describe('User', () => {
     user.setChannelIDs([3, 4, 5]);
     expect(user.channelIDs).toEqual([3, 4, 5]);
   });
+  it('stringifies correctly', () => {
+    const userName = 'Bart';
+    const email = 'bart.mertens@telenet.be';
+    const testDate1 = new Date(8.64e15);
+    const testDate2 = new Date(6.64e15);
+    const lastSeenUtcTimestamp = testDate1;
+    const hashedPass = 'abc';
+    const channelIds = [2, 3];
+    const selfDestructAtUtcTimestamp = testDate2;
+    const user: User = new User(
+      userName,
+      email,
+      lastSeenUtcTimestamp,
+      hashedPass,
+      channelIds,
+      selfDestructAtUtcTimestamp,
+    );
+    expect(JSON.stringify(user)).toEqual(
+      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z"}',
+    );
+  });
 });

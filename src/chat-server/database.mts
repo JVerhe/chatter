@@ -174,7 +174,7 @@ export class Database {
         email,
         new Date(),
         hashedPass,
-        new Set(),
+        new Array<number>(),
         new Date(new Date().getTime() + expirationTime * 24 * 60 * 60 * 1000),
       ),
     );

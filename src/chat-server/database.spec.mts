@@ -26,14 +26,29 @@ describe('Database', () => {
 
     const DB = new Database(userArray, messageArray, channelArray);
 
-    console.log(DB.users);
-    console.log(DB.messages);
-    console.log(DB.channels);
-
     const userFile: string = 'assets/database/testUsers.json';
     const messageFile: string = 'assets/database/testMessages.json';
     const channelFile: string = 'assets/database/testChannels.json';
 
     await DB.saveDB(userFile, messageFile, channelFile);
+  });
+  it('loads succesfully', async () => {
+    const DB = new Database([], [], []);
+
+    const userFile: string = 'assets/database/testUsers.json';
+    const messageFile: string = 'assets/database/testMessages.json';
+    const channelFile: string = 'assets/database/testChannels.json';
+
+    await DB.loadUsers(userFile);
+    await DB.loadMessages(messageFile);
+    await DB.loadChannels(channelFile);
+
+    console.log(JSON.stringify(DB.users));
+    console.log(JSON.stringify(DB.messages));
+    console.log(JSON.stringify(DB.channels));
+
+    expect(DB.users).toHaveLength(2);
+    expect(DB.messages).toHaveLength(3);
+    expect(DB.channels).toHaveLength(2);
   });
 });
