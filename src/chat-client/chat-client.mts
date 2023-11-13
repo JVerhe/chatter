@@ -44,19 +44,19 @@ async function sortRequest(inputRequest: string) {
     case '\\login':
       await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
       break;
-    case '\\channelJoin':
+    case '\\join':
       await conn.channelJoin(inputRequest.split(' ')[1] || '', 'user@email');
       break;
-    case '\\channelLeave':
+    case '\\leave':
       await conn.channelLeave('currentActiveChannel', 'user@email');
       break;
-    case '\\channelSwitch':
+    case '\\switch':
       await conn.channelSwitch(inputRequest.split(' ')[1] || '', 'user@email');
       break;
     case '\\channelCheck':
       await conn.channelCheck(inputRequest.split(' ')[1] || '', 'user@email');
       break;
-    case '\\channelAlive':
+    case '\\alive':
       await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
       break;
     default:
