@@ -51,7 +51,7 @@ export class ChatServer {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
     // Assume the message is just a text string for now: (FIXME, this is where you need to use zod...)
-    const msg = data.toString();
+    const msg = Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString();
     this.onClientMessage(ws, { msg });
   }
 
