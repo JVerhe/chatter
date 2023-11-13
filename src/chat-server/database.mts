@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { User } from './user.mjs';
 import { Message } from './message.mjs';
 import { Channel } from './channel.mjs';
-import type { BlockList } from 'node:net';
 
 export class Database {
   #users: User[] = [];
@@ -12,14 +11,17 @@ export class Database {
   #channels: Channel[] = [];
 
   get users(): User[] {
+    // TODO: Rep Exp
     return this.#users.slice();
   }
 
   get messages(): Message[] {
+    // TODO: Rep Exp
     return this.#messages.slice();
   }
 
   get channels(): Channel[] {
+    // TODO: Rep Exp
     return this.#channels.slice();
   }
 
@@ -50,6 +52,7 @@ export class Database {
     id: z.number(),
     userIDs: z.string().array(),
     messageIDs: z.number().array(),
+    displayName: z.string(),
   });
 
   /** LOAD **/
@@ -152,7 +155,7 @@ export class Database {
 
     // Add Messages
     for (const i of parsed.data.channels) {
-      this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs));
+      this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs, i.displayName));
     }
 
     return true;
@@ -196,14 +199,14 @@ export class Database {
     await writeFile(file, JSON.stringify({ channels: this.#channels }));
   }
 
-  /** Methods **/
+  /** METHODS **/
 
   /**
    * Adds a new User to the Database with certrain fields. The email [KEY] should be unique.
    * @param username The username of the User
    * @param email The email of the User [KEY]
    * @param hashedPass The hashed Password of the User
-   * @param expirationTime The amount of DAYS before the User should be deleted
+   * @param expirationTime The amount of DAYS before the User should be deleted (> 0)
    * @returns TRUE if the User was succesfully created, else FALSE
    */
   addUser(username: string, email: string, hashedPass: string, expirationTime: number): boolean {
@@ -211,6 +214,7 @@ export class Database {
     for (const i of this.#users) {
       if (i.email === email) return false;
     }
+    if (expirationTime <= 0) return false;
 
     // Add User
     this.#users.push(
@@ -304,7 +308,6 @@ export class Database {
    */
   addChannel(id: number, displayname: string): boolean {
     // TODO: Add Displayname
-    this.#channels.push(new Channel(this.#channels[this.#channels.length - 1]!.id + 1, [], []));
     return false;
   }
 
