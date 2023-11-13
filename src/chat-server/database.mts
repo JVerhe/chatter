@@ -298,10 +298,10 @@ export class Database {
   /**
    * Changes the Termination Date of a User. The User should exist
    * @param email The email of the User [KEY]
-   * @param date The new Termination date for the User
+   * @param date The amount of days until the next Termination Date
    * @returns TRUE if succesfully changed, else FALSE
    */
-  setTerminationDate(email: string, date: Date): boolean {
+  setTerminationDate(email: string, extra_days: number): boolean {
     return false;
   }
 
@@ -406,7 +406,7 @@ export class Database {
    * @param channelID
    * @param content
    */
-  sendFile(id: number, senderID: string, channelID: number, content: string): boolean {
+  sendFile(id: number, senderID: string, channelID: number, content: string, freqtable: Map<string, number>): boolean {
     return false;
   }
 
