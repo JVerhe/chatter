@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { User } from './user.mjs';
 import { Message } from './message.mjs';
 import { Channel } from './channel.mjs';
+import type { BlockList } from 'node:net';
 
 export class Database {
   #users: User[] = [];
@@ -196,7 +197,15 @@ export class Database {
   }
 
   /** Methods **/
-  // User
+
+  /**
+   * Adds a new User to the Database with certrain fields. The email [KEY] should be unique.
+   * @param username The username of the User
+   * @param email The email of the User [KEY]
+   * @param hashedPass The hashed Password of the User
+   * @param expirationTime The amount of DAYS before the User should be deleted
+   * @returns TRUE if the User was succesfully created, else FALSE
+   */
   addUser(username: string, email: string, hashedPass: string, expirationTime: number): boolean {
     // Verify Email is Available
     for (const i of this.#users) {
@@ -217,7 +226,13 @@ export class Database {
     return true;
   }
 
+  /**
+   * Removes a User from the Database, and all traces of the User
+   * @param email The email of the User [KEY]
+   * @returns TRUE if the User got deleted succesfully, else FALSE
+   */
   removeUser(email: string): boolean {
+    // TODO: Remove all traces of the User
     for (let i = 0; i < this.#users.length; i++) {
       if (this.#users[i]!.email === email) {
         // Remove User
@@ -229,6 +244,21 @@ export class Database {
     return false;
   }
 
+  /**
+   * Checks if a certain User is in the Database
+   * @param email The email of the User [KEY]
+   * @returns TRUE is the User exists in the Database, else FALSE
+   */
+  userExists(email: string): boolean {
+    // TODO
+    return true;
+  }
+
+  /**
+   * Returns the Hashed Password of a certain User
+   * @param email The email of the User [KEY]
+   * @returns The hashed Password if the User exists, else UNDEFINED
+   */
   getHashedPass(email: string): string | undefined {
     for (const i of this.#users) {
       if (i.email === email) return i.hashedPass;
@@ -238,13 +268,53 @@ export class Database {
     return undefined;
   }
 
-  // Channel
-  addChannel(): boolean {
-    this.#channels.push(new Channel(this.#channels[this.#channels.length - 1]!.id + 1, [], []));
-    return true;
+  /**
+   * Returns a set of the Channel IDs where the User has access to.
+   * @param email The email of the User [KEY]
+   * @returns The Set of Channel IDs where the User has access to
+   */
+  getPermissions(email: string): Set<number> {
+    return new Set();
   }
 
-  removeChannel(id: number) {
+  /**
+   * Returns the Termination Date of a User
+   * @param email The email of the User [KEY]
+   * @returns The Termination Date of a User, or UNDEFINED
+   */
+  getTerminationDate(email: string): Date | undefined {
+    return undefined;
+  }
+
+  /**
+   * Changes the Termination Date of a User. The User should exist
+   * @param email The email of the User [KEY]
+   * @param date The new Termination date for the User
+   * @returns TRUE if succesfully changed, else FALSE
+   */
+  setTerminationDate(email: string, date: Date): boolean {
+    return false;
+  }
+
+  /**
+   * Creates a new Channel in the Database. The Channel does not contain any users or messages.
+   * @param id The Channel ID [KEY]
+   * @param displayname The Display-name of the Channel
+   * @returns TRUE if succesfully created, else FALSE
+   */
+  addChannel(id: number, displayname: string): boolean {
+    // TODO: Add Displayname
+    this.#channels.push(new Channel(this.#channels[this.#channels.length - 1]!.id + 1, [], []));
+    return false;
+  }
+
+  /**
+   * Removes a certain channel from the Database
+   * @param id The Channel ID [KEY]
+   * @returns TRUE if the Channel exists and got deleted, else FALSE
+   */
+  removeChannel(id: number): boolean {
+    // TODO: Remove all signs of Channel ID
     for (let i = 0; i < this.#channels.length; i++) {
       if (this.#channels[i]!.id === id) {
         this.#channels.splice(i, i);
@@ -255,12 +325,86 @@ export class Database {
     return { success: false, msg: 'Channel not found' };
   }
 
-  channelExists(id: number): Channel | undefined {
+  /**
+   * Checks if a certain channel ID exists in the Database
+   * @param id The Channel ID [KEY]
+   * @returns TRUE if the Channel exists, else FALSE
+   */
+  channelExists(id: number): boolean {
     for (const i of this.#channels) {
-      if (i.id === id) return i;
+      if (i.id === id) return true;
     }
 
     // Channel Not Found
-    return undefined;
+    return false;
+  }
+
+  /**
+   * Grants a certain User access to a Channel. The email and the ID should exist
+   * @param email The email of the User [KEY]
+   * @param id The Channel ID [KEY]
+   * @returns TRUE if the User was succesfully granted access to the Channel, else FALSE
+   */
+  addUserToChannel(email: string, id: number): boolean {
+    return false;
+  }
+
+  /**
+   * Revokes access from a certain User to a Channel.
+   * The email and the ID should exist, and the User should have access to the Channel
+   * @param email The email of the User [KEY]
+   * @param id The Channel ID [KEY]
+   * @returns TRUE is the access was succesfully revoked from the User, else FALSE
+   */
+  removeUserFromChannel(email: string, id: number): boolean {
+    return false;
+  }
+
+  /**
+   * Changes the Display name of a certain Channel. The Channel should exist
+   * @param id The Channel ID [KEY]
+   * @param name The new channel display-name
+   * @returns TRUE if succesfully changed, else FALSE
+   */
+  changeChannelDisplay(id: number, name: string): boolean {
+    return false;
+  }
+
+  /**
+   * Removes all Channels without Users in the Database
+   * @returns The set of Channel IDs of all the removed Channels
+   */
+  removeEmptyChannels(): Set<number> {
+    return new Set();
+  }
+
+  /**
+   * Stores a Message in the Database
+   * @param id
+   * @param senderID
+   * @param channelID
+   * @param content
+   * @returns
+   */
+  sendMessage(id: number, senderID: string, channelID: number, content: string): boolean {
+    return false;
+  }
+
+  /**
+   * Stores a File in the Database
+   * @param id
+   * @param senderID
+   * @param channelID
+   * @param content
+   */
+  sendFile(id: number, senderID: string, channelID: number, content: string): boolean {
+    return false;
+  }
+
+  /**
+   * Deletes all Users whose Termination Date has passed.
+   */
+  removeExpiredUsers(): boolean {
+    return false;
   }
 }
