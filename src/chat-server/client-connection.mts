@@ -19,6 +19,7 @@ import {
   SignUpRequest,
   DeleteUserRequest,
   SentFileRequest,
+  ChannelSwitchRequest,
 } from '../protocol/proto.mjs';
 
 export class ClientConnection {
@@ -62,12 +63,16 @@ export class ClientConnection {
           this.onClientChannelLeaveRequest(ws, req);
           break;
         }
+        case 'channelSwitch': {
+          this.onClientChannelSwitchRequest(ws, req);
+          break;
+        }
         case 'channelCheck': {
-          this.onChannelCheckRequest(ws, req);
+          this.onClientChannelCheckRequest(ws, req);
           break;
         }
         case 'channelAlive': {
-          this.onChannelAliveRequest(ws, req);
+          this.onClientChannelAliveRequest(ws, req);
           break;
         }
       }
@@ -135,12 +140,17 @@ export class ClientConnection {
     this.sendResponse(req.id, 'success');
   }
 
-  onChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
+  onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
+    debug('Received channelswitch request: %o', req);
+    this.sendResponse(req.id, 'success');
+  }
+
+  onClientChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
     debug('Received channelcheck request: %o', req);
     this.sendResponse(req.id, 'success');
   }
 
-  onChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
+  onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
     debug('Received channelalive request: %o', req);
     this.sendResponse(req.id, 'success');
   }
