@@ -54,8 +54,8 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\send_file':
       // const filepath = inputRequest.split(" ")[1];
-      let huffmanMapping = new Map<string, string>();
-      let encoded = '';
+      const huffmanMapping = new Map<string, string>();
+      const encoded = '';
       // [Huffmanboom, encoded] = encode(filepath)
       await conn.sendText(getCurChannel(), huffmanMapping, encoded, 'user@email');
       break;
