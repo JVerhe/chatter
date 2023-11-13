@@ -22,7 +22,7 @@ describe('MockWebSocket', () => {
     const p = new Promise<void>((resolve) => {
       // Note: do not put expect inside a promise...
       ws.on('message', (data) => {
-        d = data.toString();
+        d = Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString();
         resolve();
       });
       ws.receive('hello');
@@ -37,7 +37,7 @@ describe('MockWebSocket', () => {
     const p2 = new Promise<void>((done2) => {
       // Note: do not put expect inside a promise...
       ws.on('message', (data) => {
-        d2 = data.toString();
+        d2 = Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString();
         done2();
       });
     });
@@ -45,7 +45,7 @@ describe('MockWebSocket', () => {
     const p3 = new Promise<void>((done3) => {
       // Note: do not put expect inside a promise...
       ws.on('message', (data) => {
-        d3 = data.toString();
+        d3 = Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString();
         done3();
       });
       ws.receive('hello');
@@ -91,7 +91,7 @@ describe('MockWebSocketServer', () => {
     const p = new Promise<void>((resolve) => {
       // Note: do not put expect inside a promise...
       ws3ServerEnd?.on('message', (data) => {
-        d = data.toString();
+        d = Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString();
         resolve();
       });
       ws3.send('hello again!');
@@ -103,7 +103,7 @@ describe('MockWebSocketServer', () => {
     const p2 = new Promise<void>((resolve) => {
       // Note: do not put expect inside a promise...
       ws3.on('message', (data) => {
-        d = data.toString();
+        d = Array.isArray(data) ? Buffer.concat(data).toString() : Buffer.from(data).toString();
         resolve();
       });
       ws3ServerEnd?.send('from me as well');
