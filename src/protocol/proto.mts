@@ -11,34 +11,48 @@ export type ChannelName = string;
 export const BaseClientRequest = z.object({
   id: z.number().int(),
 });
-
-export type BaseClientRequest = z.infer<typeof BaseClientRequest>;
-
 export const LoginRequest = BaseClientRequest.extend({
   method: z.literal('login'),
   email: z.string(),
   password: z.string(),
 });
-
-export const SentFileRequest = BaseClientRequest.extend({
-  method: z.literal('sentFile'),
-  huffmantree: z.string(),
-  compressed: z.string(),
-});
-
-export type LoginRequest = z.infer<typeof LoginRequest>;
-export type SentFileRequest = z.infer<typeof SentFileRequest>;
 export const LogoutRequest = BaseClientRequest.extend({
   method: z.literal('logout'),
   email: z.string(),
 });
-
-export type LogoutRequest = z.infer<typeof LogoutRequest>;
-
 export const MessageSendRequest = BaseClientRequest.extend({
   method: z.literal('sendMessage'),
   channel_id: z.string(),
   message: z.string(),
+});
+export const ChannelJoinRequest = BaseClientRequest.extend({
+  method: z.literal('channelJoin'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+export const ChannelLeaveRequest = BaseClientRequest.extend({
+  method: z.literal('channelLeave'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+export const ChannelSwitchRequest = BaseClientRequest.extend({
+  method: z.literal('channelSwitch'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+export const ChannelCheckRequest = BaseClientRequest.extend({
+  method: z.literal('channelCheck'),
+  channel_id: z.string(),
+  email: z.string(),
+});
+export const ChannelAliveRequest = BaseClientRequest.extend({
+  method: z.literal('channelAlive'),
+  channel_id: z.string(),
+});
+export const LookupRequest = BaseClientRequest.extend({
+  method: z.literal('lookupMessage'),
+  channel_id: z.string(),
+  date: z.date(),
 });
 export const SignUpRequest = BaseClientRequest.extend({
   method: z.literal('signUp'),
@@ -46,51 +60,28 @@ export const SignUpRequest = BaseClientRequest.extend({
   email: z.string(),
   password: z.string(),
 });
-export const LookupRequest = BaseClientRequest.extend({
-  method: z.literal('lookupMessage'),
-  channel_id: z.string(),
-  date: z.date(),
+export const SentFileRequest = BaseClientRequest.extend({
+  method: z.literal('sentFile'),
+  huffmantree: z.string(),
+  compressed: z.string(),
 });
 export const DeleteUserRequest = BaseClientRequest.extend({
   method: z.literal('deleteUser'),
   email: z.string(),
 });
 
-export type SignUpRequest = z.infer<typeof SignUpRequest>;
-export type LookupRequest = z.infer<typeof LookupRequest>;
+export type BaseClientRequest = z.infer<typeof BaseClientRequest>;
+export type LoginRequest = z.infer<typeof LoginRequest>;
+export type LogoutRequest = z.infer<typeof LogoutRequest>;
 export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
-
-export const ChannelJoinRequest = BaseClientRequest.extend({
-  method: z.literal('channelJoin'),
-  channel_id: z.string(),
-  email: z.string(),
-});
-
 export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
-
-export const ChannelLeaveRequest = BaseClientRequest.extend({
-  method: z.literal('channelLeave'),
-  channel_id: z.string(),
-  email: z.string(),
-});
-
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
-
-export const ChannelCheckRequest = BaseClientRequest.extend({
-  method: z.literal('channelCheck'),
-  channel_id: z.string(),
-  email: z.string(),
-});
-
+export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
 export type ChannelCheckRequest = z.infer<typeof ChannelCheckRequest>;
-
-export const ChannelAliveRequest = BaseClientRequest.extend({
-  method: z.literal('channelAlive'),
-  channel_id: z.string(),
-});
-
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
-
+export type LookupRequest = z.infer<typeof LookupRequest>;
+export type SignUpRequest = z.infer<typeof SignUpRequest>;
+export type SentFileRequest = z.infer<typeof SentFileRequest>;
 export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
 
 export const ClientRequest = z.discriminatedUnion('method', [
@@ -99,6 +90,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   MessageSendRequest,
   ChannelJoinRequest,
   ChannelLeaveRequest,
+  ChannelSwitchRequest,
   ChannelCheckRequest,
   ChannelAliveRequest,
   LookupRequest,
@@ -114,6 +106,7 @@ export interface IClientRequests {
   sendMessage: MessageSendRequest;
   channelJoin: ChannelJoinRequest;
   channelLeave: ChannelLeaveRequest;
+  channelSwitch: ChannelSwitchRequest;
   channelCheck: ChannelCheckRequest;
   channelAlive: ChannelAliveRequest;
   lookupMessage: LookupRequest;

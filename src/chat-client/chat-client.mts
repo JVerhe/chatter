@@ -44,17 +44,23 @@ async function sortRequest(inputRequest: string) {
     case '\\login':
       await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
       break;
-    case '\\join':
-      await conn.channelJoin(inputRequest.split(' ')[1] || '', getUserEmail());
+    case '\\channelJoin':
+      await conn.channelJoin(inputRequest.split(' ')[1] || '', 'user@email');
       break;
-    case '\\leave':
-      await conn.channelLeave(inputRequest.split(' ')[1] || '', getUserEmail());
+    case '\\channelLeave':
+      await conn.channelLeave('currentActiveChannel', 'user@email');
       break;
-    case '\\Alive':
-      await conn.channelAlive(inputRequest.split(' ')[1] || '');
+    case '\\channelSwitch':
+      await conn.channelSwitch(inputRequest.split(' ')[1] || '', 'user@email');
+      break;
+    case '\\channelCheck':
+      await conn.channelCheck(inputRequest.split(' ')[1] || '', 'user@email');
+      break;
+    case '\\channelAlive':
+      await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
       break;
     default:
-      console.log('default case');
+      // console.log('default case');
       await conn.sendMessage(getCurChannel(), inputRequest);
   }
 }
@@ -63,12 +69,12 @@ async function sortRequest(inputRequest: string) {
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 
 // DEBUG: Initial login and sendMessage call
-await conn.login('test@test.test', 'fancy password');
-await conn.sendMessage('foobar', 'Hello World!');
-await conn.channelJoin('some_channel', 'foo@bar');
-await conn.channelLeave('some_channel', 'joe@mail');
-await conn.channelCheck('some_channel', 'joey@mail.com');
-await conn.channelAlive('the_best_channel');
+// await conn.login('test@test.test', 'fancy password');
+// await conn.sendMessage('foobar', 'Hello World!');
+// await conn.channelJoin('some_channel', 'foo@bar');
+// await conn.channelLeave('some_channel', 'joe@mail');
+// await conn.channelCheck('some_channel', 'joey@mail.com');
+// await conn.channelAlive('the_best_channel');
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -81,8 +87,8 @@ const rl = readline.createInterface({
  */
 
 rl.on('line', (input) => {
-  console.log('line event happened');
-  void console.log(input);
+  // console.log('line event happened');
+  // void console.log(input);
   void sortRequest(input.toString());
-  console.log('line event sorted');
+  // console.log('line event sorted');
 });
