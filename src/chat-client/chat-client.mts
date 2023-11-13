@@ -3,7 +3,7 @@
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
-import { map } from 'zod';
+
 
 /**
  * Gets the current channel name
@@ -53,7 +53,7 @@ async function sortRequest(inputRequest: string) {
       await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
       break;
     case '\\send_file':
-      const filepath = inputRequest.split(" ")[1];
+      // const filepath = inputRequest.split(" ")[1];
       let huffmanMapping = new Map<string, string>();
       let encoded = '';
       // [Huffmanboom, encoded] = encode(filepath)
