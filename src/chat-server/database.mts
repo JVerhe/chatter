@@ -22,10 +22,10 @@ export class Database {
     return this.#channels.slice();
   }
 
-  constructor(users: User[], messages: Message[], channels: Channel[]) {
-    this.#users = users;
-    this.#messages = messages;
-    this.#channels = channels;
+  constructor() {
+    this.#users = [];
+    this.#messages = [];
+    this.#channels = [];
   }
 
   // Z Objects
@@ -60,11 +60,11 @@ export class Database {
    * @param channelFile The file path for the JSON-formatted CHANNEL-data
    * @returns TRUE if the Database succesfully loaded, else FALSE
    */
-  async loadDB(userFile: string, messageFile: string, channelFile: string): Promise<boolean> {
+  async loadDB(path: string): Promise<boolean> {
     return (
-      (await this.loadUsers(userFile)) &&
-      (await this.loadMessages(messageFile)) &&
-      (await this.loadChannels(channelFile))
+      (await this.loadUsers(path.concat('/users.json'))) &&
+      (await this.loadMessages(path.concat('/messages.json'))) &&
+      (await this.loadChannels(path.concat('/channels.json')))
     );
   }
 
@@ -244,15 +244,15 @@ export class Database {
     return true;
   }
 
-  removeChannel(id: number): boolean {
+  removeChannel(id: number) {
     for (let i = 0; i < this.#channels.length; i++) {
       if (this.#channels[i]!.id === id) {
         this.#channels.splice(i, i);
-        return true;
+        return { success: true, msg: '' };
       }
     }
 
-    return false;
+    return { success: false, msg: 'Channel not found' };
   }
 
   channelExists(id: number): Channel | undefined {
