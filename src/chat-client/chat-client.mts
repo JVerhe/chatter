@@ -1,8 +1,9 @@
-// @author Briek Morel
+// @author Briek Morel, Alec Van Deuren
 // @date 2023-11-01
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
+import { map } from 'zod';
 
 /**
  * Gets the current channel name
@@ -50,6 +51,13 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\alive':
       await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
+      break;
+    case '\\send_file':
+      const filepath = inputRequest.split(" ")[1];
+      let huffmanMapping = new Map<string, string>();
+      let encoded = '';
+      // [Huffmanboom, encoded] = encode(filepath)
+      await conn.sendText(getCurChannel(), huffmanMapping, encoded, 'user@email');
       break;
     default:
       // console.log('default case');

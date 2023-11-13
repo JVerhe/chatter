@@ -75,6 +75,10 @@ export class ClientConnection {
           this.onClientChannelAliveRequest(ws, req);
           break;
         }
+        case 'sentFile': {
+          this.onClientSentFileRequest(ws, req);
+          break;
+        }
       }
     } catch (e) {
       console.error('Client sent invalid message');
