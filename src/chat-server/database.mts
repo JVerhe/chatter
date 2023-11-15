@@ -4,25 +4,45 @@ import { z } from 'zod';
 import { User } from './user.mjs';
 import { Message } from './message.mjs';
 import { Channel } from './channel.mjs';
+import type { DatabaseInterface } from './database-interface.mjs';
 
-export class Database {
+export class Database implements DatabaseInterface {
   #users: User[] = [];
   #messages: Message[] = [];
   #channels: Channel[] = [];
 
   get users(): User[] {
-    // TODO: Rep Exp
-    return this.#users.slice();
+    const result = new Array<User>();
+    for (const user of this.#users) {
+      const copy: User = new User(
+        user.username,
+        user.email,
+        user.lastSeenUtcTimestamp,
+        user.hashedPass,
+        user.channelIDs.slice(),
+        user.SelfDestructAtUtcTimestamp,
+      );
+      result.push(copy);
+    }
+    return result;
   }
 
   get messages(): Message[] {
-    // TODO: Rep Exp
-    return this.#messages.slice();
+    const result = new Array<Message>();
+    for (const mess of this.#messages) {
+      const copy: Message = new Message(mess.id, mess.senderID, mess.channelID, mess.timestamp);
+      result.push(copy);
+    }
+    return result;
   }
 
   get channels(): Channel[] {
-    // TODO: Rep Exp
-    return this.#channels.slice();
+    const result = new Array<Channel>();
+    for (const chan of this.#channels) {
+      const copy: Channel = new Channel(chan.id, chan.userIDs.slice(), chan.messagesIDs.slice(), chan.displayName);
+      result.push(copy);
+    }
+    return result;
   }
 
   constructor() {
@@ -383,11 +403,12 @@ export class Database {
 
   /**
    * Stores a Message in the Database
-   * @param id
-   * @param senderID
-   * @param channelID
-   * @param content
-   * @returns
+   * The ID should be Unique, the sender and channel should exist
+   * @param id The ID of the Message [KEY]
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param content The content of the message
+   * @returns TRUE if succesfully created, else FALSE
    */
   sendMessage(id: number, senderID: string, channelID: number, content: string): boolean {
     return false;
@@ -395,10 +416,13 @@ export class Database {
 
   /**
    * Stores a File in the Database
-   * @param id
-   * @param senderID
-   * @param channelID
-   * @param content
+   * The ID should be Unique, the sender and channel should exist
+   * @param id The ID of the Message [KEY]
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param content The path or file-name of the file that was sent
+   * @param freqtable The frequency table used for the Huffman encoding
+   * @returns TRUE if succesfully created, else FALSE
    */
   sendFile(id: number, senderID: string, channelID: number, content: string, freqtable: Map<string, number>): boolean {
     return false;

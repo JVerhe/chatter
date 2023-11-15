@@ -11,9 +11,8 @@ export interface DatabaseInterface {
 
   /**
    * Loads the whole Database from the given formatted JSON-files. It returns TRUE if succeeded.
-   * @param userFile The file path for the JSON-formatted USER-data
-   * @param messageFile The file path for the JSON-formatted MESSAGE-data
-   * @param channelFile The file path for the JSON-formatted CHANNEL-data
+   * The folder should contain 'users.json', 'messages.json' and 'channels.json' files
+   * @param path The folder with the corresponding USER, CHANNEL and MESSAGE files
    * @returns TRUE if the Database succesfully loaded, else FALSE
    */
   loadDB(path: string): Promise<boolean>;
@@ -112,7 +111,7 @@ export interface DatabaseInterface {
   /**
    * Changes the Termination Date of a User. The User should exist
    * @param email The email of the User [KEY]
-   * @param date The amount of days until the next Termination Date
+   * @param extra_days The amount of days until the next Termination Date
    * @returns TRUE if succesfully changed, else FALSE
    */
   setTerminationDate(email: string, extra_days: number): Promise<boolean>;
@@ -165,27 +164,31 @@ export interface DatabaseInterface {
   changeChannelDisplay(id: number, name: string): Promise<boolean>;
 
   /**
-   * Removes all Channels without Users in the Database
+   * Removes all Channels without any Users in the Database
    * @returns The set of Channel IDs of all the removed Channels
    */
   removeEmptyChannels(): Promise<Set<number>>;
 
   /**
    * Stores a Message in the Database
-   * @param id
-   * @param senderID
-   * @param channelID
-   * @param content
-   * @returns
+   * The ID should be Unique, the sender and channel should exist
+   * @param id The ID of the Message [KEY]
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param content The content of the message
+   * @returns TRUE if succesfully created, else FALSE
    */
   sendMessage(id: number, senderID: string, channelID: number, content: string): Promise<boolean>;
 
   /**
    * Stores a File in the Database
-   * @param id
-   * @param senderID
-   * @param channelID
-   * @param content
+   * The ID should be Unique, the sender and channel should exist
+   * @param id The ID of the Message [KEY]
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param content The path or file-name of the file that was sent
+   * @param freqtable The frequency table used for the Huffman encoding
+   * @returns TRUE if succesfully created, else FALSE
    */
   sendFile(
     id: number,
