@@ -38,11 +38,11 @@ function getUserEmail(): string {
 async function sortRequest(inputRequest: string) {
   const possiblerequest = inputRequest.split(' ')[0];
   switch (possiblerequest) {
-    case '\\logout':
-      await conn.logout();
-      break;
     case '\\login':
       await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
+      break;
+    case '\\logout':
+      await conn.logout();
       break;
     case '\\signup':
       await conn.signUp(
@@ -50,6 +50,9 @@ async function sortRequest(inputRequest: string) {
         inputRequest.split(' ')[2] || '',
         inputRequest.split(' ')[3] || '',
       );
+      break;
+    case '\\deleteuser':
+      await conn.deleteUser();
       break;
     case '\\join':
       await conn.channelJoin(inputRequest.split(' ')[1] || '', getUserEmail());

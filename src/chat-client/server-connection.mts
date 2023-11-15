@@ -71,6 +71,17 @@ export class ServerConnection {
     return (await this.sendRequest('signUp', req)).result_code;
   }
 
+  async deleteUser(): Promise<ServerResultCode> {
+    if (this.currentEmail !== null) {
+      const req = {
+        email: this.currentEmail,
+      };
+      return (await this.sendRequest('deleteUser', req)).result_code;
+    } else {
+      return 'not_logged_in';
+    }
+  }
+
   async logout(): Promise<ServerResultCode> {
     if (this.currentEmail !== null) {
       const req = {
