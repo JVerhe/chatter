@@ -410,8 +410,4 @@ export class Database {
   removeExpiredUsers(): boolean {
     return false;
   }
-
-  userExists(foo: string): boolean {
-    return true;
-  }
 }
