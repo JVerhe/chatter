@@ -62,6 +62,15 @@ export class ServerConnection {
     return (await this.sendRequest('login', req)).result_code;
   }
 
+  async signUp(email: string, nickname: string, password: string): Promise<ServerResultCode> {
+    const req = {
+      email,
+      password,
+      nickname,
+    };
+    return (await this.sendRequest('signUp', req)).result_code;
+  }
+
   async logout(): Promise<ServerResultCode> {
     if (this.currentEmail !== null) {
       const req = {
