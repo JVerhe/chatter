@@ -4,12 +4,53 @@ import { z } from 'zod';
 import { User } from './user.mjs';
 import { TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
+import type { DatabaseInterface } from './database-interface.mjs';
 
-export class Database {
+export class Database implements DatabaseInterface {
   #users: User[] = [];
   #textMessages: TextMessage[] = [];
   #fileMessages: FileMessage[] = [];
   #channels: Channel[] = [];
+
+  get users(): User[] {
+    const result = new Array<User>();
+    for (const user of this.#users) {
+      const copy: User = new User(
+        user.username,
+        user.email,
+        user.lastSeenUtcTimestamp,
+        user.hashedPass,
+        user.channelIDs.slice(),
+        user.SelfDestructAtUtcTimestamp,
+      );
+      result.push(copy);
+    }
+    return result;
+  }
+
+  get messages(): Message[] {
+    const result = new Array<Message>();
+    for (const mess of this.#messages) {
+      const copy: Message = new Message(mess.id, mess.senderID, mess.channelID, mess.timestamp);
+      result.push(copy);
+    }
+    return result;
+  }
+
+  get channels(): Channel[] {
+    const result = new Array<Channel>();
+    for (const chan of this.#channels) {
+      const copy: Channel = new Channel(chan.id, chan.userIDs.slice(), chan.messagesIDs.slice(), chan.displayName);
+      result.push(copy);
+    }
+    return result;
+  }
+
+  constructor() {
+    this.#users = [];
+    this.#messages = [];
+    this.#channels = [];
+  }
 
   // Z Objects
   userObj = z.object({
@@ -399,10 +440,11 @@ export class Database {
 
   /**
    * Stores a Message in the Database
-   * @param senderID
-   * @param channelID
-   * @param text
-   * @returns
+   * The ID should be Unique, the sender and channel should exist
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param text The content of the message
+   * @returns TRUE if succesfully created, else FALSE
    */
   sendTextMessage(senderID: string, channelID: number, text: string): number | undefined {
     const id: number = this.#textMessages[this.#textMessages.length - 1]!.id;
@@ -413,10 +455,13 @@ export class Database {
 
   /**
    * Stores a File in the Database
-   * @param senderID
-   * @param channelID
-   * @param path
-   * @param freqtable
+   * The ID should be Unique, the sender and channel should exist
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param path The path or file-name of the file that was sent
+   * @param freqtable The frequency table used for the Huffman encoding
+   * @returns TRUE if succesfully created, else FALSE
+
    */
   sendFileMessage(
     senderID: string,
