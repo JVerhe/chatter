@@ -1,4 +1,4 @@
-// @author Briek Morel, Alec Van Deuren
+// @author Briek Morel, Alec Van Deuren, Kobus Michielsen
 // @date 2023-11-01
 
 import readline from 'node:readline';
