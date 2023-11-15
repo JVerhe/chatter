@@ -57,6 +57,7 @@ export const LookupRequest = BaseClientRequest.extend({
 export const SignUpRequest = BaseClientRequest.extend({
   method: z.literal('signUp'),
   channel_id: z.string(),
+  nickname: z.string(),
   email: z.string(),
   password: z.string(),
 });

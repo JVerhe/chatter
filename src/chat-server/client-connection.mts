@@ -1,4 +1,4 @@
-// @author Briek Morel
+// @author Briek Morel, Kobus Michielsen
 // @date 2023-11-01
 
 import type { RawData } from 'ws';
@@ -22,9 +22,10 @@ import {
   ChannelSwitchRequest,
 } from '../protocol/proto.mjs';
 import { Database } from './database.mjs';
+import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 
 //TODO, copy implementation of sisterbranch
-const database = new Database([], [], []);
+const database = new Database();
 
 export class ClientConnection {
   ws: IWebSocket;
@@ -178,19 +179,16 @@ export class ClientConnection {
     // aan database vragen om rond datum bericht terug te geven
   }
 
-  //TODO:
-  // -Merge branch hashedpassword, so password can be hashed
-
   /**
    * Verwerkt signuprequest:
    * -voegt de user toe aan de database, een user heeft een nickname, email, wachtwoord en termination date
-   * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
+   * @param req a request containing id, method, email of the sender, channel id and password
    */
-  onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
+  async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
     debug('Received sign up request %o', req);
     if (database.userExists(req.email) === false) {
-      const hashedPassword = req.password;
-      const nickname = req.email;
+      const hashedPassword = await hashPassword(req.password);
+      const nickname = req.nickname;
       const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
       database.addUser(nickname, req.email, hashedPassword, terminationDate);
     }
@@ -215,7 +213,6 @@ export class ClientConnection {
       return;
     }
     database.removeUser(req.email);
-    // verzzoek sturen naar database om alles verwijderen
   }
 
   // the optional `result` parameter depends on the request being responded to
