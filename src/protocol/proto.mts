@@ -22,47 +22,47 @@ export const LogoutRequest = BaseClientRequest.extend({
 });
 export const MessageSendRequest = BaseClientRequest.extend({
   method: z.literal('sendMessage'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   message: z.string(),
 });
 export const ChannelJoinRequest = BaseClientRequest.extend({
   method: z.literal('channelJoin'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelLeaveRequest = BaseClientRequest.extend({
   method: z.literal('channelLeave'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelSwitchRequest = BaseClientRequest.extend({
   method: z.literal('channelSwitch'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelCheckRequest = BaseClientRequest.extend({
   method: z.literal('channelCheck'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelAliveRequest = BaseClientRequest.extend({
   method: z.literal('channelAlive'),
-  channel_id: z.string(),
+  channel_id: z.number(),
 });
 export const LookupRequest = BaseClientRequest.extend({
   method: z.literal('lookupMessage'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   date: z.date(),
 });
 export const SignUpRequest = BaseClientRequest.extend({
   method: z.literal('signUp'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   email: z.string(),
   password: z.string(),
 });
 export const SentFileRequest = BaseClientRequest.extend({
   method: z.literal('sentFile'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   huffmantree: z.map(z.string(), z.string()),
   compressed: z.string(),
   email: z.string(),
@@ -140,7 +140,7 @@ export type ServerResponse = z.infer<typeof ServerResponse>;
 
 export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),
-  channel_id: z.string(),
+  channel_id: z.number(),
   author: z.string(),
   contents: z.string(),
 });
