@@ -4,9 +4,8 @@ import { z } from 'zod';
 import { User } from './user.mjs';
 import { TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
-import type { DatabaseInterface } from './database-interface.mjs';
 
-export class Database implements DatabaseInterface {
+export class Database {
   #users: User[] = [];
   #textMessages: TextMessage[] = [];
   #fileMessages: FileMessage[] = [];
@@ -15,14 +14,7 @@ export class Database implements DatabaseInterface {
   get users(): User[] {
     const result = new Array<User>();
     for (const user of this.#users) {
-      const copy: User = new User(
-        user.username,
-        user.email,
-        user.lastSeenUtcTimestamp,
-        user.hashedPass,
-        user.channelIDs.slice(),
-        user.SelfDestructAtUtcTimestamp,
-      );
+      const copy: User = user.clone();
       result.push(copy);
     }
     return result;
@@ -40,7 +32,7 @@ export class Database implements DatabaseInterface {
   get channels(): Channel[] {
     const result = new Array<Channel>();
     for (const chan of this.#channels) {
-      const copy: Channel = new Channel(chan.id, chan.userIDs.slice(), chan.messagesIDs.slice(), chan.displayName);
+      const copy: Channel = chan.clone();
       result.push(copy);
     }
     return result;
@@ -60,6 +52,7 @@ export class Database implements DatabaseInterface {
     hashedPass: z.string(),
     channelIDs: z.number().array(),
     selfDestructAtUtcTimestamp: z.date(),
+    activeChannel: z.number().or(z.null()),
   });
 
   textMessageObj = z.object({
@@ -145,7 +138,14 @@ export class Database implements DatabaseInterface {
     // Add Users
     for (const i of parsed.data.users) {
       this.#users.push(
-        new User(i.username, i.email, i.lastSeenUtcTimestamp, i.hashedPass, i.channelIDs, i.selfDestructAtUtcTimestamp),
+        new User(
+          i.username,
+          i.email,
+          i.lastSeenUtcTimestamp,
+          i.hashedPass,
+          new Set(i.channelIDs),
+          i.selfDestructAtUtcTimestamp,
+        ),
       );
     }
 
@@ -212,7 +212,7 @@ export class Database implements DatabaseInterface {
 
     // Add Messages
     for (const i of parsed.data.channels) {
-      this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs, i.displayName));
+      this.#channels.push(new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
     }
 
     return true;
@@ -280,7 +280,7 @@ export class Database implements DatabaseInterface {
         email,
         new Date(),
         hashedPass,
-        new Array<number>(),
+        new Set<number>(),
         new Date(new Date().getTime() + expirationTime * 24 * 60 * 60 * 1000),
       ),
     );
