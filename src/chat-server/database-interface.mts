@@ -3,11 +3,33 @@ import { Message } from './message.mjs';
 import { Channel } from './channel.mjs';
 
 export interface DatabaseInterface {
+  /**
+   * Returns a copy of all USER-objects
+   */
   get users(): User[];
 
+  /**
+   * Returns a copy of all MESSAGE-objects
+   */
   get messages(): Message[];
 
+  /**
+   * Returns a copy of all CHANNEL-objects
+   */
   get channels(): Channel[];
+
+  /**
+   * This function TICK allows the Database to update its current data
+   * It calls removeExpiredUsers() and removeEmptyChannels()
+   * Call these functions explicitly if you want to receive the deleted emails and IDs
+   */
+  tick(): void;
+
+  //  ██       ██████   █████  ██████
+  //  ██      ██    ██ ██   ██ ██   ██
+  //  ██      ██    ██ ███████ ██   ██
+  //  ██      ██    ██ ██   ██ ██   ██
+  //  ███████  ██████  ██   ██ ██████
 
   /**
    * Loads the whole Database from the given formatted JSON-files. It returns TRUE if succeeded.
@@ -36,13 +58,17 @@ export interface DatabaseInterface {
    */
   loadChannels(file: string): Promise<boolean>;
 
+  //  ███████  █████  ██    ██ ███████
+  //  ██      ██   ██ ██    ██ ██
+  //  ███████ ███████ ██    ██ █████
+  //       ██ ██   ██  ██  ██  ██
+  //  ███████ ██   ██   ████   ███████
+
   /**
    * Saves the whole Database in the corresponding files in JSON-formatting
-   * @param userFile The file path for the USER-data
-   * @param messageFile The file path for the MESSAGE-data
-   * @param channelFile The file path for the CHANNEL-data
+   * @param path The folder with the corresponding USER, CHANNEL and MESSAGE files
    */
-  saveDB(userFile: string, messageFile: string, channelFile: string): void;
+  saveDB(path: string): void;
 
   /**
    * Saves the USER-data into the file using JSON
@@ -61,6 +87,12 @@ export interface DatabaseInterface {
    * @param file The file path for the CHANNEL-data
    */
   saveChannels(file: string): void;
+
+  //  ██    ██ ███████ ███████ ██████
+  //  ██    ██ ██      ██      ██   ██
+  //  ██    ██ ███████ █████   ██████
+  //  ██    ██      ██ ██      ██   ██
+  //   ██████  ███████ ███████ ██   ██
 
   /**
    * Adds a new User to the Database with certrain fields. The email [KEY] should be unique.
@@ -87,6 +119,20 @@ export interface DatabaseInterface {
   userExists(email: string): boolean;
 
   /**
+   * Returns a copy of the User-object with the given email, or UNDEFINED
+   * @param email The email of the User [KEY]
+   * @returns The User-object, or UNDEFINED if the email is not used
+   */
+  getUser(email: string): User | undefined;
+
+  /**
+   * Returns the Username of a User, or UNDEFINED
+   * @param email The email of the User [KEY]
+   * @returns The username of the User, or UNDEFINED the User does not exist
+   */
+  getUsername(email: string): string | undefined;
+
+  /**
    * Returns the Hashed Password of a certain User
    * @param email The email of the User [KEY]
    * @returns The hashed Password if the User exists, else UNDEFINED
@@ -101,6 +147,30 @@ export interface DatabaseInterface {
   getPermissions(email: string): Set<number>;
 
   /**
+   * Checks if the User has permission to be in the Channel
+   * The User and Channel should exist.
+   * @param email The email of the User [KEY]
+   * @param id The Channel ID [KEY]
+   * @returns TRUE is the User has permission to the Channel, else FALSE (User non-existant, Channel non-existant or Insufficient permission)
+   */
+  hasPermission(email: string, id: number): boolean;
+
+  /**
+   * Returns the Last Seen Date of a User
+   * @param email The email of the User [KEY]
+   * @returns The Last Seen Date of a User, or UNDEFINED
+   */
+  getLastSeenDate(email: string): Date | undefined;
+
+  /**
+   * Changes or updates the Last Seen Date of a User
+   * @param email The email of the User [KEY]
+   * @param date [OPTIONAL] The new Date, or Now by DEFAULT
+   * @returns TRUE if succesfully changed, else FALSE
+   */
+  updateLastSeenDate(email: string, date?: Date): Promise<boolean>;
+
+  /**
    * Returns the Termination Date of a User
    * @param email The email of the User [KEY]
    * @returns The Termination Date of a User, or UNDEFINED
@@ -110,10 +180,39 @@ export interface DatabaseInterface {
   /**
    * Changes the Termination Date of a User. The User should exist
    * @param email The email of the User [KEY]
-   * @param extra_days The amount of days until the next Termination Date
+   * @param extra_days The amount of days until the next Termination Date from now
    * @returns TRUE if succesfully changed, else FALSE
    */
   setTerminationDate(email: string, extra_days: number): Promise<boolean>;
+
+  /**
+   * Requests the User's active channel. It returns a number, or NULL, or UNDEFINED
+   * @param email The email of the User [KEY]
+   * @returns The active Channel is the User exists, UNDEFINED if the User does not exist, or NULL if the User does not have an active Channel
+   */
+  getActiveChannel(email: string): number | null | undefined;
+
+  /**
+   * It changes the User's active channel.
+   * The User and new active Channel should exist.
+   * The new channel should be in the Users ChannelIDs (= Permissions).
+   * @param email The email of the User [KEY]
+   * @param channel The new active Channel, or NULL if the User does not have an active Channel
+   * @returns TRUE if succesfully changed, else FALSE (User non-existant, Channel non-existant or Insufficient permission)
+   */
+  setActiveChannel(email: string, channel: number | null): Promise<boolean>;
+
+  /**
+   * Deletes all Users whose Termination Date has passed.
+   * @returns The set of all the emails [KEY] of all the deleted Users
+   */
+  removeExpiredUsers(): Set<string>;
+
+  //   ██████ ██   ██  █████  ███    ██ ███    ██ ███████ ██
+  //  ██      ██   ██ ██   ██ ████   ██ ████   ██ ██      ██
+  //  ██      ███████ ███████ ██ ██  ██ ██ ██  ██ █████   ██
+  //  ██      ██   ██ ██   ██ ██  ██ ██ ██  ██ ██ ██      ██
+  //   ██████ ██   ██ ██   ██ ██   ████ ██   ████ ███████ ███████
 
   /**
    * Creates a new Channel in the Database. The Channel does not contain any users or messages.
@@ -136,6 +235,20 @@ export interface DatabaseInterface {
    * @returns TRUE if the Channel exists, else FALSE
    */
   channelExists(id: number): boolean;
+
+  /**
+   * Returns a copy of the Channel-object with the given ID, or UNDEFINED
+   * @param email The Channel ID [KEY]
+   * @returns The Channel-object, or UNDEFINED if the ID is not used
+   */
+  getChannel(id: number): Channel | undefined;
+
+  /**
+   * Returns the display-name of the given Channel
+   * @param id The Channel ID [KEY]
+   * @returns The display-name, or UNDEFINED is the Channel does not exist
+   */
+  getChannelDisplay(id: number): string | undefined;
 
   /**
    * Grants a certain User access to a Channel. The email and the ID should exist
@@ -163,10 +276,32 @@ export interface DatabaseInterface {
   changeChannelDisplay(id: number, name: string): Promise<boolean>;
 
   /**
+   * Returns a set of all the emails of Users who have access to this Channel
+   * @param id The Channel ID [KEY]
+   * @returns The set of privileged Users
+   */
+  getChannelParticipants(id: number): Set<string>;
+
+  /**
+   * Returns the (last k) messages sent in the selected Channel
+   * If k is bigger than the amount of messages, a shorter array shall be returned!
+   * @param id The Channel ID [KEY]
+   * @param k [OPTIONAL] The K most recent messages, or ALL if not set
+   * @returns An array of Messages sent in this Channel, with [0] the most recent, until [k-1] (if set)
+   */
+  getChannelMessages(id: number, k?: number): Message[];
+
+  /**
    * Removes all Channels without any Users in the Database
    * @returns The set of Channel IDs of all the removed Channels
    */
   removeEmptyChannels(): Promise<Set<number>>;
+
+  //  ███    ███ ███████ ███████ ███████  █████   ██████  ███████
+  //  ████  ████ ██      ██      ██      ██   ██ ██       ██
+  //  ██ ████ ██ █████   ███████ ███████ ███████ ██   ███ █████
+  //  ██  ██  ██ ██           ██      ██ ██   ██ ██    ██ ██
+  //  ██      ██ ███████ ███████ ███████ ██   ██  ██████  ███████
 
   /**
    * Stores a Message in the Database
@@ -197,7 +332,9 @@ export interface DatabaseInterface {
   ): Promise<number | undefined>;
 
   /**
-   * Deletes all Users whose Termination Date has passed.
+   * Returns a copy of the Message-object with the given ID, or UNDEFINED
+   * @param email The ID of the Message [KEY]
+   * @returns The Message-object, or UNDEFINED if the ID is not used
    */
-  removeExpiredUsers(): Promise<boolean>;
+  getMessage(id: number): Message | undefined;
 }
