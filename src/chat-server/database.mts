@@ -2,34 +2,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import { User } from './user.mjs';
-import { Message } from './message.mjs';
+import { TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
 
 export class Database {
   #users: User[] = [];
-  #messages: Message[] = [];
+  #textMessages: TextMessage[] = [];
+  #fileMessages: FileMessage[] = [];
   #channels: Channel[] = [];
-
-  get users(): User[] {
-    // TODO: Rep Exp
-    return this.#users.slice();
-  }
-
-  get messages(): Message[] {
-    // TODO: Rep Exp
-    return this.#messages.slice();
-  }
-
-  get channels(): Channel[] {
-    // TODO: Rep Exp
-    return this.#channels.slice();
-  }
-
-  constructor() {
-    this.#users = [];
-    this.#messages = [];
-    this.#channels = [];
-  }
 
   // Z Objects
   userObj = z.object({
@@ -41,11 +21,20 @@ export class Database {
     selfDestructAtUtcTimestamp: z.date(),
   });
 
-  messageObj = z.object({
+  textMessageObj = z.object({
     id: z.number(),
     senderID: z.string(),
     channelID: z.number(),
     sendAtUtcTimestamp: z.date(),
+    text: z.string(),
+  });
+
+  fileMessageObj = z.object({
+    id: z.number(),
+    senderID: z.string(),
+    channelID: z.number(),
+    sendAtUtcTimestamp: z.date(),
+    path: z.string(),
   });
 
   channelObj = z.object({
@@ -55,8 +44,27 @@ export class Database {
     displayName: z.string(),
   });
 
-  /** LOAD **/
+  get users(): User[] {
+    // TODO: Rep Exp
+    return this.#users.slice();
+  }
 
+  get textMessages(): TextMessage[] {
+    // TODO: Rep Exp (Is deze functie nodig?)
+    return this.#textMessages;
+  }
+
+  get FileMessages(): FileMessage[] {
+    // TODO: Rep Exp (Is deze functie nodig?)
+    return this.#fileMessages;
+  }
+
+  get channels(): Channel[] {
+    // TODO: Rep Exp
+    return this.#channels.slice();
+  }
+
+  /** LOAD **/
   /**
    * Loads the whole Database from the given formatted JSON-files. It returns TRUE if succeeded.
    * @param userFile The file path for the JSON-formatted USER-data
@@ -110,7 +118,8 @@ export class Database {
    */
   async loadMessages(file: string): Promise<boolean> {
     // Clear Messages
-    this.#messages = [];
+    this.#textMessages = [];
+    this.#fileMessages = [];
 
     // Read File
     let contents: string = '';
@@ -121,12 +130,19 @@ export class Database {
     }
 
     // Parse Contents
-    const parsed = z.object({ messages: this.messageObj.array() }).safeParse(contents);
+    const parsed = z
+      .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
+      .safeParse(contents);
     if (!parsed.success) return false;
 
-    // Add Messages
-    for (const i of parsed.data.messages) {
-      this.#messages.push(new Message(i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+    // Add Text Messages
+    for (const i of parsed.data.textMessages) {
+      this.#textMessages.push(new TextMessage(i.text, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+    }
+
+    // Add File Messages
+    for (const i of parsed.data.fileMessages) {
+      this.#fileMessages.push(new FileMessage(i.path, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
     }
 
     return true;
@@ -188,7 +204,7 @@ export class Database {
    * @param file The file path for the MESSAGE-data
    */
   async saveMessages(file: string) {
-    await writeFile(file, JSON.stringify({ messages: this.#messages }));
+    await writeFile(file, JSON.stringify({ textMessages: this.#textMessages, fileMessages: this.#fileMessages }));
   }
 
   /**
@@ -383,25 +399,35 @@ export class Database {
 
   /**
    * Stores a Message in the Database
-   * @param id
    * @param senderID
    * @param channelID
-   * @param content
+   * @param text
    * @returns
    */
-  sendMessage(id: number, senderID: string, channelID: number, content: string): boolean {
-    return false;
+  sendTextMessage(senderID: string, channelID: number, text: string): number | undefined {
+    const id: number = this.#textMessages[this.#textMessages.length - 1]!.id;
+
+    this.#textMessages.push(new TextMessage(text, id, senderID, channelID, new Date()));
+    return id;
   }
 
   /**
    * Stores a File in the Database
-   * @param id
    * @param senderID
    * @param channelID
-   * @param content
+   * @param path
+   * @param freqtable
    */
-  sendFile(id: number, senderID: string, channelID: number, content: string, freqtable: Map<string, number>): boolean {
-    return false;
+  sendFileMessage(
+    senderID: string,
+    channelID: number,
+    path: string,
+    freqtable: Map<string, number>,
+  ): number | undefined {
+    const id: number = this.#fileMessages[this.#fileMessages.length - 1]!.id;
+
+    this.#fileMessages.push(new FileMessage(path, id, senderID, channelID, new Date()));
+    return id;
   }
 
   /**
