@@ -6,8 +6,9 @@ export class User {
   #email: string;
   #lastSeenUtcTimestamp: Date;
   #hashedPass: string;
-  #channelIDs: number[];
+  #channelIDs: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
+  #activeChannel: number | null;
 
   /**
    * Creates a USER object
@@ -17,23 +18,28 @@ export class User {
    * @param hashedPass The hashed password
    * @param channelIDs The IDs of the channels where the user has access to
    * @param selfDestructAtUtcTimestamp The timestamp when the user should be deleted from the database
+   * @param activeChannel [OPTIONAL] The currently active channel of the User. If not set, or if activeChannel is not in channelIDs, it is NULL by default
    */
   constructor(
     username: string,
     email: string,
     lastSeenUtcTimestamp: Date,
     hashedPass: string,
-    channelIDs: number[],
+    channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
+    activeChannel?: number,
   ) {
     this.#username = username;
     this.#email = email;
     this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
     this.#hashedPass = hashedPass;
-    this.#channelIDs = channelIDs;
-
-    // Destruct User After 30 Days of Inactivity
+    this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
+    if (activeChannel !== undefined && this.#channelIDs.has(activeChannel)) {
+      this.#activeChannel = activeChannel;
+    } else {
+      this.#activeChannel = null;
+    }
   }
 
   /**
@@ -89,36 +95,48 @@ export class User {
   }
 
   /**
-   * Changes the channel IDs of the user
+   * Changes the channel IDs of the user.
+   * It changed the activeChannel to NULL if it is missing from the new Set
    * @param channelIDs The new channel IDs
    */
-  setChannelIDs(channelIDs: number[]) {
-    this.#channelIDs = channelIDs.slice();
+  setChannelIDs(channelIDs: Set<number>) {
+    this.#channelIDs = new Set(channelIDs);
+    if (this.#activeChannel !== null && !channelIDs.has(this.#activeChannel)) {
+      this.#activeChannel = null;
+    }
   }
 
   /**
    * Grants the user access to the new channel
    * @param channelID The ID of the channel
+   * @returns TRUE if added succesfully, else FALSE
    */
-  addChannelID(channelID: number) {
-    if (!this.#channelIDs.includes(channelID)) {
-      this.#channelIDs.push(channelID);
+  addChannelID(channelID: number): boolean {
+    if (!this.#channelIDs.has(channelID)) {
+      this.#channelIDs.add(channelID);
+      return true;
     }
+    return false;
   }
 
   /**
    * Revokes the access of a user to a certain channel
+   * It changed the activeChannel to NULL if it is removed
    * @param channelID The ID of the channel
+   * @return TRUE if succesfully deleted, else FALSE
    */
-  removeChannelID(channelID: number) {
-    this.#channelIDs = this.#channelIDs.filter((id) => id !== channelID);
+  removeChannelID(channelID: number): boolean {
+    if (this.#activeChannel === channelID) {
+      this.#activeChannel = null;
+    }
+    return this.#channelIDs.delete(channelID);
   }
 
   /**
    * Returns an array of the IDs of the channels where the user has access to
    */
-  get channelIDs(): number[] {
-    return this.#channelIDs.slice();
+  get channelIDs(): Set<number> {
+    return new Set(this.#channelIDs);
   }
 
   /**
@@ -145,8 +163,60 @@ export class User {
       email: this.#email,
       lastSeenUtcTimestamp: this.#lastSeenUtcTimestamp,
       hashedPass: this.#hashedPass,
-      channelIDs: this.#channelIDs,
+      channelIDs: Array.from(this.#channelIDs),
       selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
+      activeChannel: this.#activeChannel,
     };
+  }
+
+  /**
+   * Returns a copy of the current User, with copies of the attributes
+   * @returns A clone of the User
+   */
+  clone(): User {
+    if (this.#activeChannel === null) {
+      return new User(
+        this.#username,
+        this.#email,
+        this.#lastSeenUtcTimestamp,
+        this.#hashedPass,
+        this.#channelIDs,
+        this.#selfDestructAtUtcTimestamp,
+      );
+    } else {
+      return new User(
+        this.#username,
+        this.#email,
+        this.#lastSeenUtcTimestamp,
+        this.#hashedPass,
+        this.#channelIDs,
+        this.#selfDestructAtUtcTimestamp,
+        this.#activeChannel,
+      );
+    }
+  }
+
+  /**
+   * Returns the active Channel of the User
+   */
+  get activeChannel(): number | null {
+    return this.#activeChannel;
+  }
+
+  /**
+   * Changes the User's current active Channel
+   * @param channel The new active Channel ID, or NULL
+   * @returns TRUE if succesfully changed, else FALSE
+   */
+  setActiveChannel(channel: number | null): boolean {
+    if (channel === null) {
+      this.#activeChannel = null;
+      return true;
+    } else if (this.#channelIDs.has(channel)) {
+      this.#activeChannel = channel;
+      return true;
+    } else {
+      return false;
+    }
   }
 }
