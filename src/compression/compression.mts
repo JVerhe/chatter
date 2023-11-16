@@ -6,7 +6,7 @@ import { Node } from '../compression/node.mjs';
  * The array is sorted, based on the count of each value. The lowest value is at the end of the array.
  * This function will be used to create a compression tree later.
  */
-export function frequencyTable(data: string): [string, number][] {
+export function MakeFrequencyTable(data: string): [string, number][] {
   const dict: Map<string, number> = new Map<string, number>();
   for (const letter of data) {
     if (dict.has(letter)) {
@@ -42,39 +42,21 @@ export function MakeNodeTable(table: [string, number][]): Node[] {
 
 /*
  * This function creates a tree that combines all nodes of the node table.
- * Every iteration, the 2 nodes with the lowest counts will be added to a set and a parent node will be made, so that those 2 nodes become left and right.
- * The function expects a node table that is already sorted.
+ * Every iteration, the 2 nodes with the lowest counts will be linked to a self made parent node, so that those 2 nodes become left and right.
+ * The function expects a node table that is already sorted and gives back the root node of the tree.
  */
-export function MakeTree(nodeTable: Node[]): [Set<Node>, Node] {
-  const nodes: Set<Node> = new Set<Node>();
+export function MakeTree(nodeTable: Node[]): Node {
   let NumberOfNodes = nodeTable.length;
   for (let i = nodeTable.length - 1; i > 0; i--) {
     const node1: Node = nodeTable[i]!;
     const node2: Node = nodeTable[i - 1]!;
-    nodes.add(node1);
-    nodes.add(node2);
     NumberOfNodes += 1;
     const sum: Node = new Node('', node1.getCount() + node2.getCount(), NumberOfNodes);
     sum.setLeft(node1);
     sum.setRight(node2);
-    nodeTable = insertNode(nodeTable, sum, i);
+    nodeTable = insertNode(nodeTable, sum, i - 1);
   }
-  nodes.add(nodeTable[0]!);
-  for (const node of nodes) {
-    console.log(
-      'Node: ' +
-        node.getID() +
-        ', ' +
-        node.getValue() +
-        ' ' +
-        'Left: ' +
-        node.getLeft().getID() +
-        ' ' +
-        'Right' +
-        node.getRight().getID(),
-    );
-  }
-  return [nodes, nodeTable[0]!];
+  return nodeTable[0]!;
 }
 
 /*
@@ -84,11 +66,11 @@ export function MakeTree(nodeTable: Node[]): [Set<Node>, Node] {
  */
 export function insertNode(nodeTable: Node[], newNode: Node, startIndex: number): Node[] {
   let i = startIndex;
-  while (newNode.getCount() > nodeTable[i]!.getCount() && i > 0) {
-    nodeTable[i] = nodeTable[i - 1]!;
+  while (i >= 0 && newNode.getCount() > nodeTable[i]!.getCount()) {
+    nodeTable[i + 1] = nodeTable[i]!;
     i -= 1;
   }
-  nodeTable[i] = newNode;
+  nodeTable[i + 1] = newNode;
   return nodeTable;
 }
 

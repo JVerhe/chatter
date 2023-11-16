@@ -1,3 +1,5 @@
+import util from 'util';
+
 /*
  * This class is a helpfull tool to create all the nodes in the compression tree.
  * The class contains 7 fields. The constructor needs 3 parameters for to initialize a node.
@@ -6,19 +8,51 @@ export class Node {
   private value: string;
   private count: number;
   private bitRepresentation: string;
+  private ID: number;
   private parent: Node;
   private left: Node;
   private right: Node;
-  private ID: number;
 
   constructor(value: string, count: number, ID: number) {
     this.value = value;
     this.count = count;
     this.bitRepresentation = '';
+    this.ID = ID;
     this.parent = this;
     this.left = this;
     this.right = this;
-    this.ID = ID;
+  }
+
+  /*
+  toString() {
+    let result: string = `ID: ${this.ID}, value:  ${this.value}, count: ${this.count}`;
+    /*if (this.parent !== this) {
+      result += `, parent: \n- ${this.parent.toString()}`;
+    }
+    */
+  /*
+    if (this.left !== this) {
+      result += `, \n - left: \n- ${this.left.toString()}`;
+    }
+
+    if (this.right !== this) {
+      result += `, \n - right: \n- ${this.right.toString()}`;
+    }
+    return result;
+  }
+
+  [util.inspect.custom]() {
+    return this.toString();
+  }
+  */
+
+  equals(otherNode: Node): boolean {
+    if (!(otherNode instanceof Node)) return false;
+    if (!(this.value === otherNode.value)) return false;
+    if (!(this.count === otherNode.count)) return false;
+    if (!(this.bitRepresentation === otherNode.bitRepresentation)) return false;
+    if (!(this.ID === otherNode.ID)) return false;
+    return true;
   }
 
   public getValue(): string {
