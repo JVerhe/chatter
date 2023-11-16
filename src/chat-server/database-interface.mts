@@ -1,5 +1,5 @@
 import { User } from './user.mjs';
-import { Message } from './message.mjs';
+import { FileMessage, Message, TextMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
 
 export interface DatabaseInterface {
@@ -9,9 +9,14 @@ export interface DatabaseInterface {
   get users(): User[];
 
   /**
-   * Returns a copy of all MESSAGE-objects
+   * Returns a copy of all TEXT-MESSAGE-objects
    */
-  get messages(): Message[];
+  get textMessages(): TextMessage[];
+
+  /**
+   * Returns a copy of all FILE-MESSAGE-objects
+   */
+  get fileMessages(): FileMessage[];
 
   /**
    * Returns a copy of all CHANNEL-objects
@@ -310,7 +315,7 @@ export interface DatabaseInterface {
    * @param senderID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
    * @param content The content of the message
-   * @returns TRUE if succesfully created, else FALSE
+   * @returns Returns the ID of the new message, or UNDEFINED
    */
   sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined>;
 
@@ -322,7 +327,7 @@ export interface DatabaseInterface {
    * @param channelID The ID of the channel wherein the message was sent [KEY]
    * @param content The path or file-name of the file that was sent
    * @param freqtable The frequency table used for the Huffman encoding
-   * @returns TRUE if succesfully created, else FALSE
+   * @returns Returns the ID of the new message, or UNDEFINED
    */
   sendFileMessage(
     senderID: string,
@@ -337,4 +342,12 @@ export interface DatabaseInterface {
    * @returns The Message-object, or UNDEFINED if the ID is not used
    */
   getMessage(id: number): Message | undefined;
+
+  /**
+   * Returns the (k-best) message(s) that were sent the closest to the given timestamp
+   * @param date The Timestamp
+   * @param k The amount of messages (Returns an array if K is set), else DEFAULT K = 1
+   * @returns The closest Message, UNDEFINED if there are no Messages, or a Message[] if K is set.
+   */
+  messageLookup(date: Date, k?: number): Message | Message[] | undefined;
 }

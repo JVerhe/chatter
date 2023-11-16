@@ -20,10 +20,19 @@ export class Database {
     return result;
   }
 
-  get messages(): Message[] {
-    const result = new Array<Message>();
-    for (const mess of this.#messages) {
-      const copy: Message = new Message(mess.id, mess.senderID, mess.channelID, mess.timestamp);
+  get textMessages(): TextMessage[] {
+    const result = new Array<TextMessage>();
+    for (const text_m of this.#textMessages) {
+      const copy: TextMessage = text_m.clone();
+      result.push(copy);
+    }
+    return result;
+  }
+
+  get fileMessages(): FileMessage[] {
+    const result = new Array<FileMessage>();
+    for (const file_m of this.#fileMessages) {
+      const copy: FileMessage = file_m.clone();
       result.push(copy);
     }
     return result;
@@ -40,7 +49,8 @@ export class Database {
 
   constructor() {
     this.#users = [];
-    this.#messages = [];
+    this.#textMessages = [];
+    this.#fileMessages = [];
     this.#channels = [];
   }
 
@@ -77,26 +87,6 @@ export class Database {
     messageIDs: z.number().array(),
     displayName: z.string(),
   });
-
-  get users(): User[] {
-    // TODO: Rep Exp
-    return this.#users.slice();
-  }
-
-  get textMessages(): TextMessage[] {
-    // TODO: Rep Exp (Is deze functie nodig?)
-    return this.#textMessages;
-  }
-
-  get FileMessages(): FileMessage[] {
-    // TODO: Rep Exp (Is deze functie nodig?)
-    return this.#fileMessages;
-  }
-
-  get channels(): Channel[] {
-    // TODO: Rep Exp
-    return this.#channels.slice();
-  }
 
   /** LOAD **/
   /**
