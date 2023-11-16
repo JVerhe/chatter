@@ -17,7 +17,6 @@ export interface DatabaseInterface {
    * @returns TRUE if the Database succesfully loaded, else FALSE
    */
   loadDB(path: string): Promise<boolean>;
-
   /**
    * Loads the USERS from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
    * @param file The file path for the JSON-formatted USER-data
@@ -178,7 +177,7 @@ export interface DatabaseInterface {
    * @param content
    * @returns
    */
-  sendMessage(id: number, senderID: string, channelID: number, content: string): Promise<boolean>;
+  sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined>;
 
   /**
    * Stores a File in the Database
@@ -187,13 +186,12 @@ export interface DatabaseInterface {
    * @param channelID
    * @param content
    */
-  sendFile(
-    id: number,
+  sendFileMessage(
     senderID: string,
     channelID: number,
-    content: string,
+    path: string,
     freqtable: Map<string, number>,
-  ): Promise<boolean>;
+  ): Promise<number | undefined>;
 
   /**
    * Deletes all Users whose Termination Date has passed.
