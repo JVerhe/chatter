@@ -1,7 +1,7 @@
 //author: Thomas Borry
 //date: 30/10/2023
 
-class Message {
+export class Message {
   // Protected Class Variables
   _id: number;
   _senderID: string;
