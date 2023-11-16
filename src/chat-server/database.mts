@@ -135,6 +135,7 @@ export class Database {
           i.hashedPass,
           new Set(i.channelIDs),
           i.selfDestructAtUtcTimestamp,
+          i.activeChannel,
         ),
       );
     }
