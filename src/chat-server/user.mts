@@ -27,7 +27,7 @@ export class User {
     hashedPass: string,
     channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
-    activeChannel?: number,
+    activeChannel?: number | null,
   ) {
     this.#username = username;
     this.#email = email;
@@ -35,7 +35,7 @@ export class User {
     this.#hashedPass = hashedPass;
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
-    if (activeChannel !== undefined && this.#channelIDs.has(activeChannel)) {
+    if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
       this.#activeChannel = activeChannel;
     } else {
       this.#activeChannel = null;
