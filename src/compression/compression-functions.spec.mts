@@ -1,3 +1,6 @@
+// @author Thomas Borry, Florian De Smedt
+// 2023-11-17
+
 import { expect, describe, it } from 'vitest';
 
 import {
@@ -6,8 +9,10 @@ import {
   MakeNodeTable,
   MakeTree,
   insertNode,
-  assignBits2,
-} from '../compression/compression.mjs';
+  assignBits,
+  createBitStream,
+  createMessage,
+} from './compression-functions.mjs';
 import { Node } from '../compression/node.mjs';
 
 /**
@@ -282,6 +287,9 @@ describe('MakeTree creates a set of nodes and the start node, all combined in a 
   });
 });
 
+/**
+ * Testen InsertNode
+ */
 describe('InsertNode', () => {
   const node1 = new Node('a', 1, 1);
   const node2 = new Node('b', 2, 2);
@@ -302,7 +310,10 @@ describe('InsertNode', () => {
   });
 });
 
-describe('Assignbits2', () => {
+/**
+ * Testen AssignBits
+ */
+describe('Assignbits', () => {
   it("gives the desired result for input 'aaabbcd'", () => {
     const a = new Node('a', 3, 1);
     const b = new Node('b', 2, 2);
@@ -312,16 +323,16 @@ describe('Assignbits2', () => {
     b.setBitRepresentation('00');
     c.setBitRepresentation('010');
     d.setBitRepresentation('011');
-    const dict = new Map<string, string>();
-    dict.set(a.getValue(), a.getBitRepresentation());
-    dict.set(b.getValue(), b.getBitRepresentation());
-    dict.set(c.getValue(), c.getBitRepresentation());
-    dict.set(d.getValue(), d.getBitRepresentation());
+    const valueToBitRepresentation = new Map<string, string>();
+    valueToBitRepresentation.set(a.getValue(), a.getBitRepresentation());
+    valueToBitRepresentation.set(b.getValue(), b.getBitRepresentation());
+    valueToBitRepresentation.set(c.getValue(), c.getBitRepresentation());
+    valueToBitRepresentation.set(d.getValue(), d.getBitRepresentation());
 
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
-    expect(assignBits2(startNode, new Map<'', ''>())).toEqual(dict);
+    expect(assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0]).toEqual(valueToBitRepresentation);
   });
-  it("gives the desired result for input 'so mucch words wow many compression'", () => {
+  it("gives the desired result for input 'so much words wow many compression'", () => {
     const o = new Node('o', 5, 1);
     const spatie = new Node(' ', 5, 2);
     const s = new Node('s', 4, 3);
@@ -355,25 +366,75 @@ describe('Assignbits2', () => {
     p.setBitRepresentation('10111');
     e.setBitRepresentation('10100');
     i.setBitRepresentation('10101');
-    const dict = new Map<string, string>();
-    dict.set(o.getValue(), o.getBitRepresentation());
-    dict.set(spatie.getValue(), spatie.getBitRepresentation());
-    dict.set(s.getValue(), s.getBitRepresentation());
-    dict.set(m.getValue(), m.getBitRepresentation());
-    dict.set(w.getValue(), w.getBitRepresentation());
-    dict.set(c.getValue(), c.getBitRepresentation());
-    dict.set(r.getValue(), r.getBitRepresentation());
-    dict.set(n.getValue(), n.getBitRepresentation());
-    dict.set(u.getValue(), u.getBitRepresentation());
-    dict.set(h.getValue(), h.getBitRepresentation());
-    dict.set(d.getValue(), d.getBitRepresentation());
-    dict.set(a.getValue(), a.getBitRepresentation());
-    dict.set(y.getValue(), y.getBitRepresentation());
-    dict.set(p.getValue(), p.getBitRepresentation());
-    dict.set(e.getValue(), e.getBitRepresentation());
-    dict.set(i.getValue(), i.getBitRepresentation());
+    const valueToBitRepresentation = new Map<string, string>();
+    valueToBitRepresentation.set(o.getValue(), o.getBitRepresentation());
+    valueToBitRepresentation.set(spatie.getValue(), spatie.getBitRepresentation());
+    valueToBitRepresentation.set(s.getValue(), s.getBitRepresentation());
+    valueToBitRepresentation.set(m.getValue(), m.getBitRepresentation());
+    valueToBitRepresentation.set(w.getValue(), w.getBitRepresentation());
+    valueToBitRepresentation.set(c.getValue(), c.getBitRepresentation());
+    valueToBitRepresentation.set(r.getValue(), r.getBitRepresentation());
+    valueToBitRepresentation.set(n.getValue(), n.getBitRepresentation());
+    valueToBitRepresentation.set(u.getValue(), u.getBitRepresentation());
+    valueToBitRepresentation.set(h.getValue(), h.getBitRepresentation());
+    valueToBitRepresentation.set(d.getValue(), d.getBitRepresentation());
+    valueToBitRepresentation.set(a.getValue(), a.getBitRepresentation());
+    valueToBitRepresentation.set(y.getValue(), y.getBitRepresentation());
+    valueToBitRepresentation.set(p.getValue(), p.getBitRepresentation());
+    valueToBitRepresentation.set(e.getValue(), e.getBitRepresentation());
+    valueToBitRepresentation.set(i.getValue(), i.getBitRepresentation());
 
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
-    expect(assignBits2(startNode, new Map<'', ''>())).toEqual(dict);
+    expect(assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0]).toEqual(valueToBitRepresentation);
+  });
+});
+
+/**
+ * Testen createBitStream
+ */
+describe('createBitStream', () => {
+  it("gives the right stream of bits, given input 'aaabbcd'", () => {
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
+    const valueToBitRepresentation = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
+    expect(createBitStream('aaabbcd', valueToBitRepresentation)).toEqual('1110000010011');
+  });
+  it("gives the right stream of bits, given input 'so much words wow many compression'", () => {
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
+    const valueToBitRepresentation = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
+    expect(createBitStream('so much words wow many compression', valueToBitRepresentation)).toEqual(
+      '0110000011111001001011001100101000001100100000110010100000010000111110001110110110001010100011110111110010100011011101010001101',
+    );
+  });
+});
+
+/**
+ * Testen decompression
+ */
+describe('decompression', () => {
+  it("translates a bit stream back to the original message, given input 'aaabbcd'", () => {
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
+    const dicts = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const bitStream = createBitStream('aaabbcd', valueToBitRepresentation);
+    expect(createMessage(bitStream, bitrepresentationToValue)).toEqual('aaabbcd');
+  });
+  it("translates a bit stream back to the original message, given input 'so much words wow many compression'", () => {
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
+    const dicts = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const bitStream = createBitStream('so much words wow many compression', valueToBitRepresentation);
+    expect(createMessage(bitStream, bitrepresentationToValue)).toEqual('so much words wow many compression');
+  });
+  it("translates a bit stream back to the original message, given input 'Woohoow deze feature is volledig afgewerkt! :))'", () => {
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('Woohoow deze feature is volledig afgewerkt! :))')));
+    const dicts = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const bitStream = createBitStream('Woohoow deze feature is volledig afgewerkt! :))', valueToBitRepresentation);
+    expect(createMessage(bitStream, bitrepresentationToValue)).toEqual(
+      'Woohoow deze feature is volledig afgewerkt! :))',
+    );
   });
 });

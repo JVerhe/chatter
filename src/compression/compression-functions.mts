@@ -1,4 +1,7 @@
-import { Node } from '../compression/node.mjs';
+// @author Thomas Borry, Florian De Smedt
+// 2023-11-17
+
+import { Node } from './node.mjs';
 
 /*
  * This function creates an array of tuples.
@@ -75,21 +78,76 @@ export function insertNode(nodeTable: Node[], newNode: Node, startIndex: number)
 }
 
 /*
+ * This function asigns a bit representation to all lead nodes.
+ * The recursive algorithm gives every left branch of a given tree the value '1' and every right branch the value '0'.
+ * In that way, every leaf node will have a bit representation that consists of ones and zeros. (for example: '101101')
+ * The result of this function gives to maps, the first for value -> bit representation and the second for the other direction.
+ */
+export function assignBits(
+  parentNode: Node,
+  valueToBitRepresentation: Map<string, string>,
+  bitrepresentationToValue: Map<string, string>,
+): [Map<string, string>, Map<string, string>] {
+  if (parentNode.getValue() !== '') {
+    valueToBitRepresentation.set(parentNode.getValue(), parentNode.getBitRepresentation());
+    bitrepresentationToValue.set(parentNode.getBitRepresentation(), parentNode.getValue());
+  } else {
+    parentNode.getLeft().setBitRepresentation(parentNode.getBitRepresentation() + '1');
+    parentNode.getRight().setBitRepresentation(parentNode.getBitRepresentation() + '0');
+    assignBits(parentNode.getLeft(), valueToBitRepresentation, bitrepresentationToValue);
+    assignBits(parentNode.getRight(), valueToBitRepresentation, bitrepresentationToValue);
+  }
+  return [valueToBitRepresentation, bitrepresentationToValue];
+}
+
+/*
+ * This function expects a string of characters and a map that holds the bit representations of those characters as input.
+ * It creates a bitstream in the form of a string.
+ */
+export function createBitStream(inputstring: string, valueToBitRepresentation: Map<string, string>): string {
+  let bitStream = '';
+  for (const char of inputstring) {
+    bitStream += valueToBitRepresentation.get(char);
+  }
+  return bitStream;
+}
+
+/*
+ * This function translates a given bitStream back to the original message.
+ * It uses a map in which every bit representation points to a charactar.
+ */
+export function createMessage(bitStream: string, bitrepresentationToValue: Map<string, string>): string {
+  let message = '';
+  let bitRepresentation = '';
+  for (const bit of bitStream) {
+    bitRepresentation += bit;
+    if (isCharacter(bitRepresentation, bitrepresentationToValue)) {
+      message += bitrepresentationToValue.get(bitRepresentation);
+      bitRepresentation = '';
+    }
+  }
+  return message;
+}
+
+/*
+ * This function is a helper function of decompression. It checks if the given bit representation is pointing to a value.
+ */
+export function isCharacter(bitRepresentation: string, dict: Map<string, string>): boolean {
+  return dict.has(bitRepresentation);
+}
+
+//// Below is an extra version of assignBits, which doesn't work completely correctly
+/*
 export function assignBits(startNode: Node, nodes: Set<Node>): Map<string, string> {
   if (startNode.getValue() !== '') {
     return new Map<'', ''>();
   }
-  console.log('left');
   const leftMapBitRepresentation: Map<string, string> = assignNextNode(startNode.getLeft(), nodes, '');
-  //console.log(leftMapBitRepresentation);
-  //return leftMapBitRepresentation;
-  console.log('right');
   const rightMapBitRepresentation: Map<string, string> = assignNextNode(startNode.getRight(), nodes, '');
 
   leftMapBitRepresentation.forEach((value, key) => {
     rightMapBitRepresentation.set(key, value);
   });
-  console.log(rightMapBitRepresentation);
   return rightMapBitRepresentation;
 }
 
@@ -104,33 +162,9 @@ export function assignNextNode(currentNode: Node, nodes: Set<Node>, bitRepresent
     rightMapBitRepresentation = assignNextNode(currentNode.getRight(), nodes, bitRepresentation + '1');
   }
 
-  console.log('both');
-  console.log(bitRepresentation);
-
   leftMapBitRepresentation.forEach((value, key) => {
     rightMapBitRepresentation.set(key, value);
   });
-  console.log(rightMapBitRepresentation);
   return rightMapBitRepresentation;
 }
 */
-
-/*
- * This function asigns a bit representation to all lead nodes.
- * The recursive algorithm gives every left branch of a given tree the value '1' and every right branch the value '0'.
- * In that way, every leaf node will have a bit representation that consists of ones and zeros. (for example: '101101')
- */
-export function assignBits2(parentNode: Node, map: Map<string, string>): Map<string, string> {
-  if (parentNode.getValue() !== '') {
-    map.set(parentNode.getValue(), parentNode.getBitRepresentation());
-    //console.log(parentNode.getValue() + parentNode.getBitRepresentation());
-  } else {
-    parentNode.getLeft().setBitRepresentation(parentNode.getBitRepresentation() + '1');
-    //console.log('left: ' + parentNode.getLeft().getBitRepresentation());
-    parentNode.getRight().setBitRepresentation(parentNode.getBitRepresentation() + '0');
-    //console.log('right: ' + parentNode.getRight().getBitRepresentation());
-    assignBits2(parentNode.getLeft(), map);
-    assignBits2(parentNode.getRight(), map);
-  }
-  return map;
-}
