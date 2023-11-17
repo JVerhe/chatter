@@ -11,6 +11,49 @@ export class Database {
   #fileMessages: FileMessage[] = [];
   #channels: Channel[] = [];
 
+  get users(): User[] {
+    const result = new Array<User>();
+    for (const user of this.#users) {
+      const copy: User = user.clone();
+      result.push(copy);
+    }
+    return result;
+  }
+
+  get textMessages(): TextMessage[] {
+    const result = new Array<TextMessage>();
+    for (const text_m of this.#textMessages) {
+      const copy: TextMessage = text_m.clone();
+      result.push(copy);
+    }
+    return result;
+  }
+
+  get fileMessages(): FileMessage[] {
+    const result = new Array<FileMessage>();
+    for (const file_m of this.#fileMessages) {
+      const copy: FileMessage = file_m.clone();
+      result.push(copy);
+    }
+    return result;
+  }
+
+  get channels(): Channel[] {
+    const result = new Array<Channel>();
+    for (const chan of this.#channels) {
+      const copy: Channel = chan.clone();
+      result.push(copy);
+    }
+    return result;
+  }
+
+  constructor() {
+    this.#users = [];
+    this.#textMessages = [];
+    this.#fileMessages = [];
+    this.#channels = [];
+  }
+
   // Z Objects
   userObj = z.object({
     username: z.string(),
@@ -19,6 +62,7 @@ export class Database {
     hashedPass: z.string(),
     channelIDs: z.number().array(),
     selfDestructAtUtcTimestamp: z.date(),
+    activeChannel: z.number().or(z.null()),
   });
 
   textMessageObj = z.object({
@@ -43,26 +87,6 @@ export class Database {
     messageIDs: z.number().array(),
     displayName: z.string(),
   });
-
-  get users(): User[] {
-    // TODO: Rep Exp
-    return this.#users.slice();
-  }
-
-  get textMessages(): TextMessage[] {
-    // TODO: Rep Exp (Is deze functie nodig?)
-    return this.#textMessages;
-  }
-
-  get FileMessages(): FileMessage[] {
-    // TODO: Rep Exp (Is deze functie nodig?)
-    return this.#fileMessages;
-  }
-
-  get channels(): Channel[] {
-    // TODO: Rep Exp
-    return this.#channels.slice();
-  }
 
   /** LOAD **/
   /**
@@ -104,7 +128,15 @@ export class Database {
     // Add Users
     for (const i of parsed.data.users) {
       this.#users.push(
-        new User(i.username, i.email, i.lastSeenUtcTimestamp, i.hashedPass, i.channelIDs, i.selfDestructAtUtcTimestamp),
+        new User(
+          i.username,
+          i.email,
+          i.lastSeenUtcTimestamp,
+          i.hashedPass,
+          new Set(i.channelIDs),
+          i.selfDestructAtUtcTimestamp,
+          i.activeChannel,
+        ),
       );
     }
 
@@ -171,7 +203,7 @@ export class Database {
 
     // Add Messages
     for (const i of parsed.data.channels) {
-      this.#channels.push(new Channel(i.id, i.userIDs, i.messageIDs, i.displayName));
+      this.#channels.push(new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
     }
 
     return true;
@@ -239,7 +271,7 @@ export class Database {
         email,
         new Date(),
         hashedPass,
-        new Array<number>(),
+        new Set<number>(),
         new Date(new Date().getTime() + expirationTime * 24 * 60 * 60 * 1000),
       ),
     );
@@ -399,10 +431,11 @@ export class Database {
 
   /**
    * Stores a Message in the Database
-   * @param senderID
-   * @param channelID
-   * @param text
-   * @returns
+   * The ID should be Unique, the sender and channel should exist
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param text The content of the message
+   * @returns TRUE if succesfully created, else FALSE
    */
   sendTextMessage(senderID: string, channelID: number, text: string): number | undefined {
     const id: number = this.#textMessages[this.#textMessages.length - 1]!.id;
@@ -413,10 +446,13 @@ export class Database {
 
   /**
    * Stores a File in the Database
-   * @param senderID
-   * @param channelID
-   * @param path
-   * @param freqtable
+   * The ID should be Unique, the sender and channel should exist
+   * @param senderID The ID of the User who sent the message [KEY]
+   * @param channelID The ID of the channel wherein the message was sent [KEY]
+   * @param path The path or file-name of the file that was sent
+   * @param freqtable The frequency table used for the Huffman encoding
+   * @returns TRUE if succesfully created, else FALSE
+
    */
   sendFileMessage(
     senderID: string,
