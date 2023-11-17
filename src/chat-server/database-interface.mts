@@ -9,6 +9,11 @@ export interface DatabaseInterface {
   get users(): User[];
 
   /**
+   * Returns a copy of all MESSAGE-objects
+   */
+  get messages(): Message[];
+
+  /**
    * Returns a copy of all TEXT-MESSAGE-objects
    */
   get textMessages(): TextMessage[];
@@ -43,12 +48,14 @@ export interface DatabaseInterface {
    * @returns TRUE if the Database succesfully loaded, else FALSE
    */
   loadDB(path: string): Promise<boolean>;
+
   /**
    * Loads the USERS from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
    * @param file The file path for the JSON-formatted USER-data
    * @returns TRUE if the Database succesfully loaded, else FALSE
    */
   loadUsers(file: string): Promise<boolean>;
+
   /**
    * Loads the MESSAGES from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
    * @param file The file path for the JSON-formatted MESSAGE-data
