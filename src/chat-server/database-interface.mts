@@ -118,6 +118,7 @@ export interface DatabaseInterface {
 
   /**
    * Removes a User from the Database, and all traces of the User
+   * This will remove the User from all Channels and all Messages
    * @param email The email of the User [KEY]
    * @returns TRUE if the User got deleted succesfully, else FALSE
    */
@@ -250,7 +251,7 @@ export interface DatabaseInterface {
 
   /**
    * Returns a copy of the Channel-object with the given ID, or UNDEFINED
-   * @param email The Channel ID [KEY]
+   * @param id The Channel ID [KEY]
    * @returns The Channel-object, or UNDEFINED if the ID is not used
    */
   getChannel(id: number): Channel | undefined;
@@ -317,24 +318,22 @@ export interface DatabaseInterface {
 
   /**
    * Stores a Message in the Database
-   * The ID should be Unique, the sender and channel should exist
-   * @param id The ID of the Message [KEY]
+   * The sender and channel should exist. The returned ID shall be unique
    * @param senderID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
-   * @param content The content of the message
-   * @returns Returns the ID of the new message, or UNDEFINED
+   * @param text The content of the message
+   * @returns Returns the ID of the new message, or UNDEFINED if User or Channel did not exist
    */
   sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined>;
 
   /**
    * Stores a File in the Database
-   * The ID should be Unique, the sender and channel should exist
-   * @param id The ID of the Message [KEY]
+   * The sender and channel should exist. The returned ID shall be unique
    * @param senderID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
-   * @param content The path or file-name of the file that was sent
+   * @param path The path or file-name of the file that was sent
    * @param freqtable The frequency table used for the Huffman encoding
-   * @returns Returns the ID of the new message, or UNDEFINED
+   * @returns Returns the ID of the new message, or UNDEFINED if User or Channel did not exist
    */
   sendFileMessage(
     senderID: string,
@@ -345,7 +344,7 @@ export interface DatabaseInterface {
 
   /**
    * Returns a copy of the Message-object with the given ID, or UNDEFINED
-   * @param email The ID of the Message [KEY]
+   * @param id The ID of the Message [KEY]
    * @returns The Message-object, or UNDEFINED if the ID is not used
    */
   getMessage(id: number): Message | undefined;
@@ -353,8 +352,10 @@ export interface DatabaseInterface {
   /**
    * Returns the (k-best) message(s) that were sent the closest to the given timestamp
    * @param date The Timestamp
-   * @param k The amount of messages (Returns an array if K is set), else DEFAULT K = 1
-   * @returns The closest Message, UNDEFINED if there are no Messages, or a Message[] if K is set.
+   * @param k [OPTIONAL] The amount of messages (Returns an array if K is set), else DEFAULT K = 1
+   * @param user [OPTIONAL] Only return messages sent by the given User [KEY]
+   * @param channel [OPTIONAL] Only return messages sent in this Channel [KEY]
+   * @returns A Message-array with length K if K was set, else with length 1 if a valid Message was found, or an empty array otherwise
    */
-  messageLookup(date: Date, k?: number): Message | Message[] | undefined;
+  messageLookup(date: Date, k?: number, user?: User, channel?: Channel): Message[];
 }
