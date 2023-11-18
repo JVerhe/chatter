@@ -1,5 +1,5 @@
 // @author Thomas Borry, Florian De Smedt
-// 2023-11-17
+// 2023-11-18
 
 import { expect, describe, it } from 'vitest';
 
@@ -10,8 +10,9 @@ import {
   MakeTree,
   insertNode,
   assignBits,
-  createBitStream,
+  createByteStream,
   createMessage,
+  getInformationOfCharacters,
 } from './compression-functions.mjs';
 import { Node } from '../compression/node.mjs';
 
@@ -319,18 +320,18 @@ describe('Assignbits', () => {
     const b = new Node('b', 2, 2);
     const c = new Node('c', 1, 3);
     const d = new Node('d', 1, 4);
-    a.setBitRepresentation('1');
-    b.setBitRepresentation('00');
-    c.setBitRepresentation('010');
-    d.setBitRepresentation('011');
-    const valueToBitRepresentation = new Map<string, string>();
+    a.setBitRepresentation([1]);
+    b.setBitRepresentation([0, 0]);
+    c.setBitRepresentation([0, 1, 0]);
+    d.setBitRepresentation([0, 1, 1]);
+    const valueToBitRepresentation = new Map<string, number[]>();
     valueToBitRepresentation.set(a.getValue(), a.getBitRepresentation());
     valueToBitRepresentation.set(b.getValue(), b.getBitRepresentation());
     valueToBitRepresentation.set(c.getValue(), c.getBitRepresentation());
     valueToBitRepresentation.set(d.getValue(), d.getBitRepresentation());
 
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
-    expect(assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0]).toEqual(valueToBitRepresentation);
+    expect(assignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0]).toEqual(valueToBitRepresentation);
   });
   it("gives the desired result for input 'so much words wow many compression'", () => {
     const o = new Node('o', 5, 1);
@@ -350,23 +351,23 @@ describe('Assignbits', () => {
     const e = new Node('e', 1, 15);
     const i = new Node('i', 1, 16);
 
-    o.setBitRepresentation('000');
-    spatie.setBitRepresentation('001');
-    s.setBitRepresentation('011');
-    m.setBitRepresentation('111');
-    w.setBitRepresentation('0100');
-    c.setBitRepresentation('0101');
-    r.setBitRepresentation('1100');
-    n.setBitRepresentation('1101');
-    u.setBitRepresentation('10010');
-    h.setBitRepresentation('10011');
-    d.setBitRepresentation('10000');
-    a.setBitRepresentation('10001');
-    y.setBitRepresentation('10110');
-    p.setBitRepresentation('10111');
-    e.setBitRepresentation('10100');
-    i.setBitRepresentation('10101');
-    const valueToBitRepresentation = new Map<string, string>();
+    o.setBitRepresentation([0, 0, 0]);
+    spatie.setBitRepresentation([0, 0, 1]);
+    s.setBitRepresentation([0, 1, 1]);
+    m.setBitRepresentation([1, 1, 1]);
+    w.setBitRepresentation([0, 1, 0, 0]);
+    c.setBitRepresentation([0, 1, 0, 1]);
+    r.setBitRepresentation([1, 1, 0, 0]);
+    n.setBitRepresentation([1, 1, 0, 1]);
+    u.setBitRepresentation([1, 0, 0, 1, 0]);
+    h.setBitRepresentation([1, 0, 0, 1, 1]);
+    d.setBitRepresentation([1, 0, 0, 0, 0]);
+    a.setBitRepresentation([1, 0, 0, 0, 1]);
+    y.setBitRepresentation([1, 0, 1, 1, 0]);
+    p.setBitRepresentation([1, 0, 1, 1, 1]);
+    e.setBitRepresentation([1, 0, 1, 0, 0]);
+    i.setBitRepresentation([1, 0, 1, 0, 1]);
+    const valueToBitRepresentation = new Map<string, number[]>();
     valueToBitRepresentation.set(o.getValue(), o.getBitRepresentation());
     valueToBitRepresentation.set(spatie.getValue(), spatie.getBitRepresentation());
     valueToBitRepresentation.set(s.getValue(), s.getBitRepresentation());
@@ -385,55 +386,111 @@ describe('Assignbits', () => {
     valueToBitRepresentation.set(i.getValue(), i.getBitRepresentation());
 
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
-    expect(assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0]).toEqual(valueToBitRepresentation);
+    expect(assignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0]).toEqual(valueToBitRepresentation);
   });
 });
 
 /**
- * Testen createBitStream
+ * Testen createByteStream
  */
-describe('createBitStream', () => {
+describe('createByteStream', () => {
   it("gives the right stream of bits, given input 'aaabbcd'", () => {
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
-    const valueToBitRepresentation = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
-    expect(createBitStream('aaabbcd', valueToBitRepresentation)).toEqual('1110000010011');
+    const valueToBitRepresentation = assignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0];
+    const byteStream = new Uint8Array([224, 152]); // Gives '1110000010011' as a Uint8Array
+    const bitStreamLength = 13;
+    const result = createByteStream('aaabbcd', valueToBitRepresentation);
+    expect(result[0]).toEqual(byteStream);
+    expect(result[1]).toEqual(bitStreamLength);
   });
   it("gives the right stream of bits, given input 'so much words wow many compression'", () => {
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
-    const valueToBitRepresentation = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
-    expect(createBitStream('so much words wow many compression', valueToBitRepresentation)).toEqual(
-      '0110000011111001001011001100101000001100100000110010100000010000111110001110110110001010100011110111110010100011011101010001101',
-    );
+    const valueToBitRepresentation = assignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0];
+    const byteStream = new Uint8Array([96, 249, 44, 202, 12, 131, 40, 16, 248, 237, 138, 143, 124, 163, 117, 26]); // Gives '0110000011111001001011001100101000001100100000110010100000010000111110001110110110001010100011110111110010100011011101010001101' as a Uint8Array
+    const bitStreamLength = 127;
+    const result = createByteStream('so much words wow many compression', valueToBitRepresentation);
+    expect(result[0]).toEqual(byteStream);
+    expect(result[1]).toEqual(bitStreamLength);
   });
 });
 
 /**
- * Testen decompression
+ * Testen getInformationOfCharacters
  */
-describe('decompression', () => {
-  it("translates a bit stream back to the original message, given input 'aaabbcd'", () => {
+describe('getInformationOfCharacters', () => {
+  it('checks correctly if a map contains a given bit representation', () => {
+    const bitrepresentationToValue = new Map<number[], string>();
+    bitrepresentationToValue.set([1], 'a');
+    bitrepresentationToValue.set([0, 0], 'b');
+    bitrepresentationToValue.set([0, 1, 0], 'c');
+    bitrepresentationToValue.set([0, 1, 1], 'd');
+    expect(getInformationOfCharacters([1], bitrepresentationToValue)[0]).toBe(true);
+    expect(getInformationOfCharacters([0, 0], bitrepresentationToValue)[0]).toBe(true);
+    expect(getInformationOfCharacters([0, 1, 0], bitrepresentationToValue)[0]).toBe(true);
+    expect(getInformationOfCharacters([1, 1], bitrepresentationToValue)[0]).toBe(false);
+    expect(getInformationOfCharacters([0, 0, 0], bitrepresentationToValue)[0]).toBe(false);
+    expect(getInformationOfCharacters([1, 1, 0], bitrepresentationToValue)[0]).toBe(false);
+  });
+  it('checks correctly if a map gives the right element when it contains a given bit representation', () => {
+    const bitrepresentationToValue = new Map<number[], string>();
+    bitrepresentationToValue.set([1], 'a');
+    bitrepresentationToValue.set([0, 0], 'b');
+    bitrepresentationToValue.set([0, 1, 0], 'c');
+    bitrepresentationToValue.set([0, 1, 1], 'd');
+    expect(getInformationOfCharacters([1], bitrepresentationToValue)[0]).toBe(true);
+    expect(getInformationOfCharacters([1], bitrepresentationToValue)[1]).toEqual('a');
+
+    expect(getInformationOfCharacters([0, 0], bitrepresentationToValue)[0]).toBe(true);
+    expect(getInformationOfCharacters([0, 0], bitrepresentationToValue)[1]).toEqual('b');
+    expect(getInformationOfCharacters([0, 1, 0], bitrepresentationToValue)[0]).toBe(true);
+    expect(getInformationOfCharacters([0, 1, 0], bitrepresentationToValue)[1]).toEqual('c');
+    expect(getInformationOfCharacters([1, 1], bitrepresentationToValue)[0]).toBe(false);
+    expect(getInformationOfCharacters([1, 1], bitrepresentationToValue)[1]).toEqual('');
+    expect(getInformationOfCharacters([0, 0, 0], bitrepresentationToValue)[0]).toBe(false);
+    expect(getInformationOfCharacters([0, 0, 0], bitrepresentationToValue)[1]).toEqual('');
+    expect(getInformationOfCharacters([1, 1, 0], bitrepresentationToValue)[0]).toBe(false);
+    expect(getInformationOfCharacters([1, 1, 0], bitrepresentationToValue)[1]).toEqual('');
+  });
+});
+
+/**
+ * Testen createMessage
+ */
+describe('createMessage', () => {
+  it("translates a byte stream back to the original message, given input 'aaabbcd'", () => {
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
-    const dicts = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const dicts = assignBits(startNode, new Map<'', []>(), new Map<[], ''>());
     const valueToBitRepresentation = dicts[0];
     const bitrepresentationToValue = dicts[1];
-    const bitStream = createBitStream('aaabbcd', valueToBitRepresentation);
-    expect(createMessage(bitStream, bitrepresentationToValue)).toEqual('aaabbcd');
+    const byteStreamInformation = createByteStream('aaabbcd', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessage(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaabbcd');
   });
-  it("translates a bit stream back to the original message, given input 'so much words wow many compression'", () => {
+  it("translates a byte stream back to the original message, given input 'so much words wow many compression'", () => {
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
-    const dicts = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const dicts = assignBits(startNode, new Map<'', []>(), new Map<[], ''>());
     const valueToBitRepresentation = dicts[0];
     const bitrepresentationToValue = dicts[1];
-    const bitStream = createBitStream('so much words wow many compression', valueToBitRepresentation);
-    expect(createMessage(bitStream, bitrepresentationToValue)).toEqual('so much words wow many compression');
+    const byteStreamInformation = createByteStream('so much words wow many compression', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessage(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
+      'so much words wow many compression',
+    );
   });
-  it("translates a bit stream back to the original message, given input 'Woohoow deze feature is volledig afgewerkt! :))'", () => {
+  it("translates a byte stream back to the original message, given input 'Woohoow deze feature is volledig afgewerkt! :))'", () => {
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('Woohoow deze feature is volledig afgewerkt! :))')));
-    const dicts = assignBits(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const dicts = assignBits(startNode, new Map<'', []>(), new Map<[], ''>());
     const valueToBitRepresentation = dicts[0];
     const bitrepresentationToValue = dicts[1];
-    const bitStream = createBitStream('Woohoow deze feature is volledig afgewerkt! :))', valueToBitRepresentation);
-    expect(createMessage(bitStream, bitrepresentationToValue)).toEqual(
+    const byteStreamInformation = createByteStream(
+      'Woohoow deze feature is volledig afgewerkt! :))',
+      valueToBitRepresentation,
+    );
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessage(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
       'Woohoow deze feature is volledig afgewerkt! :))',
     );
   });

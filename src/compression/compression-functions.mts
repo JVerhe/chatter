@@ -1,6 +1,7 @@
 // @author Thomas Borry, Florian De Smedt
-// 2023-11-17
+// 2023-11-18
 
+import { modifyBytes, readBytes } from './byte-operations.mjs';
 import { Node } from './node.mjs';
 
 /*
@@ -85,15 +86,15 @@ export function insertNode(nodeTable: Node[], newNode: Node, startIndex: number)
  */
 export function assignBits(
   parentNode: Node,
-  valueToBitRepresentation: Map<string, string>,
-  bitrepresentationToValue: Map<string, string>,
-): [Map<string, string>, Map<string, string>] {
+  valueToBitRepresentation: Map<string, number[]>,
+  bitrepresentationToValue: Map<number[], string>,
+): [Map<string, number[]>, Map<number[], string>] {
   if (parentNode.getValue() !== '') {
     valueToBitRepresentation.set(parentNode.getValue(), parentNode.getBitRepresentation());
     bitrepresentationToValue.set(parentNode.getBitRepresentation(), parentNode.getValue());
   } else {
-    parentNode.getLeft().setBitRepresentation(parentNode.getBitRepresentation() + '1');
-    parentNode.getRight().setBitRepresentation(parentNode.getBitRepresentation() + '0');
+    parentNode.getLeft().setBitRepresentation([...parentNode.getBitRepresentation(), ...[1]]);
+    parentNode.getRight().setBitRepresentation([...parentNode.getBitRepresentation(), ...[0]]);
     assignBits(parentNode.getLeft(), valueToBitRepresentation, bitrepresentationToValue);
     assignBits(parentNode.getRight(), valueToBitRepresentation, bitrepresentationToValue);
   }
@@ -102,69 +103,71 @@ export function assignBits(
 
 /*
  * This function expects a string of characters and a map that holds the bit representations of those characters as input.
- * It creates a bitstream in the form of a string.
+ * It creates a byte stream in the form of a Uint8Array and returns it together with the bitstream length.
  */
-export function createBitStream(inputstring: string, valueToBitRepresentation: Map<string, string>): string {
-  let bitStream = '';
+export function createByteStream(
+  inputstring: string,
+  valueToBitRepresentation: Map<string, number[]>,
+): [Uint8Array, number] {
+  const byteLength = 8;
+  let bitStream: number[] = [];
+  let bitStreamLength = 0;
   for (const char of inputstring) {
-    bitStream += valueToBitRepresentation.get(char);
+    bitStreamLength += valueToBitRepresentation.get(char)!.length;
+    bitStream = [...bitStream, ...valueToBitRepresentation.get(char)!];
   }
-  return bitStream;
+  const byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
+  const byteStream = new Uint8Array(byteStreamLength);
+  modifyBytes(bitStream, byteStream);
+
+  return [byteStream, bitStreamLength];
 }
 
 /*
- * This function translates a given bitStream back to the original message.
- * It uses a map in which every bit representation points to a charactar.
+ * This function translates a given byte stream back to the original message.
+ * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
+ * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
  */
-export function createMessage(bitStream: string, bitrepresentationToValue: Map<string, string>): string {
+export function createMessage(
+  byteStream: Uint8Array,
+  bitrepresentationToValue: Map<number[], string>,
+  bitStreamLength: number,
+): string {
   let message = '';
-  let bitRepresentation = '';
+  let bitRepresentation: number[] = [];
+  const bitStream = readBytes(bitStreamLength, byteStream);
   for (const bit of bitStream) {
-    bitRepresentation += bit;
-    if (isCharacter(bitRepresentation, bitrepresentationToValue)) {
-      message += bitrepresentationToValue.get(bitRepresentation);
-      bitRepresentation = '';
+    bitRepresentation = [...bitRepresentation, ...[bit]];
+    const informationOfCharacters = getInformationOfCharacters(bitRepresentation, bitrepresentationToValue);
+    const isCharacter = informationOfCharacters[0];
+    const character = informationOfCharacters[1];
+    if (isCharacter) {
+      message += character;
+      bitRepresentation = [];
     }
   }
   return message;
 }
 
 /*
- * This function is a helper function of decompression. It checks if the given bit representation is pointing to a value.
+ * This function is a helper function of decompression. It checks if a given bit representation is the bit representation of a character.
+ * It returns a boolean and the character if true.
  */
-export function isCharacter(bitRepresentation: string, dict: Map<string, string>): boolean {
-  return dict.has(bitRepresentation);
-}
-
-//// Below is an extra version of assignBits, which doesn't work completely correctly
-/*
-export function assignBits(startNode: Node, nodes: Set<Node>): Map<string, string> {
-  if (startNode.getValue() !== '') {
-    return new Map<'', ''>();
+export function getInformationOfCharacters(
+  possibleBitRepresentation: number[],
+  bitrepresentationToValue: Map<number[], string>,
+): [boolean, string] {
+  for (const bitRepresentation of bitrepresentationToValue.keys()) {
+    if (isEqualArray(bitRepresentation, possibleBitRepresentation))
+      return [true, bitrepresentationToValue.get(bitRepresentation)!];
   }
-  const leftMapBitRepresentation: Map<string, string> = assignNextNode(startNode.getLeft(), nodes, '');
-  const rightMapBitRepresentation: Map<string, string> = assignNextNode(startNode.getRight(), nodes, '');
-
-  leftMapBitRepresentation.forEach((value, key) => {
-    rightMapBitRepresentation.set(key, value);
-  });
-  return rightMapBitRepresentation;
+  return [false, ''];
 }
 
-export function assignNextNode(currentNode: Node, nodes: Set<Node>, bitRepresentation: string): Map<string, string> {
-  let leftMapBitRepresentation: Map<string, string> = new Map<'', ''>();
-  let rightMapBitRepresentation: Map<string, string> = new Map<'', ''>();
-
-  if (currentNode.getValue() !== '') {
-    return leftMapBitRepresentation.set(currentNode.getValue(), bitRepresentation);
-  } else {
-    leftMapBitRepresentation = assignNextNode(currentNode.getLeft(), nodes, bitRepresentation + '0');
-    rightMapBitRepresentation = assignNextNode(currentNode.getRight(), nodes, bitRepresentation + '1');
+export function isEqualArray(array1: number[], array2: number[]): boolean {
+  if (array1.length !== array2.length) return false;
+  for (let i = 0; i < array1.length; i++) {
+    if (array1[i] !== array2[i]) return false;
   }
-
-  leftMapBitRepresentation.forEach((value, key) => {
-    rightMapBitRepresentation.set(key, value);
-  });
-  return rightMapBitRepresentation;
+  return true;
 }
-*/

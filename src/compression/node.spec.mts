@@ -1,3 +1,6 @@
+// @author Thomas Borry, Florian De Smedt
+// 2023-11-17
+
 import { expect, describe, it } from 'vitest';
 import { Node } from './node.mjs';
 
@@ -37,7 +40,7 @@ describe('Getters of node - ', () => {
     const count = 1;
     const ID = 0;
     const testNode = new Node(value, count, ID);
-    expect(testNode.getBitRepresentation()).toEqual('');
+    expect(testNode.getBitRepresentation()).toEqual([]);
   });
   it('getParent gives the right result', () => {
     const value = 'testNode';
@@ -77,8 +80,8 @@ describe('Setters of node - ', () => {
     const count = 1;
     const ID = 0;
     const testNode = new Node(value, count, ID);
-    testNode.setBitRepresentation('testBit');
-    expect(testNode.getBitRepresentation()).toEqual('testBit');
+    testNode.setBitRepresentation([1, 1, 0]);
+    expect(testNode.getBitRepresentation()).toEqual([1, 1, 0]);
   });
   it('setLeft gives the right result and pays attention to bidirectional relation', () => {
     const value = 'testNode';

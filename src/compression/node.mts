@@ -1,3 +1,6 @@
+// @author Thomas Borry, Florian De Smedt
+// 2023-11-17
+
 import util from 'util';
 
 /*
@@ -7,7 +10,7 @@ import util from 'util';
 export class Node {
   private value: string;
   private count: number;
-  private bitRepresentation: string;
+  private bitRepresentation: number[];
   private ID: number;
   private parent: Node;
   private left: Node;
@@ -16,7 +19,7 @@ export class Node {
   constructor(value: string, count: number, ID: number) {
     this.value = value;
     this.count = count;
-    this.bitRepresentation = '';
+    this.bitRepresentation = [];
     this.ID = ID;
     this.parent = this;
     this.left = this;
@@ -24,13 +27,14 @@ export class Node {
   }
 
   /*
+   * Possible toString-method to view a node in the console. Make sure to not make visible parent and left-right at the same time (infinite loop otherwise)
+   */
   toString() {
     let result: string = `ID: ${this.ID}, value:  ${this.value}, count: ${this.count}`;
     /*if (this.parent !== this) {
       result += `, parent: \n- ${this.parent.toString()}`;
     }
     */
-  /*
     if (this.left !== this) {
       result += `, \n - left: \n- ${this.left.toString()}`;
     }
@@ -44,7 +48,6 @@ export class Node {
   [util.inspect.custom]() {
     return this.toString();
   }
-  */
 
   equals(otherNode: Node): boolean {
     if (!(otherNode instanceof Node)) return false;
@@ -71,11 +74,11 @@ export class Node {
     this.ID = ID;
   }
 
-  public getBitRepresentation(): string {
+  public getBitRepresentation(): number[] {
     return this.bitRepresentation;
   }
 
-  public setBitRepresentation(bitRepresentation: string) {
+  public setBitRepresentation(bitRepresentation: number[]) {
     this.bitRepresentation = bitRepresentation;
   }
 
