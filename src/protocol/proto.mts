@@ -63,8 +63,9 @@ export const SignUpRequest = BaseClientRequest.extend({
 export const SentFileRequest = BaseClientRequest.extend({
   method: z.literal('sentFile'),
   channel_id: z.number(),
-  huffmantree: z.map(z.string(), z.string()),
-  compressed: z.string(),
+  bitsToNumbers: z.array(z.number()),
+  bitLength: z.number(),
+  frequencyTable: z.array(z.tuple([z.string(), z.number()])),
   email: z.string(),
 });
 export const DeleteUserRequest = BaseClientRequest.extend({
