@@ -1,0 +1,401 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { z } from 'zod';
+
+import { User } from './user.mjs';
+import { Message, TextMessage, FileMessage } from './message.mjs';
+import { Channel } from './channel.mjs';
+import type { DatabaseInterface } from './database-interface.mjs';
+
+export class Database implements DatabaseInterface {
+  #users: Map<string, User>;
+  #messages: Map<number, Message>;
+  #channels: Map<number, Channel>;
+  #folderPath: string;
+  #nextMessageIndex: number;
+
+  constructor() {
+    this.#users = new Map();
+    this.#messages = new Map();
+    this.#channels = new Map();
+    this.#folderPath = '';
+    this.#nextMessageIndex = 0;
+  }
+
+  get users(): User[] {
+    const result = new Array<User>(this.#users.size);
+    let iterator = 0;
+    for (const user of this.#users.values()) {
+      result[iterator] = user.clone();
+      iterator++;
+    }
+    return result;
+  }
+
+  get messages(): Message[] {
+    const result = new Array<Message>(this.#messages.size);
+    let iterator = 0;
+    for (const message of this.#messages.values()) {
+      result[iterator] = message.clone();
+      iterator++;
+    }
+    return result;
+  }
+
+  get textMessages(): TextMessage[] {
+    const result = new Array<TextMessage>();
+    for (const message of this.#messages.values()) {
+      if (message instanceof TextMessage) {
+        result.push(message.clone());
+      }
+    }
+    return result;
+  }
+
+  get fileMessages(): FileMessage[] {
+    const result = new Array<FileMessage>();
+    for (const message of this.#messages.values()) {
+      if (message instanceof FileMessage) {
+        result.push(message.clone());
+      }
+    }
+    return result;
+  }
+  get channels(): Channel[] {
+    const result = new Array<Channel>(this.#channels.size);
+    let iterator = 0;
+    for (const channel of this.#channels.values()) {
+      result[iterator] = channel.clone();
+      iterator++;
+    }
+    return result;
+  }
+
+  tick(): void {
+    throw new Error('Method not implemented.');
+  }
+
+  /**
+   * Z-Objects of User, Message and Channel classes
+   */
+  userObj = z.object({
+    username: z.string(),
+    email: z.string(),
+    lastSeenUtcTimestamp: z.string().pipe(z.coerce.date()),
+    hashedPass: z.string(),
+    channelIDs: z.number().array(),
+    selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    activeChannel: z.number().or(z.null()),
+  });
+
+  textMessageObj = z.object({
+    id: z.number(),
+    senderID: z.string(),
+    channelID: z.number(),
+    sendAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    text: z.string(),
+  });
+
+  fileMessageObj = z.object({
+    id: z.number(),
+    senderID: z.string(),
+    channelID: z.number(),
+    sendAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    path: z.string(),
+  });
+
+  channelObj = z.object({
+    id: z.number(),
+    userIDs: z.string().array(),
+    messageIDs: z.number().array(),
+    displayName: z.string(),
+  });
+
+  async loadDB(path: string): Promise<boolean> {
+    this.#folderPath = path;
+    return (
+      (await this.loadUsers(path.concat('/users.json'))) &&
+      (await this.loadMessages(path.concat('/messages.json'))) &&
+      (await this.loadChannels(path.concat('/channels.json')))
+    );
+  }
+
+  async loadUsers(file: string): Promise<boolean> {
+    this.#users = new Map<string, User>();
+
+    let contentsJSON: unknown = {};
+    try {
+      const contents = await readFile(file, 'utf-8');
+      contentsJSON = JSON.parse(contents);
+    } catch {
+      return false;
+    }
+
+    const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsJSON);
+    if (!parsed.success) return false;
+
+    for (const i of parsed.data.users) {
+      this.#users.set(
+        i.email,
+        new User(
+          i.username,
+          i.email,
+          i.lastSeenUtcTimestamp,
+          i.hashedPass,
+          new Set(i.channelIDs),
+          i.selfDestructAtUtcTimestamp,
+          i.activeChannel,
+        ),
+      );
+    }
+
+    return true;
+  }
+
+  async loadMessages(file: string): Promise<boolean> {
+    this.#messages = new Map<number, Message>();
+    this.#nextMessageIndex = 0;
+
+    let contentsJSON: unknown = {};
+    try {
+      const contents = await readFile(file, 'utf-8');
+      contentsJSON = JSON.parse(contents);
+    } catch {
+      return false;
+    }
+
+    const parsed = z
+      .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
+      .safeParse(contentsJSON);
+    if (!parsed.success) return false;
+
+    for (const i of parsed.data.textMessages) {
+      this.#messages.set(i.id, new TextMessage(i.text, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+      if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
+    }
+
+    for (const i of parsed.data.fileMessages) {
+      this.#messages.set(i.id, new FileMessage(i.path, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+      if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
+    }
+
+    return true;
+  }
+
+  async loadChannels(file: string): Promise<boolean> {
+    this.#channels = new Map<number, Channel>();
+
+    let contentsJSON: unknown = {};
+    try {
+      const contents = await readFile(file, 'utf-8');
+      contentsJSON = JSON.parse(contents);
+    } catch {
+      return false;
+    }
+
+    const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsJSON);
+    if (!parsed.success) return false;
+
+    for (const i of parsed.data.channels) {
+      this.#channels.set(i.id, new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
+    }
+
+    return true;
+  }
+
+  async saveDB(path: string): Promise<void> {
+    await this.saveUsers(path.concat('/users.json'));
+    await this.saveMessages(path.concat('/messages.json'));
+    await this.saveChannels(path.concat('/channels.json'));
+  }
+
+  async saveUsers(file: string): Promise<void> {
+    await writeFile(file, JSON.stringify({ users: Array.from(this.#users.values()) }));
+  }
+
+  async saveMessages(file: string): Promise<void> {
+    const messageArray = Array.from(this.#messages.values());
+    await writeFile(
+      file,
+      JSON.stringify({
+        textMessages: messageArray.filter((m) => m instanceof TextMessage),
+        fileMessages: messageArray.filter((m) => m instanceof FileMessage),
+      }),
+    );
+  }
+
+  async saveChannels(file: string): Promise<void> {
+    await writeFile(file, JSON.stringify({ channels: Array.from(this.#channels.values()) }));
+  }
+
+  async addUser(username: string, email: string, hashedPass: string, expirationTime: number): Promise<boolean> {
+    if (this.#users.has(email)) return false;
+    if (expirationTime < 0) return false;
+
+    this.#users.set(
+      email,
+      new User(
+        username,
+        email,
+        new Date(Date.now()),
+        hashedPass,
+        new Set(),
+        new Date(Date.now() + expirationTime * 24 * 60 * 60 * 1000),
+        null,
+      ),
+    );
+
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
+  }
+
+  removeUser(email: string, save: boolean = true): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
+
+  userExists(email: string): boolean {
+    return this.#users.has(email);
+  }
+
+  getUser(email: string): User | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.clone();
+    return undefined;
+  }
+
+  getUsername(email: string): string | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.username;
+    return undefined;
+  }
+
+  getHashedPass(email: string): string | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.hashedPass;
+    return undefined;
+  }
+
+  getPermissions(email: string): Set<number> | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.channelIDs;
+    return undefined;
+  }
+
+  hasPermission(email: string, id: number): boolean {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+    if (id in this.#users.get(email)!.channelIDs !== email in this.#channels.get(id)!.userIDs) {
+      throw new Error('Database Inconsistency with User ' + email + ' and Channel ' + String(id));
+    }
+    return id in this.#users.get(email)!.channelIDs;
+  }
+
+  getLastSeenDate(email: string): Date | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.lastSeenUtcTimestamp;
+    return undefined;
+  }
+
+  async updateLastSeenDate(email: string, date?: Date | undefined): Promise<boolean> {
+    let new_date = new Date(Date.now());
+    if (date !== undefined) new_date = date;
+
+    if (this.#users.has(email)) {
+      this.#users.get(email)!.setLastSeenUtcTimestamp(new_date);
+      await this.saveUsers(this.#folderPath.concat('/users.json'));
+      return true;
+    }
+    return false;
+  }
+
+  getTerminationDate(email: string): Date | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.SelfDestructAtUtcTimestamp;
+    return undefined;
+  }
+
+  async setTerminationDate(email: string, extra_days: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (extra_days < 0) return false;
+
+    this.#users.get(email)!.setSelfDestructAtUtcTimestamp(new Date(Date.now() + extra_days * 24 * 60 * 60 * 1000));
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
+  }
+
+  getActiveChannel(email: string): number | null | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.activeChannel;
+    return undefined;
+  }
+
+  async setActiveChannel(email: string, channel: number | null): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (channel !== null && !this.#channels.has(channel)) return false;
+    const user: User = this.#users.get(email)!;
+    if (channel !== null && !(channel in user.channelIDs)) return false;
+
+    const success = user.setActiveChannel(channel);
+    if (!success) return false;
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
+  }
+
+  removeExpiredUsers(): Set<string> {
+    throw new Error('Method not implemented.');
+  }
+
+  async addChannel(id: number, displayname: string): Promise<boolean> {
+    if (this.#channels.has(id)) return false;
+
+    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
+  }
+
+  removeChannel(id: number): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
+
+  channelExists(id: number): boolean {
+    return this.#channels.has(id);
+  }
+
+  getChannel(id: number): Channel | undefined {
+    if (this.#channels.has(id)) return this.#channels.get(id)!.clone();
+    return undefined;
+  }
+
+  getChannelDisplay(id: number): string | undefined {
+    if (this.#channels.has(id)) return this.#channels.get(id)!.displayName;
+    return undefined;
+  }
+
+  addUserToChannel(email: string, id: number): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
+  removeUserFromChannel(email: string, id: number): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
+  changeChannelDisplay(id: number, name: string): Promise<boolean> {
+    throw new Error('Method not implemented.');
+  }
+  getChannelParticipants(id: number): Set<string> {
+    throw new Error('Method not implemented.');
+  }
+  getChannelMessages(id: number, k?: number | undefined): Message[] {
+    throw new Error('Method not implemented.');
+  }
+  removeEmptyChannels(): Promise<Set<number>> {
+    throw new Error('Method not implemented.');
+  }
+  sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined> {
+    throw new Error('Method not implemented.');
+  }
+  sendFileMessage(
+    senderID: string,
+    channelID: number,
+    path: string,
+    freqtable: Map<string, number>,
+  ): Promise<number | undefined> {
+    throw new Error('Method not implemented.');
+  }
+  getMessage(id: number): Message | undefined {
+    throw new Error('Method not implemented.');
+  }
+  messageLookup(date: Date, k?: number | undefined, user?: User | undefined, channel?: Channel | undefined): Message[] {
+    throw new Error('Method not implemented.');
+  }
+}
