@@ -3,6 +3,8 @@
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
+// import {doCompressed} from '../compression/compression-use.mjs'
+// import {readFile} from 'somewhere'
 
 /**
  * Gets the current channel name
@@ -61,10 +63,16 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\sendfile': {
       // const filepath = inputRequest.split(" ")[1];
-      const huffmanMapping = new Map<string, string>();
-      const encoded = '';
-      // [Huffmanboom, encoded] = encode(filepath)
-      await conn.sendText(getCurChannel(), huffmanMapping, encoded, 'user@email');
+      // const text = readFile(filepath)
+      // const compressed = doCompression(text)
+      const bits = new Uint8Array();
+      // const bits = compressed[0];
+      const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
+      const bitLength = 0;
+      // const bitLength = compressed[1];
+      const frequencyTable: [string, number][] = [];
+      // const frequencyTable = compressed[2]
+      await conn.sendText(getCurChannel(), bitsToNumbers, bitLength, frequencyTable, 'user@email');
       break;
     }
     default:

@@ -107,11 +107,18 @@ export class ServerConnection {
     await this.sendRequest('channelSwitch', req);
   }
 
-  async sendText(channel_id: number, huffmantree: Map<string, string>, compressed: string, email: string) {
+  async sendText(
+    channel_id: number,
+    bitsToNumbers: number[],
+    bitLength: number,
+    frequencyTable: [string, number][],
+    email: string,
+  ) {
     const req = {
       channel_id,
-      huffmantree,
-      compressed,
+      bitsToNumbers,
+      bitLength,
+      frequencyTable,
       email,
     };
     await this.sendRequest('sentFile', req);
