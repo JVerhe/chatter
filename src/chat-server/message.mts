@@ -53,6 +53,14 @@ export class Message {
   get timestamp(): Date {
     return this._timestamp;
   }
+
+  clone(): Message {
+    throw new Error('This Function should be overriden by its Subclasses');
+  }
+
+  toJSON() {
+    throw new Error('This Function should be overriden by its Subclasses');
+  }
 }
 
 export class TextMessage extends Message {
@@ -82,7 +90,7 @@ export class TextMessage extends Message {
   /**
    * Returns a JSON representation of the MESSAGE object
    */
-  toJSON() {
+  override toJSON() {
     return {
       id: this._id,
       senderID: this._senderID,
@@ -95,7 +103,7 @@ export class TextMessage extends Message {
   /**
    * Clones the TextMessage with a copy of the Arributes
    */
-  clone(): TextMessage {
+  override clone(): TextMessage {
     return new TextMessage(this.#text, this._id, this._senderID, this._channelID, this._timestamp);
   }
 }
@@ -127,7 +135,7 @@ export class FileMessage extends Message {
   /**
    * Returns a JSON representation of the MESSAGE object
    */
-  toJSON() {
+  override toJSON() {
     return {
       id: this._id,
       senderID: this._senderID,
@@ -137,7 +145,7 @@ export class FileMessage extends Message {
     };
   }
 
-  clone(): FileMessage {
+  override clone(): FileMessage {
     return new FileMessage(this.#path, this._id, this._senderID, this._channelID, this._timestamp);
   }
 }
