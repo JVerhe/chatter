@@ -155,9 +155,9 @@ export interface DatabaseInterface {
   /**
    * Returns a set of the Channel IDs where the User has access to.
    * @param email The email of the User [KEY]
-   * @returns The Set of Channel IDs where the User has access to
+   * @returns The Set of Channel IDs where the User has access to, or UNDEFINED is User does not exist
    */
-  getPermissions(email: string): Set<number>;
+  getPermissions(email: string): Set<number> | undefined;
 
   /**
    * Checks if the User has permission to be in the Channel
@@ -291,18 +291,18 @@ export interface DatabaseInterface {
   /**
    * Returns a set of all the emails of Users who have access to this Channel
    * @param id The Channel ID [KEY]
-   * @returns The set of privileged Users
+   * @returns The set of privileged Users, or UNDEFINED if the Channel does not exist
    */
-  getChannelParticipants(id: number): Set<string>;
+  getChannelParticipants(id: number): Set<string> | undefined;
 
   /**
    * Returns the (last k) messages sent in the selected Channel
    * If k is bigger than the amount of messages, a shorter array shall be returned!
    * @param id The Channel ID [KEY]
    * @param k [OPTIONAL] The K most recent messages, or ALL if not set
-   * @returns An array of Messages sent in this Channel, with [0] the most recent, until [k-1] (if set)
+   * @returns An array of Messages sent in this Channel, with [0] the most recent, until [k-1] (if set), or UNDEFINED if Channel does not exist
    */
-  getChannelMessages(id: number, k?: number): Message[];
+  getChannelMessages(id: number, k?: number): Message[] | undefined;
 
   /**
    * Removes all Channels without any Users in the Database
