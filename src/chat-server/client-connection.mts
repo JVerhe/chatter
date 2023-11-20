@@ -193,17 +193,23 @@ export class ClientConnection {
       database.addUser(nickname, req.email, hashedPassword, terminationDate);
     }
   }
+
+  /**
+   * Verwerkt sentFileRequest:
+   * -slaagt de file op in de database en installeert dit .txt file bij de andere users van dit channel.
+   * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
+   */
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
     debug('Received sent file request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // bestand opslaan in database +zenden?
+    // database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable)
   }
   /**
    * Verwerkt DeleteRequest:
-   * -verwijderd de user en zijn berichen uit de database
+   * -verwijderd de user en zijn berichten uit de database
    * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
    */
   onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {

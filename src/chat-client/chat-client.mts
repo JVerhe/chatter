@@ -4,7 +4,8 @@
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
 import { doCompression } from '../compression/compression-use.mjs';
-// import {readFile} from 'somewhere'
+import { readFile } from 'fs';
+import { fileToString } from '../file-tools/read-file.mjs';
 
 /**
  * Gets the current channel name
@@ -73,7 +74,8 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\sendfile': {
       const filepath = inputRequest.split(' ')[1];
-      const text = readFile(filepath);
+      //const text = readFile(filepath ?? "", (err) => {if (err) throw(err)});
+      const text = await fileToString(filepath ?? '');
       const compressed = doCompression(text);
       const bits = compressed[0];
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
