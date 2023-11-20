@@ -126,6 +126,7 @@ export const ServerResultCode = z.enum([
   'login required',
   'email already registered',
   'already logged in',
+  'failure',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

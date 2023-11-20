@@ -23,6 +23,7 @@ import {
 } from '../protocol/proto.mjs';
 import { Database } from './database.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
+import { number } from 'zod';
 
 //TODO, copy implementation of sisterbranch
 const database = new Database();
@@ -41,7 +42,7 @@ export class ClientConnection {
     ws.on('close', (code: number, reason: Buffer) => this.onClientClose(code, reason));
   }
 
-  onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
+  async onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
     debug('Received raw message %o', data);
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs Buffer';
@@ -61,15 +62,15 @@ export class ClientConnection {
           break;
         }
         case 'channelJoin': {
-          this.onClientChannelJoinRequest(ws, req);
+          await this.onClientChannelJoinRequest(ws, req);
           break;
         }
         case 'channelLeave': {
-          this.onClientChannelLeaveRequest(ws, req);
+          await this.onClientChannelLeaveRequest(ws, req);
           break;
         }
         case 'channelSwitch': {
-          this.onClientChannelSwitchRequest(ws, req);
+          await this.onClientChannelSwitchRequest(ws, req);
           break;
         }
         case 'channelCheck': {
@@ -139,29 +140,75 @@ export class ClientConnection {
     this.sendResponse(req.id, 'success');
   }
 
-  onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest) {
+  async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
     debug('Received channeljoin request: %o', req);
-    this.sendResponse(req.id, 'success');
+    // The target channel must exist. The user is also not in the channel
+    if (
+      this.server.db.channelExists(req.channel_id) &&
+      !this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)
+    ) {
+      await this.server.db.addUserToChannel(req.email, req.channel_id);
+      await this.server.db.setActiveChannel(req.email, req.channel_id);
+      this.sendResponse(req.id, 'success');
+    } else {
+      this.sendResponse(req.id, 'failure');
+    }
   }
 
-  onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
+  /**
+   * Unsubscribe user from a channel
+   */
+  async onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
     debug('Received channelleave request: %o', req);
-    this.sendResponse(req.id, 'success');
+    if (this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
+      await this.server.db.removeUserFromChannel(req.email, req.channel_id);
+      this.sendResponse(req.id, 'success');
+    } else {
+      this.sendResponse(req.id, 'failure');
+    }
   }
 
-  onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
+  /**
+   * Change active channel of the user (ie the one where he is sending a message)
+   */
+  async onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
     debug('Received channelswitch request: %o', req);
-    this.sendResponse(req.id, 'success');
+    if (this.server.db.channelExists(req.id) && this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
+      await this.server.db.setActiveChannel(req.email, req.channel_id);
+      this.sendResponse(req.id, 'success');
+    } else {
+      this.sendResponse(req.id, 'failure');
+    }
   }
 
+  /**
+   * Get client active channel (will replace later by list of Joinedchannels)
+   */
   onClientChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
     debug('Received channelcheck request: %o', req);
-    this.sendResponse(req.id, 'success');
+    if (typeof this.server.db.getActiveChannel(req.email) === 'number') {
+      this.sendResponse(req.id, 'success');
+    } else {
+      this.sendResponse(req.id, 'failure');
+    }
   }
 
+  /**
+   * Check if a certain channel still has users in it
+   */
   onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
     debug('Received channelalive request: %o', req);
-    this.sendResponse(req.id, 'success');
+    const result = this.server.db.channelExists(req.channel_id);
+    switch (result) {
+      case true: {
+        this.sendResponse(req.id, 'success');
+        break;
+      }
+      default: {
+        this.sendResponse(req.id, 'failure');
+        break;
+      }
+    }
   }
 
   onClientClose(code: number, reason: Buffer) {
