@@ -10,7 +10,7 @@ describe('fileToString', () => {
       unlinkSync('assets/txtfiles/test(1).txt');
     }
     expect(existsSync('assets/txtfiles/test(1).txt')).toBeFalsy();
-    await writeToNewFile('assets/txtfiles/', 'test', 'some new text');
+    writeToNewFile('assets/txtfiles/', 'test', 'some new text');
     expect(existsSync('assets/txtfiles/test(1).txt'));
     const result = await fileToString('assets/txtfiles/test(1).txt');
     expect(result).toEqual('some new text');

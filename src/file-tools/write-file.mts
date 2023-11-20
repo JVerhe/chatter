@@ -1,7 +1,6 @@
 // @author Alec Van Deuren
 // @date 2023-11-20
 
-import { log } from 'console';
 import { type PathOrFileDescriptor, writeFile, existsSync } from 'fs';
 
 /**
