@@ -145,12 +145,12 @@ export class ServerConnection {
   }
 
   // TODO safety checks
-  async channelCheck(channel_id: number, email: string) {
+  async channelActive(channel_id: number, email: string) {
     const req = {
       channel_id,
       email,
     };
-    await this.sendRequest('channelCheck', req);
+    await this.sendRequest('channelActive', req);
   }
 
   // TODO safety checks

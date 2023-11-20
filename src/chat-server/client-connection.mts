@@ -13,7 +13,7 @@ import {
   ServerResultCode,
   ChannelJoinRequest,
   ChannelLeaveRequest,
-  ChannelCheckRequest,
+  ChannelActiveRequest,
   ChannelAliveRequest,
   LookupRequest,
   SignUpRequest,
@@ -74,8 +74,8 @@ export class ClientConnection {
           await this.onClientChannelSwitchRequest(ws, req);
           break;
         }
-        case 'channelCheck': {
-          this.onClientChannelCheckRequest(ws, req);
+        case 'channelActive': {
+          this.onClientActiveChannelRequest(ws, req);
           break;
         }
         case 'channelAlive': {
@@ -184,11 +184,12 @@ export class ClientConnection {
 
   /**
    * Get client active channel (will replace later by list of Joinedchannels)
+   * NOTE: rename this to onClientActiveChannelRequest(), name new function onClientListChannelsReqeust()
    */
-  onClientChannelCheckRequest(_ws: IWebSocket, req: ChannelCheckRequest) {
-    debug('Received channelcheck request: %o', req);
+  onClientActiveChannelRequest(_ws: IWebSocket, req: ChannelActiveRequest) {
+    debug('Received channelactive request: %o', req);
     if (typeof this.server.db.getActiveChannel(req.email) === 'number') {
-      this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'success', this.server.db.getActiveChannel(req.email));
     } else {
       this.sendResponse(req.id, 'failure');
     }
