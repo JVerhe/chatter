@@ -76,8 +76,9 @@ export class Database implements DatabaseInterface {
     return result;
   }
 
-  tick(): void {
-    throw new Error('Method not implemented.');
+  async tick(): Promise<void> {
+    await this.removeEmptyChannels();
+    await this.removeExpiredUsers();
   }
 
   /**
@@ -273,12 +274,46 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  removeUser(email: string, save: boolean = true): Promise<boolean> {
+  async removeUser(email: string, save: boolean = true): Promise<boolean> {
     // We need to ensure CONSISTENCY
     // Users should be removed from the Channel userIDs as well
     // The Messages of the User shall be deleted!
     // Other option: Replace sender with 'deleted'
-    throw new Error('Method not implemented.');
+
+    // Does the User exist? Else FALSE
+    if (!this.#users.has(email)) return false;
+
+    // Remove the User from the Database
+    this.#users.delete(email);
+
+    // Remove all the Messages sent by the User
+    const removedMessageIDs = new Set<number>();
+    for (const message of this.#messages.values()) {
+      if (message._senderID === email) {
+        // The Message was sent by the User, so remove it
+        removedMessageIDs.add(message._id);
+        this.#messages.delete(message._id);
+      }
+    }
+
+    // Remove the User from all Channels
+    // Remove the Removed Messages from the corresponding Channel
+    for (const channel of this.#channels.values()) {
+      channel.removeUser(email);
+
+      for (const messageID of channel.messagesIDs) {
+        if (removedMessageIDs.has(messageID)) {
+          channel.removeMessage(messageID);
+        }
+      }
+    }
+
+    // Save the modified Database if requested, TRUE by default
+    if (save) {
+      await this.saveDB(this.#folderPath);
+    }
+
+    return true;
   }
 
   userExists(email: string): boolean {
@@ -371,8 +406,25 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  removeExpiredUsers(): Set<string> {
-    throw new Error('Method not implemented.');
+  async removeExpiredUsers(): Promise<Set<string>> {
+    const result = new Set<string>();
+
+    for (const user of this.#users.values()) {
+      if (user.SelfDestructAtUtcTimestamp.valueOf() < new Date(Date.now()).valueOf()) {
+        // The Users SelfDestructTime has passed. It should be removed
+        const success = await this.removeUser(user.email, false);
+        if (!success) {
+          // Case INCONSISTENCY: The User is in the database, but could not be deleted?
+          console.log('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
+        }
+        result.add(user.email);
+      }
+    }
+
+    // Save all Changes to the Database if a User got deleted
+    if (result.size !== 0) await this.saveDB(this.#folderPath);
+    // Return the Set of all the deleted User emails
+    return result;
   }
 
   async addChannel(id: number, displayname: string): Promise<boolean> {
@@ -392,7 +444,7 @@ export class Database implements DatabaseInterface {
 
     // Every Message from the Channel needs to be removed
     for (const messageID of channel.messagesIDs) {
-      const success = this.#messages.delete(id);
+      const success = this.#messages.delete(messageID);
       channel.removeMessage(messageID);
 
       if (!success) {
@@ -436,12 +488,45 @@ export class Database implements DatabaseInterface {
     return undefined;
   }
 
-  addUserToChannel(email: string, id: number): Promise<boolean> {
-    throw new Error('Method not implemented.');
+  async addUserToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+
+    // Add User to Channel and Channel to User
+    const success_U = this.#users.get(email)!.addChannelID(id);
+    const success_C = this.#channels.get(id)!.addUser(email);
+    if (success_U !== success_C) {
+      // Case INCONSISTENCY: User was already in Channel, but not vice versa
+      console.log('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
+    }
+
+    // Save the changes of this.#users and this.#channels, return TRUE
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return true;
   }
 
-  removeUserFromChannel(email: string, id: number): Promise<boolean> {
-    throw new Error('Method not implemented.');
+  async removeUserFromChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+    if (!this.hasPermission(email, id)) return false;
+
+    // Revoke the permission of the User, and remove the User from the Channel
+    const success_U = this.#users.get(email)!.removeChannelID(id);
+    const success_C = this.#channels.get(id)!.removeUser(email);
+    if (success_U !== success_C) {
+      // Case INCONSISTENCY: User was already in Channel, but not vice versa
+      console.log('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
+    }
+
+    // Save the changes of this.#users and this.#channels, return TRUE
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return true;
   }
 
   async changeChannelDisplay(id: number, name: string): Promise<boolean> {
@@ -459,25 +544,123 @@ export class Database implements DatabaseInterface {
     return this.#channels.get(id)!.userIDs;
   }
 
-  getChannelMessages(id: number, k?: number | undefined): Message[] {
-    throw new Error('Method not implemented.');
+  getChannelMessages(id: number, k?: number | undefined): Message[] | undefined {
+    // If Channel does not exist or K is negative, return UNDEFINED
+    if (!this.#channels.has(id)) return undefined;
+    if (k !== undefined && k <= 0) return undefined;
+
+    // Return at most min(k, #messages) messages
+    const messageIDs: number[] = this.#channels.get(id)!.messagesIDs;
+    let max_iteration: number = messageIDs.length;
+    if (k !== undefined && k < max_iteration) max_iteration = k;
+
+    // Iterate over messageIDs, and push the message to result-array
+    const result = new Array<Message>();
+    for (let iterator: number = 0; iterator < max_iteration; iterator++) {
+      // If iterator = 0, select the last message (length - 1 - iterator = length - 1)
+      // If iterator = length - 1, select the first message (length - 1 - length + 1 = 0)
+      const messageID: number = messageIDs[messageIDs.length - 1 - iterator]!;
+      if (this.#messages.has(messageID)) {
+        result.push(this.getMessage(messageID)!);
+      } else {
+        // Case INCONSISTENCY: Message in Channel did not exist
+        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
+      }
+    }
+
+    return result;
   }
 
-  removeEmptyChannels(): Promise<Set<number>> {
-    throw new Error('Method not implemented.');
+  async removeEmptyChannels(): Promise<Set<number>> {
+    const result = new Set<number>();
+    for (const channel of this.#channels.values()) {
+      if (channel.userIDs.size === 0) {
+        // The Channel has no Users, thus remove it (without saving)
+        const success = await this.removeChannel(channel.id, false);
+        if (!success) {
+          // Case INCONSISTENCY: The Channel is in the database, but could not be deleted?
+          console.log('CON-ERROR: RemoveChannel ' + String(channel.id) + ' returned FALSE in removeEmptyChannels');
+        }
+        result.add(channel.id);
+      }
+    }
+
+    // Save all Changes to the Database if a Channel got deleted
+    if (result.size !== 0) await this.saveDB(this.#folderPath);
+    // Return the Set of all the deleted Channel IDs
+    return result;
   }
 
-  sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined> {
-    throw new Error('Method not implemented.');
+  async sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined> {
+    // If the User or Channel do not exist, return UNDEFINED
+    if (!this.#users.has(senderID)) return undefined;
+    if (!this.#channels.has(channelID)) return undefined;
+
+    // Calculate and increment the nextMessageIndex
+    const messageID: number = this.#nextMessageIndex;
+    if (!this.#messages.has(messageID)) {
+      // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
+      console.log(
+        'CON-ERROR: nextMessageIndex ' +
+          String(this.#nextMessageIndex) +
+          ' did already exist! Overwriting old Message...',
+      );
+    }
+    this.#nextMessageIndex++;
+
+    // Create the TextMessage object, and add it to this.#messages, and to messageIDs in the Channel
+    const message: Message = new TextMessage(text, messageID, senderID, channelID, new Date(Date.now()));
+    const success_C = this.#channels.get(channelID)!.addMessage(messageID);
+    if (!success_C) {
+      // Case INCONSISTENCY: messageID was already in Channel MessageIDs
+      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+    }
+    this.#messages.set(messageID, message);
+
+    // Save the changes of this.#channels and this.#messages
+    await this.saveMessages(this.#folderPath.concat('/messages.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return messageID;
   }
 
-  sendFileMessage(
+  // TODO: Use Frequency Table in Implementation
+  async sendFileMessage(
     senderID: string,
     channelID: number,
     path: string,
     freqtable: Map<string, number>,
   ): Promise<number | undefined> {
-    throw new Error('Method not implemented.');
+    // If the User or Channel do not exist, return UNDEFINED
+    if (!this.#users.has(senderID)) return undefined;
+    if (!this.#channels.has(channelID)) return undefined;
+
+    // Calculate and increment the nextMessageIndex
+    const messageID: number = this.#nextMessageIndex;
+    if (!this.#messages.has(messageID)) {
+      // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
+      console.log(
+        'CON-ERROR: nextMessageIndex ' +
+          String(this.#nextMessageIndex) +
+          ' did already exist! Overwriting old Message...',
+      );
+    }
+    this.#nextMessageIndex++;
+
+    // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
+    const message: Message = new FileMessage(path, messageID, senderID, channelID, new Date(Date.now()));
+    const success_C = this.#channels.get(channelID)!.addMessage(messageID);
+    if (!success_C) {
+      // Case INCONSISTENCY: messageID was already in Channel MessageIDs
+      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+    }
+    this.#messages.set(messageID, message);
+
+    // Save the changes of this.#channels and this.#messages
+    await this.saveMessages(this.#folderPath.concat('/messages.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return messageID;
   }
 
   getMessage(id: number): Message | undefined {
@@ -490,10 +673,17 @@ export class Database implements DatabaseInterface {
   }
 
   /**
-   * Changes the Folder-path for Internal SaveDB()-calls
+   * Changes the Folder-path for Internal SaveDB()-calls (DEBUG and TEST-only)
    * @param path The new Folder-path
    */
   setFolderPath(path: string): void {
     this.#folderPath = path;
+  }
+
+  /**
+   * Returns the Folder-path for Internal SaveDB()-calls (DEBUG and TEST-only)
+   */
+  get folderPath(): string {
+    return this.#folderPath;
   }
 }

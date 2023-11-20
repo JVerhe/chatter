@@ -39,14 +39,14 @@ Aantal keer de test-data overschreven: 3
       "id": 5002,
       "senderID": "userB",
       "channelID": 1,
-      "sendAtUtcTimestamp": "+212383-03-23T20:26:40.000Z",
+      "sendAtUtcTimestamp": "+212383-03-24T20:26:40.000Z",
       "text": "Hoi Hoi"
     },
     {
       "id": 5003,
       "senderID": "userA",
       "channelID": 2,
-      "sendAtUtcTimestamp": "+212383-03-23T20:26:40.000Z",
+      "sendAtUtcTimestamp": "+212383-03-25T20:26:40.000Z",
       "text": "Zo leeg..."
     }
   ],

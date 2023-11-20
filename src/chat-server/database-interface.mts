@@ -33,7 +33,7 @@ export interface DatabaseInterface {
    * It calls removeExpiredUsers() and removeEmptyChannels()
    * Call these functions explicitly if you want to receive the deleted emails and IDs
    */
-  tick(): void;
+  tick(): Promise<void>;
 
   //  ██       ██████   █████  ██████
   //  ██      ██    ██ ██   ██ ██   ██
@@ -219,7 +219,7 @@ export interface DatabaseInterface {
    * Deletes all Users whose Termination Date has passed.
    * @returns The set of all the emails [KEY] of all the deleted Users
    */
-  removeExpiredUsers(): Set<string>;
+  removeExpiredUsers(): Promise<Set<string>>;
 
   //   ██████ ██   ██  █████  ███    ██ ███    ██ ███████ ██
   //  ██      ██   ██ ██   ██ ████   ██ ████   ██ ██      ██
@@ -274,6 +274,7 @@ export interface DatabaseInterface {
   /**
    * Revokes access from a certain User to a Channel.
    * The email and the ID should exist, and the User should have access to the Channel
+   * This can change the Active Channel of the User!
    * @param email The email of the User [KEY]
    * @param id The Channel ID [KEY]
    * @returns TRUE is the access was succesfully revoked from the User, else FALSE

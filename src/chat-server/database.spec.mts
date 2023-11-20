@@ -4,8 +4,6 @@
 import { Database } from './database_bis.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
-import { Message, TextMessage, FileMessage } from './message.mjs';
-import { Channel } from './channel.mjs';
 
 describe('The Database', () => {
   it('loads and parses the JSON-files correctly', async () => {
@@ -69,6 +67,15 @@ describe('The Database', () => {
     expect(DB.channels).toEqual(DB2.channels);
   });
 
+  it('can save in other folders for testing purposes', async () => {
+    const DB = new Database();
+    expect(await DB.loadDB('assets/test')).toEqual(true);
+
+    expect(DB.folderPath).toEqual('assets/test');
+    DB.setFolderPath('assets/test/savedump');
+    expect(DB.folderPath).toEqual('assets/test/savedump');
+  });
+
   it('gets Users-attributes correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
@@ -121,7 +128,7 @@ describe('The Database', () => {
     expect(UserC.channelIDs).toEqual(new Set());
     expect(UserC.activeChannel).toBeNull();
 
-    const LST: Date = new Date(500000);
+    const LST: Date = new Date(5000000);
     expect(await DB.updateLastSeenDate('userA', LST)).toEqual(true);
     expect(DB.getLastSeenDate('userA')).toEqual(LST);
     expect(await DB.updateLastSeenDate('userNonExistant', LST)).toEqual(false);
@@ -141,13 +148,53 @@ describe('The Database', () => {
     expect(await DB.loadDB('assets/test')).toEqual(true);
     DB.setFolderPath('assets/test/savedump');
 
-    expect(true).toEqual(true);
+    expect(await DB.removeUser('userNonExistant')).toEqual(false);
+    expect(await DB.removeUser('userA')).toEqual(true);
+
+    expect(DB.users).toHaveLength(1);
+    expect(DB.messages).toHaveLength(1);
+    expect(DB.channels).toHaveLength(2);
+
+    expect(DB.userExists('userA')).toEqual(false);
+    expect(DB.getMessage(5001)).toBeUndefined();
+    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
+    expect(DB.getChannelMessages(1)).toHaveLength(1);
+    expect(DB.getChannelParticipants(2)).toHaveLength(0);
+    expect(DB.getChannelMessages(2)).toHaveLength(0);
   });
 
   it('gets Channel-attributes correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
-    expect(true).toEqual(true);
+
+    expect(DB.channelExists(1)).toEqual(true);
+    expect(DB.channelExists(369)).toEqual(false);
+
+    expect(DB.getChannel(1)).not.toBeUndefined();
+    expect(DB.getChannel(1)!.displayName).toEqual('main');
+    expect(DB.getChannel(369)).toBeUndefined();
+
+    expect(DB.getChannelDisplay(1)).toEqual('main');
+    expect(DB.getChannelDisplay(369)).toBeUndefined();
+
+    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userA', 'userB']));
+    expect(DB.getChannelParticipants(2)).toEqual(new Set(['userA']));
+    expect(DB.getChannelParticipants(369)).toBeUndefined();
+
+    expect(DB.getChannelMessages(369)).toBeUndefined();
+    expect(DB.getChannelMessages(1)).not.toBeUndefined();
+    expect(DB.getChannelMessages(1)).toHaveLength(2);
+    expect(DB.getChannelMessages(1)![0]!._id).toEqual(5002);
+    expect(DB.getChannelMessages(1)![1]!._id).toEqual(5001);
+    expect(DB.getChannelMessages(2)).toHaveLength(1);
+    expect(DB.getChannelMessages(2)![0]!._id).toEqual(5003);
+
+    expect(DB.getChannelMessages(1, 0)).toBeUndefined();
+    expect(DB.getChannelMessages(1, -1)).toBeUndefined();
+    expect(DB.getChannelMessages(1, 1)).toHaveLength(1);
+    expect(DB.getChannelMessages(1, 1)![0]!._id).toEqual(5002);
+    expect(DB.getChannelMessages(1, 20)).toHaveLength(2);
+    expect(DB.getChannelMessages(1, 20)![1]!._id).toEqual(5001);
   });
 
   it('adds and mutates Channels correctly', async () => {
@@ -155,7 +202,33 @@ describe('The Database', () => {
     expect(await DB.loadDB('assets/test')).toEqual(true);
     DB.setFolderPath('assets/test/savedump');
 
-    expect(true).toEqual(true);
+    expect(await DB.addChannel(1, 'nieuwe_main')).toEqual(false);
+    expect(await DB.addChannel(3, 'server')).toEqual(true);
+    expect(DB.channelExists(3)).toEqual(true);
+    expect(DB.getChannelDisplay(3)).toEqual('server');
+    expect(DB.getChannelParticipants(3)).toEqual(new Set());
+    expect(DB.getChannelMessages(3)).toHaveLength(0);
+
+    expect(await DB.addUserToChannel('userNonExistant', 1)).toEqual(false);
+    expect(await DB.addUserToChannel('userB', 369)).toEqual(false);
+    expect(DB.hasPermission('userB', 3)).toEqual(false);
+    expect(DB.getChannelParticipants(3)).toEqual(new Set());
+    expect(await DB.addUserToChannel('userB', 3)).toEqual(true);
+    expect(DB.hasPermission('userB', 3)).toEqual(true);
+    expect(DB.getChannelParticipants(3)).toEqual(new Set(['userB']));
+
+    expect(await DB.removeUserFromChannel('userNonExistant', 1)).toEqual(false);
+    expect(await DB.removeUserFromChannel('userA', 369)).toEqual(false);
+    expect(DB.hasPermission('userA', 1)).toEqual(true);
+    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userA', 'userB']));
+    expect(await DB.removeUserFromChannel('userA', 1)).toEqual(true);
+    expect(DB.hasPermission('userA', 1)).toEqual(false);
+    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
+
+    expect(await DB.changeChannelDisplay(369, 'nonExistant')).toEqual(false);
+    expect(DB.getChannelDisplay(2)).toEqual('database');
+    expect(await DB.changeChannelDisplay(2, 'database v2')).toEqual(true);
+    expect(DB.getChannelDisplay(2)).toEqual('database v2');
   });
 
   it('removes Channels correctly while preserving consistency', async () => {
@@ -163,13 +236,21 @@ describe('The Database', () => {
     expect(await DB.loadDB('assets/test')).toEqual(true);
     DB.setFolderPath('assets/test/savedump');
 
-    expect(true).toEqual(true);
+    expect(await DB.removeChannel(369)).toEqual(false);
+    expect(await DB.removeChannel(2)).toEqual(true);
+
+    expect(DB.channelExists(2)).toEqual(false);
+    expect(DB.getChannelDisplay(2)).toBeUndefined();
+    expect(DB.messages).toHaveLength(2);
+    expect(DB.getMessage(5003)).toBeUndefined();
+    expect(DB.getUser('userA')!.channelIDs).toEqual(new Set([1]));
   });
 
   it('gets Message-attributes correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
     expect(true).toEqual(true);
+    // TODO !
   });
 
   it('adds and mutates Messages correctly', async () => {
@@ -178,5 +259,15 @@ describe('The Database', () => {
     DB.setFolderPath('assets/test/savedump');
 
     expect(true).toEqual(true);
+    // TODO !
+  });
+
+  it('removes the correct channels and users with tick()', async () => {
+    const DB = new Database();
+    expect(await DB.loadDB('assets/test')).toEqual(true);
+    DB.setFolderPath('assets/test/savedump');
+
+    expect(true).toEqual(true);
+    // TODO !
   });
 });
