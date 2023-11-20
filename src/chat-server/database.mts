@@ -21,7 +21,7 @@ export class Database implements DatabaseInterface {
     this.#channels = new Map();
     this.#folderPath = '';
     this.#nextMessageIndex = 0;
-    this.#cronjob = new CronJob('* * * *', async () => await this.tick());
+    this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
   }
 
   get users(): User[] {
