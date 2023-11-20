@@ -116,7 +116,12 @@ export function createByteStream(
     bitStreamLength += valueToBitRepresentation.get(char)!.length;
     bitStream = [...bitStream, ...valueToBitRepresentation.get(char)!];
   }
-  const byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
+  let byteStreamLength = -1;
+  if (bitStreamLength % byteLength === 0) {
+    byteStreamLength = bitStreamLength / byteLength;
+  } else {
+    byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
+  }
   const byteStream = new Uint8Array(byteStreamLength);
   modifyBytes(bitStream, byteStream);
 
