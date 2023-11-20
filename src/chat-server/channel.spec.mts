@@ -6,7 +6,7 @@ import { it, expect, describe } from 'vitest';
 
 describe('Channel', () => {
   it('constructs succesfully', () => {
-    const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
     const display_name: string = 'main';
@@ -20,7 +20,7 @@ describe('Channel', () => {
     expect(channel.displayName).toEqual(display_name);
   });
   it('gets the attributes correctly', () => {
-    const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
     const display_name: string = 'main';
@@ -33,7 +33,7 @@ describe('Channel', () => {
     expect(channel.displayName).toEqual(display_name);
   });
   it('stringifies correclty', () => {
-    const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
     const display_name: string = 'main';
@@ -45,7 +45,7 @@ describe('Channel', () => {
     );
   });
   it('mutates the properties correctly', () => {
-    const user_id: string[] = new Array<string>('a@be', 'b@be', 'c@be');
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
     const message_id: number[] = new Array<number>(1, 2, 3);
     const id: number = 500;
     const display_name: string = 'main';
@@ -57,13 +57,39 @@ describe('Channel', () => {
     expect(channel.addMessage(5500)).toEqual(true);
 
     expect(channel.messagesIDs).toEqual([1, 2, 3, 5500]);
-    expect(channel.userIDs).toEqual(['a@be', 'b@be', 'c@be', 'gren@dine']);
+    expect(channel.userIDs).toEqual(new Set(['a@be', 'b@be', 'c@be', 'gren@dine']));
     expect(channel.displayName).toEqual('database');
 
     expect(channel.removeMessage(5500)).toEqual(true);
     expect(channel.removeUser('a@be')).toEqual(true);
 
     expect(channel.messagesIDs).toEqual([1, 2, 3]);
-    expect(channel.userIDs).toEqual(['b@be', 'c@be', 'gren@dine']);
+    expect(channel.userIDs).toEqual(new Set(['b@be', 'c@be', 'gren@dine']));
+  });
+  it('makes a correct copy of itself', () => {
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
+    const message_id: number[] = new Array<number>(1, 2, 3);
+    const id: number = 500;
+    const display_name: string = 'main';
+
+    const channel = new Channel(id, user_id, message_id, display_name);
+    const channel_v2 = channel.clone();
+
+    expect(channel_v2.id).toEqual(id);
+    expect(channel_v2.userIDs).toEqual(user_id);
+    expect(channel_v2.messagesIDs).toEqual(message_id);
+    expect(channel_v2.displayName).toEqual(display_name);
+
+    // The attributes of the copies should be disconnected!
+    user_id.delete('c@be');
+    channel.addUser('d@be');
+    channel_v2.addUser('e@be');
+
+    expect(channel.userIDs.has('c@be')).toEqual(true);
+    expect(channel_v2.userIDs.has('c@be')).toEqual(true);
+    expect(channel.userIDs.has('d@be')).toEqual(true);
+    expect(channel_v2.userIDs.has('d@be')).toEqual(false);
+    expect(channel.userIDs.has('e@be')).toEqual(false);
+    expect(channel_v2.userIDs.has('e@be')).toEqual(true);
   });
 });

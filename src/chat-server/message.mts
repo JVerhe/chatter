@@ -17,7 +17,7 @@ export class Message {
    */
   constructor(id: number, senderID: string, channelID: number, timestamp: Date) {
     if (this.constructor === Message) {
-      throw new Error("Unable to instantiate a message object! Instantiate a 'TextMessage' or 'FileMessage' instead.");
+      throw new Error("Unable to instantiate a Message object! Instantiate a 'TextMessage' or 'FileMessage' instead.");
     }
 
     this._id = id;
@@ -84,12 +84,19 @@ export class TextMessage extends Message {
    */
   toJSON() {
     return {
-      id: super._id,
-      senderID: super._senderID,
-      channelID: super._channelID,
-      sendAtUtcTimestamp: super._timestamp,
+      id: this._id,
+      senderID: this._senderID,
+      channelID: this._channelID,
+      sendAtUtcTimestamp: this._timestamp,
       text: this.#text,
     };
+  }
+
+  /**
+   * Clones the TextMessage with a copy of the Arributes
+   */
+  clone(): TextMessage {
+    return new TextMessage(this.#text, this._id, this._senderID, this._channelID, this._timestamp);
   }
 }
 
@@ -113,7 +120,7 @@ export class FileMessage extends Message {
   /**
    * Returns the file path
    */
-  getPath(): string {
+  get path(): string {
     return this.#path;
   }
 
@@ -122,11 +129,15 @@ export class FileMessage extends Message {
    */
   toJSON() {
     return {
-      id: super._id,
-      senderID: super._senderID,
-      channelID: super._channelID,
-      sendAtUtcTimestamp: super._timestamp,
+      id: this._id,
+      senderID: this._senderID,
+      channelID: this._channelID,
+      sendAtUtcTimestamp: this._timestamp,
       path: this.#path,
     };
+  }
+
+  clone(): FileMessage {
+    return new FileMessage(this.#path, this._id, this._senderID, this._channelID, this._timestamp);
   }
 }
