@@ -205,7 +205,7 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable)
+    database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable);
   }
   /**
    * Verwerkt DeleteRequest:
