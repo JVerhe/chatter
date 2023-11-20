@@ -5,6 +5,7 @@ import { User } from './user.mjs';
 import { Message, TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
 import type { DatabaseInterface } from './database-interface.mjs';
+import { setInterval } from 'node:timers';
 
 export class Database implements DatabaseInterface {
   #users: Map<string, User>;
@@ -19,6 +20,12 @@ export class Database implements DatabaseInterface {
     this.#channels = new Map();
     this.#folderPath = '';
     this.#nextMessageIndex = 0;
+
+    setInterval(() => this.testPrint(), 1000);
+  }
+
+  testPrint() {
+    console.log('print');
   }
 
   get users(): User[] {
