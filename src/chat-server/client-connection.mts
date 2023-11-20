@@ -190,7 +190,7 @@ export class ClientConnection {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
       const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-      database.addUser(nickname, req.email, hashedPassword, terminationDate);
+      await database.addUser(nickname, req.email, hashedPassword, terminationDate);
     }
   }
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
@@ -206,13 +206,13 @@ export class ClientConnection {
    * -verwijderd de user en zijn berichen uit de database
    * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
    */
-  onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
+  async onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
     debug('Received delete user request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    database.removeUser(req.email);
+    await database.removeUser(req.email);
   }
 
   // the optional `result` parameter depends on the request being responded to
