@@ -1,15 +1,120 @@
-import WebSocket from 'ws';
-import { s } from '../lib/foo.mjs';
+// @author Briek Morel, Alec Van Deuren, Kobus Michielsen
+// @date 2023-11-01
 
-const ws = new WebSocket('ws://127.0.0.1:8080/');
+import readline from 'node:readline';
+import { ServerConnection } from './server-connection.mjs';
+// import {doCompressed} from '../compression/compression-use.mjs'
+// import {readFile} from 'somewhere'
 
-ws.on('open', () => {
-  ws.send('something');
+/**
+ * Gets the current channel name
+ *
+ * @param text User input string
+ */
+
+function getCurChannel(): number {
+  return 777;
+}
+
+function getUserEmail(): string {
+  return 'foo@bar';
+}
+
+/**
+ * Sorts the input string to the equivalent server-connection function (see server-connection.mts)
+ * Current inputs that can be sorted:
+ * -login
+ * -logout
+ * -channelJoin
+ * -channelLeave
+ * -channelAlive
+ * -sendMessage (default case)
+ *
+ *  TODO:
+ * -channelCheck (I need to check what this function is used for)
+ * -
+ * -
+ *
+ * @param text User input string
+ */
+async function sortRequest(inputRequest: string) {
+  const possiblerequest = inputRequest.split(' ')[0];
+  switch (possiblerequest) {
+    case '\\login':
+      await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
+      break;
+    case '\\logout':
+      await conn.logout();
+      break;
+    case '\\signup':
+      await conn.signUp(
+        inputRequest.split(' ')[1] || '',
+        inputRequest.split(' ')[2] || '',
+        inputRequest.split(' ')[3] || '',
+      );
+      break;
+    case '\\deleteuser':
+      await conn.deleteUser();
+      break;
+    case '\\join':
+      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      break;
+    case '\\leave':
+      await conn.channelLeave(0, 'user@email');
+      break;
+    case '\\switch':
+      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      break;
+    case '\\check':
+      await conn.channelCheck(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      break;
+    case '\\alive':
+      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || 0);
+      break;
+    case '\\sendfile': {
+      // const filepath = inputRequest.split(" ")[1];
+      // const text = readFile(filepath)
+      // const compressed = doCompression(text)
+      const bits = new Uint8Array();
+      // const bits = compressed[0];
+      const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
+      const bitLength = 0;
+      // const bitLength = compressed[1];
+      const frequencyTable: [string, number][] = [];
+      // const frequencyTable = compressed[2]
+      await conn.sendText(getCurChannel(), bitsToNumbers, bitLength, frequencyTable, 'user@email');
+      break;
+    }
+    default:
+      // console.log('default case');
+      await conn.sendMessage(getCurChannel(), inputRequest);
+  }
+}
+
+// Connect to the server
+const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
+
+// DEBUG: Initial login and sendMessage call
+await conn.login('test@test.test', 'fancy password');
+await conn.sendMessage(0, 'Hello World!');
+await conn.channelJoin(1, 'foo@bar');
+await conn.channelLeave(2, 'joe@mail');
+await conn.channelCheck(3, 'joey@mail.com');
+await conn.channelAlive(4);
+
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
 });
 
-ws.on('message', (data) => {
-  console.log('received: %s', data);
-});
+/**
+ * On line event: sortRequest()
+ * DEBUG: console.log()
+ */
 
-console.log('hi');
-console.log(s);
+rl.on('line', (input) => {
+  // console.log('line event happened');
+  // void console.log(input);
+  void sortRequest(input.toString());
+  // console.log('line event sorted');
+});

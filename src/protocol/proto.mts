@@ -1,9 +1,157 @@
+// @author Briek Morel
+// @date 2023-11-01
+
+import { z } from 'zod';
+
 export type UserId = string;
 export type ChannelId = string;
 export type UserNick = string;
 export type ChannelName = string;
 
-export interface Message {
-  to?: string;
-  msg: string;
+export const BaseClientRequest = z.object({
+  id: z.number().int(),
+});
+export const LoginRequest = BaseClientRequest.extend({
+  method: z.literal('login'),
+  email: z.string(),
+  password: z.string(),
+});
+export const LogoutRequest = BaseClientRequest.extend({
+  method: z.literal('logout'),
+  email: z.string(),
+});
+export const MessageSendRequest = BaseClientRequest.extend({
+  method: z.literal('sendMessage'),
+  channel_id: z.number(),
+  message: z.string(),
+});
+export const ChannelJoinRequest = BaseClientRequest.extend({
+  method: z.literal('channelJoin'),
+  channel_id: z.number(),
+  email: z.string(),
+});
+export const ChannelLeaveRequest = BaseClientRequest.extend({
+  method: z.literal('channelLeave'),
+  channel_id: z.number(),
+  email: z.string(),
+});
+export const ChannelSwitchRequest = BaseClientRequest.extend({
+  method: z.literal('channelSwitch'),
+  channel_id: z.number(),
+  email: z.string(),
+});
+export const ChannelCheckRequest = BaseClientRequest.extend({
+  method: z.literal('channelCheck'),
+  channel_id: z.number(),
+  email: z.string(),
+});
+export const ChannelAliveRequest = BaseClientRequest.extend({
+  method: z.literal('channelAlive'),
+  channel_id: z.number(),
+});
+export const LookupRequest = BaseClientRequest.extend({
+  method: z.literal('lookupMessage'),
+  channel_id: z.number(),
+  date: z.date(),
+});
+export const SignUpRequest = BaseClientRequest.extend({
+  method: z.literal('signUp'),
+  nickname: z.string(),
+  email: z.string(),
+  password: z.string(),
+});
+export const SentFileRequest = BaseClientRequest.extend({
+  method: z.literal('sentFile'),
+  channel_id: z.number(),
+  bitsToNumbers: z.array(z.number()),
+  bitLength: z.number(),
+  frequencyTable: z.array(z.tuple([z.string(), z.number()])),
+  email: z.string(),
+});
+export const DeleteUserRequest = BaseClientRequest.extend({
+  method: z.literal('deleteUser'),
+  email: z.string(),
+});
+
+export type BaseClientRequest = z.infer<typeof BaseClientRequest>;
+export type LoginRequest = z.infer<typeof LoginRequest>;
+export type LogoutRequest = z.infer<typeof LogoutRequest>;
+export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
+export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
+export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
+export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
+export type ChannelCheckRequest = z.infer<typeof ChannelCheckRequest>;
+export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
+export type LookupRequest = z.infer<typeof LookupRequest>;
+export type SignUpRequest = z.infer<typeof SignUpRequest>;
+export type SentFileRequest = z.infer<typeof SentFileRequest>;
+export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
+
+export const ClientRequest = z.discriminatedUnion('method', [
+  LoginRequest,
+  LogoutRequest,
+  MessageSendRequest,
+  ChannelJoinRequest,
+  ChannelLeaveRequest,
+  ChannelSwitchRequest,
+  ChannelCheckRequest,
+  ChannelAliveRequest,
+  LookupRequest,
+  SignUpRequest,
+  SentFileRequest,
+  DeleteUserRequest,
+]);
+export type ClientRequest = z.infer<typeof ClientRequest>;
+
+export interface IClientRequests {
+  login: LoginRequest;
+  logout: LogoutRequest;
+  sendMessage: MessageSendRequest;
+  channelJoin: ChannelJoinRequest;
+  channelLeave: ChannelLeaveRequest;
+  channelSwitch: ChannelSwitchRequest;
+  channelCheck: ChannelCheckRequest;
+  channelAlive: ChannelAliveRequest;
+  lookupMessage: LookupRequest;
+  signUp: SignUpRequest;
+  sentFile: SentFileRequest;
+  deleteUser: DeleteUserRequest;
 }
+
+export const ServerResultCode = z.enum([
+  'success',
+  'unknown_user',
+  'invalid_password',
+  'not_logged_in',
+  'login required',
+  'email already registered',
+  'already logged in',
+]);
+export type ServerResultCode = z.infer<typeof ServerResultCode>;
+
+export const ServerResponse = z.object({
+  message_type: z.literal('response'),
+  id: z.number().int(),
+  result_code: ServerResultCode,
+  // this field may contain an object
+  // the type depends on the request this is an answer to
+  result: z.unknown().optional(),
+});
+export type ServerResponse = z.infer<typeof ServerResponse>;
+
+export const NewMessageNotification = z.object({
+  notification_kind: z.literal('newMessage'),
+  channel_id: z.number(),
+  author: z.string(),
+  contents: z.string(),
+});
+
+export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [NewMessageNotification]);
+
+export const ServerNotification = z.object({
+  message_type: z.literal('notification'),
+  notification: ServerNotificationObject,
+});
+
+export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);
+export type ServerMessage = z.infer<typeof ServerMessage>;
