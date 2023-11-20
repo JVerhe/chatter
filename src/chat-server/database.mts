@@ -2,66 +2,98 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import { User } from './user.mjs';
-import { TextMessage, FileMessage } from './message.mjs';
+import { Message, TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
+import type { DatabaseInterface } from './database-interface.mjs';
+import { CronJob } from 'cron';
 
-export class Database {
-  #users: User[] = [];
-  #textMessages: TextMessage[] = [];
-  #fileMessages: FileMessage[] = [];
-  #channels: Channel[] = [];
+export class Database implements DatabaseInterface {
+  #users: Map<string, User>;
+  #messages: Map<number, Message>;
+  #channels: Map<number, Channel>;
+  #folderPath: string;
+  #nextMessageIndex: number;
+  #cronjob: CronJob;
+
+  constructor() {
+    this.#users = new Map();
+    this.#messages = new Map();
+    this.#channels = new Map();
+    this.#folderPath = '';
+    this.#nextMessageIndex = 0;
+    this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
+  }
 
   get users(): User[] {
-    const result = new Array<User>();
-    for (const user of this.#users) {
-      const copy: User = user.clone();
-      result.push(copy);
+    // Return a new Array with copies of each entry
+    const result = new Array<User>(this.#users.size);
+    let iterator = 0;
+    for (const user of this.#users.values()) {
+      result[iterator] = user.clone();
+      iterator++;
+    }
+    return result;
+  }
+
+  get messages(): Message[] {
+    // Return a new Array with copies of each entry
+    const result = new Array<Message>(this.#messages.size);
+    let iterator = 0;
+    for (const message of this.#messages.values()) {
+      result[iterator] = message.clone();
+      iterator++;
     }
     return result;
   }
 
   get textMessages(): TextMessage[] {
+    // Return a new Array with copies of each TextMessage
     const result = new Array<TextMessage>();
-    for (const text_m of this.#textMessages) {
-      const copy: TextMessage = text_m.clone();
-      result.push(copy);
+    for (const message of this.#messages.values()) {
+      if (message instanceof TextMessage) {
+        result.push(message.clone());
+      }
     }
     return result;
   }
 
   get fileMessages(): FileMessage[] {
+    // Return a new Array with copies of each FileMessage
     const result = new Array<FileMessage>();
-    for (const file_m of this.#fileMessages) {
-      const copy: FileMessage = file_m.clone();
-      result.push(copy);
+    for (const message of this.#messages.values()) {
+      if (message instanceof FileMessage) {
+        result.push(message.clone());
+      }
     }
     return result;
   }
 
   get channels(): Channel[] {
-    const result = new Array<Channel>();
-    for (const chan of this.#channels) {
-      const copy: Channel = chan.clone();
-      result.push(copy);
+    // Return a new Array with copies of each entry
+    const result = new Array<Channel>(this.#channels.size);
+    let iterator = 0;
+    for (const channel of this.#channels.values()) {
+      result[iterator] = channel.clone();
+      iterator++;
     }
     return result;
   }
 
-  constructor() {
-    this.#users = [];
-    this.#textMessages = [];
-    this.#fileMessages = [];
-    this.#channels = [];
+  async tick(): Promise<void> {
+    await this.removeExpiredUsers();
+    await this.removeEmptyChannels();
   }
 
-  // Z Objects
+  /**
+   * Z-Objects of User, Message and Channel classes
+   */
   userObj = z.object({
     username: z.string(),
     email: z.string(),
-    lastSeenUtcTimestamp: z.date(),
+    lastSeenUtcTimestamp: z.string().pipe(z.coerce.date()),
     hashedPass: z.string(),
     channelIDs: z.number().array(),
-    selfDestructAtUtcTimestamp: z.date(),
+    selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
     activeChannel: z.number().or(z.null()),
   });
 
@@ -69,7 +101,7 @@ export class Database {
     id: z.number(),
     senderID: z.string(),
     channelID: z.number(),
-    sendAtUtcTimestamp: z.date(),
+    sendAtUtcTimestamp: z.string().pipe(z.coerce.date()),
     text: z.string(),
   });
 
@@ -77,7 +109,7 @@ export class Database {
     id: z.number(),
     senderID: z.string(),
     channelID: z.number(),
-    sendAtUtcTimestamp: z.date(),
+    sendAtUtcTimestamp: z.string().pipe(z.coerce.date()),
     path: z.string(),
   });
 
@@ -88,15 +120,10 @@ export class Database {
     displayName: z.string(),
   });
 
-  /** LOAD **/
-  /**
-   * Loads the whole Database from the given formatted JSON-files. It returns TRUE if succeeded.
-   * @param userFile The file path for the JSON-formatted USER-data
-   * @param messageFile The file path for the JSON-formatted MESSAGE-data
-   * @param channelFile The file path for the JSON-formatted CHANNEL-data
-   * @returns TRUE if the Database succesfully loaded, else FALSE
-   */
   async loadDB(path: string): Promise<boolean> {
+    // Save the folder path for internal saveDB()-calls
+    this.#folderPath = path;
+    // Load each part of the Database
     return (
       (await this.loadUsers(path.concat('/users.json'))) &&
       (await this.loadMessages(path.concat('/messages.json'))) &&
@@ -104,30 +131,26 @@ export class Database {
     );
   }
 
-  /**
-   * Loads the USERS from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
-   * @param file The file path for the JSON-formatted USER-data
-   * @returns TRUE if the Database succesfully loaded, else FALSE
-   */
   async loadUsers(file: string): Promise<boolean> {
-    // Clear Users
-    this.#users = [];
+    this.#users = new Map<string, User>();
 
-    // Read File
-    let contents: string = '';
+    // Read the User-JSON-file and JSON.parse
+    let contentsJSON: unknown = {};
     try {
-      contents = await readFile(file, 'utf-8');
+      const contents = await readFile(file, 'utf-8');
+      contentsJSON = JSON.parse(contents);
     } catch {
       return false;
     }
 
-    // Parse Contents
-    const parsed = z.object({ users: this.userObj.array() }).safeParse(contents);
+    // Convert the parsed document into valid Typescript-types with ZOD
+    const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsJSON);
     if (!parsed.success) return false;
 
-    // Add Users
+    // Initiate each User-object and add to this.#users
     for (const i of parsed.data.users) {
-      this.#users.push(
+      this.#users.set(
+        i.email,
         new User(
           i.username,
           i.email,
@@ -143,333 +166,527 @@ export class Database {
     return true;
   }
 
-  /**
-   * Loads the MESSAGES from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
-   * @param file The file path for the JSON-formatted MESSAGE-data
-   * @returns TRUE if the Database succesfully loaded, else FALSE
-   */
   async loadMessages(file: string): Promise<boolean> {
-    // Clear Messages
-    this.#textMessages = [];
-    this.#fileMessages = [];
+    this.#messages = new Map<number, Message>();
+    // Calculate the nextMessageIndex as the MAX + 1
+    this.#nextMessageIndex = 0;
 
-    // Read File
-    let contents: string = '';
+    // Read the Message-JSON-file and JSON.parse
+    let contentsJSON: unknown = {};
     try {
-      contents = await readFile(file, 'utf-8');
+      const contents = await readFile(file, 'utf-8');
+      contentsJSON = JSON.parse(contents);
     } catch {
       return false;
     }
 
-    // Parse Contents
+    // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z
       .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
-      .safeParse(contents);
+      .safeParse(contentsJSON);
     if (!parsed.success) return false;
 
-    // Add Text Messages
+    // Initiate each TextMessage-object and add to this.#messages
     for (const i of parsed.data.textMessages) {
-      this.#textMessages.push(new TextMessage(i.text, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+      this.#messages.set(i.id, new TextMessage(i.text, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+      if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
     }
 
-    // Add File Messages
+    // Initiate each FileMessage-object and add to this.#messages
     for (const i of parsed.data.fileMessages) {
-      this.#fileMessages.push(new FileMessage(i.path, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+      this.#messages.set(i.id, new FileMessage(i.path, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+      if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
     }
 
     return true;
   }
 
-  /**
-   * Loads the CHANNELS from the given formatted JSON-files into the Database. It returns TRUE if succeeded.
-   * @param file The file path for the JSON-formatted CHANNEL-data
-   * @returns TRUE if the Database succesfully loaded, else FALSE
-   */
   async loadChannels(file: string): Promise<boolean> {
-    // Clear Channels
-    this.#channels = [];
+    this.#channels = new Map<number, Channel>();
 
-    // Read File
-    let contents: string = '';
+    // Read the Channel-JSON-file and JSON.parse
+    let contentsJSON: unknown = {};
     try {
-      contents = await readFile(file, 'utf-8');
+      const contents = await readFile(file, 'utf-8');
+      contentsJSON = JSON.parse(contents);
     } catch {
       return false;
     }
 
-    // Parse Contents
-    const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contents);
+    // Convert the parsed document into valid Typescript-types with ZOD
+    const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsJSON);
     if (!parsed.success) return false;
 
-    // Add Messages
+    // Initiate each Channel-object and add to this.#channels
     for (const i of parsed.data.channels) {
-      this.#channels.push(new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
+      this.#channels.set(i.id, new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
     }
 
     return true;
   }
 
-  /** SAVE **/
-
-  /**
-   * Saves the whole Database in the corresponding files in JSON-formatting
-   * @param userFile The file path for the USER-data
-   * @param messageFile The file path for the MESSAGE-data
-   * @param channelFile The file path for the CHANNEL-data
-   */
-  async saveDB(userFile: string, messageFile: string, channelFile: string) {
-    await this.saveUsers(userFile);
-    await this.saveMessages(messageFile);
-    await this.saveChannels(channelFile);
+  async saveDB(path: string): Promise<void> {
+    await this.saveUsers(path.concat('/users.json'));
+    await this.saveMessages(path.concat('/messages.json'));
+    await this.saveChannels(path.concat('/channels.json'));
   }
 
-  /**
-   * Saves the USER-data into the file using JSON
-   * @param file The file path for the USER-data
-   */
-  async saveUsers(file: string) {
-    await writeFile(file, JSON.stringify({ users: this.#users }));
+  async saveUsers(file: string): Promise<void> {
+    // JSON.stringify and write to the save-file
+    await writeFile(file, JSON.stringify({ users: Array.from(this.#users.values()) }));
   }
 
-  /**
-   * Saves the MESSAGE-data in the file using JSON
-   * @param file The file path for the MESSAGE-data
-   */
-  async saveMessages(file: string) {
-    await writeFile(file, JSON.stringify({ textMessages: this.#textMessages, fileMessages: this.#fileMessages }));
+  async saveMessages(file: string): Promise<void> {
+    // JSON.stringify and write to the save-file
+    const messageArray = Array.from(this.#messages.values());
+    await writeFile(
+      file,
+      JSON.stringify({
+        textMessages: messageArray.filter((m) => m instanceof TextMessage),
+        fileMessages: messageArray.filter((m) => m instanceof FileMessage),
+      }),
+    );
   }
 
-  /**
-   * Saves the CHANNEL-data in the file using JSON
-   * @param file The file path for the CHANNEL-data
-   */
-  async saveChannels(file: string) {
-    await writeFile(file, JSON.stringify({ channels: this.#channels }));
+  async saveChannels(file: string): Promise<void> {
+    // JSON.stringify and write to the save-file
+    await writeFile(file, JSON.stringify({ channels: Array.from(this.#channels.values()) }));
   }
 
-  /** METHODS **/
+  async addUser(username: string, email: string, hashedPass: string, expirationTime: number): Promise<boolean> {
+    // Check if email is in use, and if expirationTime is negative. If yes, return FALSE
+    if (this.#users.has(email)) return false;
+    if (expirationTime < 0) return false;
 
-  /**
-   * Adds a new User to the Database with certrain fields. The email [KEY] should be unique.
-   * @param username The username of the User
-   * @param email The email of the User [KEY]
-   * @param hashedPass The hashed Password of the User
-   * @param expirationTime The amount of DAYS before the User should be deleted (> 0)
-   * @returns TRUE if the User was succesfully created, else FALSE
-   */
-  addUser(username: string, email: string, hashedPass: string, expirationTime: number): boolean {
-    // Verify Email is Available
-    for (const i of this.#users) {
-      if (i.email === email) return false;
-    }
-    if (expirationTime <= 0) return false;
-
-    // Add User
-    this.#users.push(
+    // Create and add a new User to this.#users
+    this.#users.set(
+      email,
       new User(
         username,
         email,
-        new Date(),
+        new Date(Date.now()),
         hashedPass,
-        new Set<number>(),
-        new Date(new Date().getTime() + expirationTime * 24 * 60 * 60 * 1000),
+        new Set(),
+        new Date(Date.now() + expirationTime * 24 * 60 * 60 * 1000),
+        null,
       ),
     );
+
+    // Save the changes made in this.#users
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
     return true;
   }
 
-  /**
-   * Removes a User from the Database, and all traces of the User
-   * @param email The email of the User [KEY]
-   * @returns TRUE if the User got deleted succesfully, else FALSE
-   */
-  removeUser(email: string): boolean {
-    // TODO: Remove all traces of the User
-    for (let i = 0; i < this.#users.length; i++) {
-      if (this.#users[i]!.email === email) {
-        // Remove User
-        this.#users.splice(i, i);
-        return true;
+  async removeUser(email: string, save: boolean = true): Promise<boolean> {
+    // We need to ensure CONSISTENCY
+    // Users should be removed from the Channel userIDs as well
+    // The Messages of the User shall be deleted!
+    // Other option: Replace sender with 'deleted'
+
+    // Does the User exist? Else FALSE
+    if (!this.#users.has(email)) return false;
+
+    // Remove the User from the Database
+    this.#users.delete(email);
+
+    // Remove all the Messages sent by the User
+    const removedMessageIDs = new Set<number>();
+    for (const message of this.#messages.values()) {
+      if (message._senderID === email) {
+        // The Message was sent by the User, so remove it
+        removedMessageIDs.add(message._id);
+        this.#messages.delete(message._id);
       }
     }
 
-    return false;
+    // Remove the User from all Channels
+    // Remove the Removed Messages from the corresponding Channel
+    for (const channel of this.#channels.values()) {
+      channel.removeUser(email);
+
+      for (const messageID of channel.messagesIDs) {
+        if (removedMessageIDs.has(messageID)) {
+          channel.removeMessage(messageID);
+        }
+      }
+    }
+
+    // Save the modified Database if requested, TRUE by default
+    if (save) {
+      await this.saveDB(this.#folderPath);
+    }
+
+    return true;
   }
 
-  /**
-   * Checks if a certain User is in the Database
-   * @param email The email of the User [KEY]
-   * @returns TRUE is the User exists in the Database, else FALSE
-   */
   userExists(email: string): boolean {
-    // TODO
+    return this.#users.has(email);
+  }
+
+  getUser(email: string): User | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.clone();
+    return undefined;
+  }
+
+  getUsername(email: string): string | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.username;
+    return undefined;
+  }
+
+  getHashedPass(email: string): string | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.hashedPass;
+    return undefined;
+  }
+
+  getPermissions(email: string): Set<number> | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.channelIDs;
+    return undefined;
+  }
+
+  hasPermission(email: string, id: number): boolean {
+    // If the User or the Channel does not exist, return FALSE
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+    if (this.#users.get(email)!.channelIDs.has(id) !== this.#channels.get(id)!.userIDs.has(email)) {
+      // The Permissions from the User and from the Channel do not match
+      // This is an INCONSISTENCY in out Database, and should not happen!
+      console.log('CON-ERROR: Database Inconsistency with User ' + email + ' and Channel ' + String(id));
+    }
+    return this.#users.get(email)!.channelIDs.has(id);
+  }
+
+  getLastSeenDate(email: string): Date | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.lastSeenUtcTimestamp;
+    return undefined;
+  }
+
+  async updateLastSeenDate(email: string, date?: Date | undefined): Promise<boolean> {
+    // If the date is set, use the given date, else Date.now()
+    let new_date = new Date(Date.now());
+    if (date !== undefined) new_date = date;
+
+    if (this.#users.has(email)) {
+      // If the User exists, change the timestamp and save the changes of this.#users, return TRUE
+      this.#users.get(email)!.setLastSeenUtcTimestamp(new_date);
+      await this.saveUsers(this.#folderPath.concat('/users.json'));
+      return true;
+    }
+    return false;
+  }
+
+  getTerminationDate(email: string): Date | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.selfDestructAtUtcTimestamp;
+    return undefined;
+  }
+
+  async setTerminationDate(email: string, extra_days: number): Promise<boolean> {
+    // If the User does not exist, or extra_days is negative, return FALSE
+    if (!this.#users.has(email)) return false;
+    if (extra_days < 0) return false;
+
+    // Change the timestamp and save the changes of this.#users, return TRUE
+    this.#users.get(email)!.setSelfDestructAtUtcTimestamp(new Date(Date.now() + extra_days * 24 * 60 * 60 * 1000));
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
     return true;
   }
 
-  /**
-   * Returns the Hashed Password of a certain User
-   * @param email The email of the User [KEY]
-   * @returns The hashed Password if the User exists, else UNDEFINED
-   */
-  getHashedPass(email: string): string | undefined {
-    for (const i of this.#users) {
-      if (i.email === email) return i.hashedPass;
-    }
-
-    // User Not Found
+  getActiveChannel(email: string): number | null | undefined {
+    if (this.#users.has(email)) return this.#users.get(email)!.activeChannel;
     return undefined;
   }
 
-  /**
-   * Returns a set of the Channel IDs where the User has access to.
-   * @param email The email of the User [KEY]
-   * @returns The Set of Channel IDs where the User has access to
-   */
-  getPermissions(email: string): Set<number> {
-    return new Set();
+  async setActiveChannel(email: string, channel: number | null): Promise<boolean> {
+    // If the User or Channel does not exist, or the User does not have the permission, return FALSE
+    if (!this.#users.has(email)) return false;
+    if (channel !== null && !this.#channels.has(channel)) return false;
+    const user: User = this.#users.get(email)!;
+    if (channel !== null && !user.channelIDs.has(channel)) return false;
+
+    // Change the Active Channel and save the changes of this.#users, return TRUE
+    const success = user.setActiveChannel(channel);
+    if (!success) return false;
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
   }
 
-  /**
-   * Returns the Termination Date of a User
-   * @param email The email of the User [KEY]
-   * @returns The Termination Date of a User, or UNDEFINED
-   */
-  getTerminationDate(email: string): Date | undefined {
-    return undefined;
-  }
+  async removeExpiredUsers(): Promise<Set<string>> {
+    const result = new Set<string>();
 
-  /**
-   * Changes the Termination Date of a User. The User should exist
-   * @param email The email of the User [KEY]
-   * @param date The amount of days until the next Termination Date
-   * @returns TRUE if succesfully changed, else FALSE
-   */
-  setTerminationDate(email: string, extra_days: number): boolean {
-    return false;
-  }
-
-  /**
-   * Creates a new Channel in the Database. The Channel does not contain any users or messages.
-   * @param id The Channel ID [KEY]
-   * @param displayname The Display-name of the Channel
-   * @returns TRUE if succesfully created, else FALSE
-   */
-  addChannel(id: number, displayname: string): boolean {
-    // TODO: Add Displayname
-    return false;
-  }
-
-  /**
-   * Removes a certain channel from the Database
-   * @param id The Channel ID [KEY]
-   * @returns TRUE if the Channel exists and got deleted, else FALSE
-   */
-  removeChannel(id: number): boolean {
-    // TODO: Remove all signs of Channel ID
-    for (let i = 0; i < this.#channels.length; i++) {
-      if (this.#channels[i]!.id === id) {
-        this.#channels.splice(i, i);
-        return true;
+    for (const user of this.#users.values()) {
+      if (user.selfDestructAtUtcTimestamp.valueOf() < new Date(Date.now()).valueOf()) {
+        // The Users SelfDestructTime has passed. It should be removed
+        const success = await this.removeUser(user.email, false);
+        if (!success) {
+          // Case INCONSISTENCY: The User is in the database, but could not be deleted?
+          console.log('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
+        }
+        result.add(user.email);
       }
     }
 
-    return false;
+    // Save all Changes to the Database if a User got deleted
+    if (result.size !== 0) await this.saveDB(this.#folderPath);
+    // Return the Set of all the deleted User emails
+    return result;
   }
 
-  /**
-   * Checks if a certain channel ID exists in the Database
-   * @param id The Channel ID [KEY]
-   * @returns TRUE if the Channel exists, else FALSE
-   */
-  channelExists(id: number): boolean {
-    for (const i of this.#channels) {
-      if (i.id === id) return true;
+  async addChannel(id: number, displayname: string): Promise<boolean> {
+    // Return FALSE is the ID is already in use
+    if (this.#channels.has(id)) return false;
+
+    // Create a new Channel-object and add it to this.#channels, and save the changes
+    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
+  }
+
+  async removeChannel(id: number, save: boolean = true): Promise<boolean> {
+    // Does the Channel exist? If not, return FALSE
+    if (!this.#channels.has(id)) return false;
+    const channel: Channel = this.#channels.get(id)!;
+
+    // Every Message from the Channel needs to be removed
+    for (const messageID of channel.messagesIDs) {
+      const success = this.#messages.delete(messageID);
+      channel.removeMessage(messageID);
+
+      if (!success) {
+        // Case INCONSISTENCY: Message in Channel did not exist
+        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' when removing Channel ' + String(id));
+      }
     }
 
-    // Channel Not Found
-    return false;
+    // The Channel needs to be removed from all Users Permissions
+    // All Users in that Channel get their Active Channel set to NULL
+    for (const userID of channel.userIDs) {
+      if (this.#users.has(userID)) {
+        this.#users.get(userID)!.removeChannelID(id);
+        channel.removeUser(userID);
+      } else {
+        // Case INCONSISTENCY: User in Channel did not exist
+        console.log('CON-ERROR: Expected User ' + userID + ' when removing Channel ' + String(id));
+      }
+    }
+
+    // Delete the Channel after ensuring Consistency
+    this.#channels.delete(id);
+    // Save the modified Database if requested, TRUE by default
+    if (save) {
+      await this.saveDB(this.#folderPath);
+    }
+    return true;
   }
 
-  /**
-   * Grants a certain User access to a Channel. The email and the ID should exist
-   * @param email The email of the User [KEY]
-   * @param id The Channel ID [KEY]
-   * @returns TRUE if the User was succesfully granted access to the Channel, else FALSE
-   */
-  addUserToChannel(email: string, id: number): boolean {
-    return false;
+  channelExists(id: number): boolean {
+    return this.#channels.has(id);
   }
 
-  /**
-   * Revokes access from a certain User to a Channel.
-   * The email and the ID should exist, and the User should have access to the Channel
-   * @param email The email of the User [KEY]
-   * @param id The Channel ID [KEY]
-   * @returns TRUE is the access was succesfully revoked from the User, else FALSE
-   */
-  removeUserFromChannel(email: string, id: number): boolean {
-    return false;
+  getChannel(id: number): Channel | undefined {
+    if (this.#channels.has(id)) return this.#channels.get(id)!.clone();
+    return undefined;
   }
 
-  /**
-   * Changes the Display name of a certain Channel. The Channel should exist
-   * @param id The Channel ID [KEY]
-   * @param name The new channel display-name
-   * @returns TRUE if succesfully changed, else FALSE
-   */
-  changeChannelDisplay(id: number, name: string): boolean {
-    return false;
+  getChannelDisplay(id: number): string | undefined {
+    if (this.#channels.has(id)) return this.#channels.get(id)!.displayName;
+    return undefined;
   }
 
-  /**
-   * Removes all Channels without Users in the Database
-   * @returns The set of Channel IDs of all the removed Channels
-   */
-  removeEmptyChannels(): Set<number> {
-    return new Set();
+  async addUserToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+
+    // Add User to Channel and Channel to User
+    const success_U = this.#users.get(email)!.addChannelID(id);
+    const success_C = this.#channels.get(id)!.addUser(email);
+    if (success_U !== success_C) {
+      // Case INCONSISTENCY: User was already in Channel, but not vice versa
+      console.log('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
+    }
+
+    // Save the changes of this.#users and this.#channels, return TRUE
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return true;
   }
 
-  /**
-   * Stores a Message in the Database
-   * The ID should be Unique, the sender and channel should exist
-   * @param senderID The ID of the User who sent the message [KEY]
-   * @param channelID The ID of the channel wherein the message was sent [KEY]
-   * @param text The content of the message
-   * @returns TRUE if succesfully created, else FALSE
-   */
-  sendTextMessage(senderID: string, channelID: number, text: string): number | undefined {
-    const id: number = this.#textMessages[this.#textMessages.length - 1]!.id;
+  async removeUserFromChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+    if (!this.hasPermission(email, id)) return false;
 
-    this.#textMessages.push(new TextMessage(text, id, senderID, channelID, new Date()));
-    return id;
+    // Revoke the permission of the User, and remove the User from the Channel
+    const success_U = this.#users.get(email)!.removeChannelID(id);
+    const success_C = this.#channels.get(id)!.removeUser(email);
+    if (success_U !== success_C) {
+      // Case INCONSISTENCY: User was already in Channel, but not vice versa
+      console.log('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
+    }
+
+    // Save the changes of this.#users and this.#channels, return TRUE
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return true;
   }
 
-  /**
-   * Stores a File in the Database
-   * The ID should be Unique, the sender and channel should exist
-   * @param senderID The ID of the User who sent the message [KEY]
-   * @param channelID The ID of the channel wherein the message was sent [KEY]
-   * @param path The path or file-name of the file that was sent
-   * @param freqtable The frequency table used for the Huffman encoding
-   * @returns TRUE if succesfully created, else FALSE
+  async changeChannelDisplay(id: number, name: string): Promise<boolean> {
+    // Return FALSE if the Channel does not exist
+    if (!this.#channels.has(id)) return false;
 
-   */
-  sendFileMessage(
+    // Change the display name and save the changes of this.#channels, return TRUE
+    this.#channels.get(id)!.setDisplayName(name);
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
+  }
+
+  getChannelParticipants(id: number): Set<string> | undefined {
+    if (!this.#channels.has(id)) return undefined;
+    return this.#channels.get(id)!.userIDs;
+  }
+
+  getChannelMessages(id: number, k?: number | undefined): Message[] | undefined {
+    // If Channel does not exist or K is negative, return UNDEFINED
+    if (!this.#channels.has(id)) return undefined;
+    if (k !== undefined && k <= 0) return undefined;
+
+    // Return at most min(k, #messages) messages
+    const messageIDs: number[] = this.#channels.get(id)!.messagesIDs;
+    let max_iteration: number = messageIDs.length;
+    if (k !== undefined && k < max_iteration) max_iteration = k;
+
+    // Iterate over messageIDs, and push the message to result-array
+    const result = new Array<Message>();
+    for (let iterator: number = 0; iterator < max_iteration; iterator++) {
+      // If iterator = 0, select the last message (length - 1 - iterator = length - 1)
+      // If iterator = length - 1, select the first message (length - 1 - length + 1 = 0)
+      const messageID: number = messageIDs[messageIDs.length - 1 - iterator]!;
+      if (this.#messages.has(messageID)) {
+        result.push(this.getMessage(messageID)!);
+      } else {
+        // Case INCONSISTENCY: Message in Channel did not exist
+        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
+      }
+    }
+
+    return result;
+  }
+
+  async removeEmptyChannels(): Promise<Set<number>> {
+    const result = new Set<number>();
+    for (const channel of this.#channels.values()) {
+      if (channel.userIDs.size === 0) {
+        // The Channel has no Users, thus remove it (without saving)
+        const success = await this.removeChannel(channel.id, false);
+        if (!success) {
+          // Case INCONSISTENCY: The Channel is in the database, but could not be deleted?
+          console.log('CON-ERROR: RemoveChannel ' + String(channel.id) + ' returned FALSE in removeEmptyChannels');
+        }
+        result.add(channel.id);
+      }
+    }
+
+    // Save all Changes to the Database if a Channel got deleted
+    if (result.size !== 0) await this.saveDB(this.#folderPath);
+    // Return the Set of all the deleted Channel IDs
+    return result;
+  }
+
+  async sendTextMessage(senderID: string, channelID: number, text: string): Promise<number | undefined> {
+    // If the User or Channel do not exist, return UNDEFINED
+    if (!this.#users.has(senderID)) return undefined;
+    if (!this.#channels.has(channelID)) return undefined;
+
+    // Calculate and increment the nextMessageIndex
+    const messageID: number = this.#nextMessageIndex;
+    if (!this.#messages.has(messageID)) {
+      // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
+      console.log(
+        'CON-ERROR: nextMessageIndex ' +
+          String(this.#nextMessageIndex) +
+          ' did already exist! Overwriting old Message...',
+      );
+    }
+    this.#nextMessageIndex++;
+
+    // Create the TextMessage object, and add it to this.#messages, and to messageIDs in the Channel
+    const message: Message = new TextMessage(text, messageID, senderID, channelID, new Date(Date.now()));
+    const success_C = this.#channels.get(channelID)!.addMessage(messageID);
+    if (!success_C) {
+      // Case INCONSISTENCY: messageID was already in Channel MessageIDs
+      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+    }
+    this.#messages.set(messageID, message);
+
+    // Save the changes of this.#channels and this.#messages
+    await this.saveMessages(this.#folderPath.concat('/messages.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return messageID;
+  }
+
+  // TODO: Use Frequency Table in Implementation
+  async sendFileMessage(
     senderID: string,
     channelID: number,
     path: string,
     freqtable: Map<string, number>,
-  ): number | undefined {
-    const id: number = this.#fileMessages[this.#fileMessages.length - 1]!.id;
+  ): Promise<number | undefined> {
+    // If the User or Channel do not exist, return UNDEFINED
+    if (!this.#users.has(senderID)) return undefined;
+    if (!this.#channels.has(channelID)) return undefined;
 
-    this.#fileMessages.push(new FileMessage(path, id, senderID, channelID, new Date()));
-    return id;
+    // Calculate and increment the nextMessageIndex
+    const messageID: number = this.#nextMessageIndex;
+    if (!this.#messages.has(messageID)) {
+      // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
+      console.log(
+        'CON-ERROR: nextMessageIndex ' +
+          String(this.#nextMessageIndex) +
+          ' did already exist! Overwriting old Message...',
+      );
+    }
+    this.#nextMessageIndex++;
+
+    // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
+    const message: Message = new FileMessage(path, messageID, senderID, channelID, new Date(Date.now()));
+    const success_C = this.#channels.get(channelID)!.addMessage(messageID);
+    if (!success_C) {
+      // Case INCONSISTENCY: messageID was already in Channel MessageIDs
+      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+    }
+    this.#messages.set(messageID, message);
+
+    // Save the changes of this.#channels and this.#messages
+    await this.saveMessages(this.#folderPath.concat('/messages.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+
+    return messageID;
+  }
+
+  getMessage(id: number): Message | undefined {
+    if (this.#messages.has(id)) return this.#messages.get(id)!;
+    return undefined;
+  }
+
+  messageLookup(date: Date, k?: number | undefined, user?: User | undefined, channel?: Channel | undefined): Message[] {
+    throw new Error('Method not implemented.');
   }
 
   /**
-   * Deletes all Users whose Termination Date has passed.
+   * Changes the Folder-path for Internal SaveDB()-calls (DEBUG and TEST-only)
+   * @param path The new Folder-path
    */
-  removeExpiredUsers(): boolean {
-    return false;
+  setFolderPath(path: string): void {
+    this.#folderPath = path;
+  }
+
+  /**
+   * Returns the Folder-path for Internal SaveDB()-calls (DEBUG and TEST-only)
+   */
+  get folderPath(): string {
+    return this.#folderPath;
   }
 }

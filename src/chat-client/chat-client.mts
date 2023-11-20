@@ -3,6 +3,9 @@
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
+import { readFileSync } from 'node:fs';
+// import {doCompressed} from '../compression/compression-use.mjs'
+// import {readFile} from 'somewhere'
 import { doCompression } from '../compression/compression-use.mjs';
 import { readFile } from 'fs';
 import { fileToString } from '../file-tools/read-file.mjs';
@@ -19,6 +22,11 @@ function getCurChannel(): number {
 
 function getUserEmail(): string {
   return 'foo@bar';
+}
+
+function printHelpMessage() {
+  const message = readFileSync('src/chat-client/help.txt', 'utf-8');
+  console.log(message);
 }
 
 /**
@@ -58,19 +66,22 @@ async function sortRequest(inputRequest: string) {
       await conn.deleteUser();
       break;
     case '\\join':
-      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
       break;
     case '\\leave':
       await conn.channelLeave(0, 'user@email');
       break;
     case '\\switch':
-      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
       break;
-    case '\\check':
-      await conn.channelCheck(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+    case '\\active':
+      await conn.channelActive(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
       break;
     case '\\alive':
-      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || 0);
+      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
+      break;
+    case '\\help':
+      printHelpMessage();
       break;
     case '\\sendfile': {
       const filepath = inputRequest.split(' ')[1];
@@ -99,12 +110,12 @@ async function sortRequest(inputRequest: string) {
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 
 // DEBUG: Initial login and sendMessage call
-await conn.login('test@test.test', 'fancy password');
-await conn.sendMessage(0, 'Hello World!');
-await conn.channelJoin(1, 'foo@bar');
-await conn.channelLeave(2, 'joe@mail');
-await conn.channelCheck(3, 'joey@mail.com');
-await conn.channelAlive(4);
+// await conn.login('test@test.test', 'fancy password');
+// await conn.sendMessage(0, 'Hello World!');
+// await conn.channelJoin(1, 'foo@bar');
+// await conn.channelLeave(2, 'joe@mail');
+// await conn.channelActive(3, 'joey@mail.com');
+// await conn.channelAlive(4);
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -117,8 +128,6 @@ const rl = readline.createInterface({
  */
 
 rl.on('line', (input) => {
-  // console.log('line event happened');
   // void console.log(input);
   void sortRequest(input.toString());
-  // console.log('line event sorted');
 });

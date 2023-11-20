@@ -150,7 +150,7 @@ export class User {
   /**
    * Returns the timestamp when the user should be deleted from the database
    */
-  get SelfDestructAtUtcTimestamp(): Date {
+  get selfDestructAtUtcTimestamp(): Date {
     return this.#selfDestructAtUtcTimestamp;
   }
 

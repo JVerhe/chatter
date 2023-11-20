@@ -27,7 +27,7 @@ export class ServerConnection {
 
   constructor(ws: WebSocket) {
     this.ws = ws;
-
+    console.log('> Type \\help for a List of Commands');
     ws.on('message', (data) => {
       console.log('received: %s', data);
       this.handleServerMessage(data);
@@ -154,12 +154,12 @@ export class ServerConnection {
     await this.sendRequest('askFile', req);
   }
   // TODO safety checks
-  async channelCheck(channel_id: number, email: string) {
+  async channelActive(channel_id: number, email: string) {
     const req = {
       channel_id,
       email,
     };
-    await this.sendRequest('channelCheck', req);
+    await this.sendRequest('channelActive', req);
   }
 
   // TODO safety checks
