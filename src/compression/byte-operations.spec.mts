@@ -1,0 +1,55 @@
+// @author Thomas Borry
+// 2023-11-18
+
+import { expect, describe, it } from 'vitest';
+import { modifyBytes, readBytes } from './byte-operations.mjs';
+
+/*
+ * Testen modifyBytes
+ */
+
+describe('modifyBytes', () => {
+  it('can modify a byte so that it creates 7 as a Uint8Array', () => {
+    const bits = [0, 0, 0, 0, 0, 1, 1, 1];
+    const byteStream = new Uint8Array(1);
+    expect(byteStream).toEqual(new Uint8Array([0]));
+    modifyBytes(bits, byteStream);
+    expect(byteStream).toEqual(new Uint8Array([7]));
+  });
+  it('can modify a byte so that it creates 145 as a Uint8Array', () => {
+    const bits = [1, 0, 0, 1, 0, 0, 0, 1];
+    const byteStream = new Uint8Array(1);
+    expect(byteStream).toEqual(new Uint8Array([0]));
+    modifyBytes(bits, byteStream);
+    expect(byteStream).toEqual(new Uint8Array([145]));
+  });
+  it('can work with multiple bytes so that it creates [7, 145] as a Uint8Array', () => {
+    const bits = [0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1];
+    const byteStream = new Uint8Array(2);
+    expect(byteStream).toEqual(new Uint8Array([0, 0]));
+    modifyBytes(bits, byteStream);
+    expect(byteStream).toEqual(new Uint8Array([7, 145]));
+  });
+});
+
+/*
+ * Testen readBytes
+ */
+
+describe('readBytes', () => {
+  it('can read the right bitstream of 7 as Uint8Array', () => {
+    const bitStreamLength = 8;
+    const byteStream = new Uint8Array([7]);
+    expect(readBytes(bitStreamLength, byteStream)).toEqual([0, 0, 0, 0, 0, 1, 1, 1]);
+  });
+  it('can read the right bitstream of 145 as Uint8Array', () => {
+    const bitStreamLength = 8;
+    const byteStream = new Uint8Array([145]);
+    expect(readBytes(bitStreamLength, byteStream)).toEqual([1, 0, 0, 1, 0, 0, 0, 1]);
+  });
+  it('can read the right bitstream of [7, 145] as Uint8Array', () => {
+    const bitStreamLength = 16;
+    const byteStream = new Uint8Array([7, 145]);
+    expect(readBytes(bitStreamLength, byteStream)).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1]);
+  });
+});

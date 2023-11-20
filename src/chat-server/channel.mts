@@ -3,8 +3,8 @@
 
 export class Channel {
   #id: number;
-  #userIDs: string[] = [];
-  #messageIDs: number[] = [];
+  #userIDs: Set<string>;
+  #messageIDs: number[];
   #displayName: string;
 
   /**
@@ -12,12 +12,12 @@ export class Channel {
    * @param id The channel ID [KEY]
    * @param userIDs The IDs of the users which have access to this channel
    * @param messageIDs The IDS of the messages send in this channel
-   * @param displayName
+   * @param displayName The display-name of the Channel
    */
-  constructor(id: number, userIDs: string[], messageIDs: number[], displayName: string) {
+  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string) {
     this.#id = id;
-    this.#userIDs = userIDs;
-    this.#messageIDs = messageIDs;
+    this.#userIDs = new Set(userIDs);
+    this.#messageIDs = messageIDs.slice();
     this.#displayName = displayName;
   }
 
@@ -31,8 +31,8 @@ export class Channel {
   /**
    * Returns an array of the IDs of the users which have access to this channel
    */
-  get userIDs(): string[] {
-    return this.#userIDs.slice();
+  get userIDs(): Set<string> {
+    return new Set(this.#userIDs);
   }
 
   /**
@@ -55,7 +55,7 @@ export class Channel {
   toJSON() {
     return {
       id: this.#id,
-      userIDs: this.#userIDs,
+      userIDs: Array.from(this.#userIDs),
       messageIDs: this.#messageIDs,
       displayName: this.#displayName,
     };
@@ -75,8 +75,8 @@ export class Channel {
    * @returns TRUE if Succesfull, else FALSE
    */
   addUser(email: string): boolean {
-    if (!this.#userIDs.includes(email)) {
-      this.#userIDs.push(email);
+    if (!this.#userIDs.has(email)) {
+      this.#userIDs = this.#userIDs.add(email);
       return true;
     }
     return false;
@@ -88,11 +88,7 @@ export class Channel {
    * @returns TRUE if Succesfull, else FALSE
    */
   removeUser(email: string): boolean {
-    if (this.#userIDs.includes(email)) {
-      this.#userIDs = this.#userIDs.filter((id) => id !== email);
-      return true;
-    }
-    return false;
+    return this.#userIDs.delete(email);
   }
 
   /**
@@ -113,11 +109,19 @@ export class Channel {
    * @param id The ID of the Message [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  removeMessage(id_message: number): boolean {
-    if (this.#messageIDs.includes(id_message)) {
-      this.#messageIDs = this.#messageIDs.filter((message) => message !== id_message);
+  removeMessage(id: number): boolean {
+    if (this.#messageIDs.includes(id)) {
+      this.#messageIDs = this.#messageIDs.filter((id_message) => id_message !== id);
       return true;
     }
     return false;
+  }
+
+  /**
+   * Returns a copy of the current Channel, with copies of the attributes
+   * @returns A clone of the Channel
+   */
+  clone(): Channel {
+    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName);
   }
 }
