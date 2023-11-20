@@ -1,24 +1,24 @@
 {
   "textMessages": [
     {
-      "id": 5001,
+      "id": 0,
       "senderID": "userA",
       "channelID": 1,
-      "sendAtUtcTimestamp": "+212383-03-23T20:26:40.000Z",
+      "sendAtUtcTimestamp": "2023-11-20T18:02:54.366Z",
       "text": "Hallo!"
     },
     {
-      "id": 5002,
+      "id": 1,
       "senderID": "userB",
       "channelID": 1,
-      "sendAtUtcTimestamp": "+212383-03-24T20:26:40.000Z",
+      "sendAtUtcTimestamp": "2023-11-20T18:02:54.368Z",
       "text": "Hoi Hoi"
     },
     {
-      "id": 5003,
+      "id": 2,
       "senderID": "userA",
       "channelID": 2,
-      "sendAtUtcTimestamp": "+212383-03-25T20:26:40.000Z",
+      "sendAtUtcTimestamp": "2023-11-20T18:02:54.369Z",
       "text": "Zo leeg..."
     }
   ],

@@ -358,5 +358,5 @@ export interface DatabaseInterface {
    * @param channel [OPTIONAL] Only return messages sent in this Channel [KEY]
    * @returns A Message-array with length K if K was set, else with length 1 if a valid Message was found, or an empty array otherwise
    */
-  messageLookup(date: Date, k?: number, user?: User, channel?: Channel): Message[];
+  messageLookup(date: Date, k?: number, user?: string, channel?: number): Message[];
 }

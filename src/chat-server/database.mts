@@ -133,16 +133,25 @@ export class Database implements DatabaseInterface {
 
     // Read the User-JSON-file and JSON.parse
     let contentsJSON: unknown = {};
-    try {
-      const contents = await readFile(file, 'utf-8');
-      contentsJSON = JSON.parse(contents);
-    } catch {
-      return false;
+
+    let parsedCorrectly = false;
+    while (!parsedCorrectly) {
+      try {
+        const contents = await readFile(file, 'utf-8');
+        contentsJSON = JSON.parse(contents);
+      } catch (error) {
+        console.log('LOAD-ERROR: readFile or JSON Parsing of Users failed!');
+        continue;
+      }
+      parsedCorrectly = true;
     }
 
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsJSON);
-    if (!parsed.success) return false;
+    if (!parsed.success) {
+      console.log('LOAD-ERROR: ZOD SafeParsing of Users failed!');
+      return false;
+    }
 
     // Initiate each User-object and add to this.#users
     for (const i of parsed.data.users) {
@@ -170,18 +179,27 @@ export class Database implements DatabaseInterface {
 
     // Read the Message-JSON-file and JSON.parse
     let contentsJSON: unknown = {};
-    try {
-      const contents = await readFile(file, 'utf-8');
-      contentsJSON = JSON.parse(contents);
-    } catch {
-      return false;
+
+    let parsedCorrectly = false;
+    while (!parsedCorrectly) {
+      try {
+        const contents = await readFile(file, 'utf-8');
+        contentsJSON = JSON.parse(contents);
+      } catch (error) {
+        console.log('LOAD-ERROR: readFile or JSON Parsing of Messages failed!');
+        continue;
+      }
+      parsedCorrectly = true;
     }
 
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z
       .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
       .safeParse(contentsJSON);
-    if (!parsed.success) return false;
+    if (!parsed.success) {
+      console.log('LOAD-ERROR: ZOD SafeParsing of Messages failed!');
+      return false;
+    }
 
     // Initiate each TextMessage-object and add to this.#messages
     for (const i of parsed.data.textMessages) {
@@ -203,16 +221,25 @@ export class Database implements DatabaseInterface {
 
     // Read the Channel-JSON-file and JSON.parse
     let contentsJSON: unknown = {};
-    try {
-      const contents = await readFile(file, 'utf-8');
-      contentsJSON = JSON.parse(contents);
-    } catch {
-      return false;
+
+    let parsedCorrectly = false;
+    while (!parsedCorrectly) {
+      try {
+        const contents = await readFile(file, 'utf-8');
+        contentsJSON = JSON.parse(contents);
+      } catch (error) {
+        console.log('LOAD-ERROR: readFile or JSON Parsing of Channels failed!');
+        continue;
+      }
+      parsedCorrectly = true;
     }
 
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsJSON);
-    if (!parsed.success) return false;
+    if (!parsed.success) {
+      console.log('LOAD-ERROR: ZOD SafeParsing of Channels failed!');
+      return false;
+    }
 
     // Initiate each Channel-object and add to this.#channels
     for (const i of parsed.data.channels) {
@@ -598,7 +625,7 @@ export class Database implements DatabaseInterface {
 
     // Calculate and increment the nextMessageIndex
     const messageID: number = this.#nextMessageIndex;
-    if (!this.#messages.has(messageID)) {
+    if (this.#messages.has(messageID)) {
       // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
       console.log(
         'CON-ERROR: nextMessageIndex ' +
@@ -606,7 +633,7 @@ export class Database implements DatabaseInterface {
           ' did already exist! Overwriting old Message...',
       );
     }
-    this.#nextMessageIndex++;
+    this.#nextMessageIndex = this.#nextMessageIndex + 1;
 
     // Create the TextMessage object, and add it to this.#messages, and to messageIDs in the Channel
     const message: Message = new TextMessage(text, messageID, senderID, channelID, new Date(Date.now()));
@@ -637,7 +664,7 @@ export class Database implements DatabaseInterface {
 
     // Calculate and increment the nextMessageIndex
     const messageID: number = this.#nextMessageIndex;
-    if (!this.#messages.has(messageID)) {
+    if (this.#messages.has(messageID)) {
       // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
       console.log(
         'CON-ERROR: nextMessageIndex ' +
@@ -645,7 +672,7 @@ export class Database implements DatabaseInterface {
           ' did already exist! Overwriting old Message...',
       );
     }
-    this.#nextMessageIndex++;
+    this.#nextMessageIndex = this.#nextMessageIndex + 1;
 
     // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
     const message: Message = new FileMessage(path, messageID, senderID, channelID, new Date(Date.now()));
@@ -668,7 +695,12 @@ export class Database implements DatabaseInterface {
     return undefined;
   }
 
-  messageLookup(date: Date, k?: number | undefined, user?: User | undefined, channel?: Channel | undefined): Message[] {
+  messageLookup(
+    date: Date,
+    k: number | undefined = 1,
+    user?: string | undefined,
+    channel?: number | undefined,
+  ): Message[] {
     throw new Error('Method not implemented.');
   }
 
@@ -685,5 +717,30 @@ export class Database implements DatabaseInterface {
    */
   get folderPath(): string {
     return this.#folderPath;
+  }
+
+  /**
+   * Creates the test-files for the Database.spec-test-cases
+   */
+  static async createTestDatabase() {
+    const DB = new Database();
+    DB.setFolderPath('assets/test');
+
+    await DB.addChannel(1, 'main');
+    await DB.addChannel(2, 'database');
+
+    await DB.addUser('userA', 'userA', 'hashedPassA', 5000);
+    await DB.addUser('userB', 'userB', 'hashedPassB', 0);
+
+    await DB.addUserToChannel('userA', 1);
+    await DB.addUserToChannel('userA', 2);
+    await DB.addUserToChannel('userB', 1);
+
+    await DB.setActiveChannel('userA', 1);
+    await DB.setActiveChannel('userB', 1);
+
+    await DB.sendTextMessage('userA', 1, 'Hallo!');
+    await DB.sendTextMessage('userB', 1, 'Hoi Hoi');
+    await DB.sendTextMessage('userA', 2, 'Zo leeg...');
   }
 }
