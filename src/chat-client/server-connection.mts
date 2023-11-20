@@ -1,4 +1,4 @@
-// @author Briek Morel
+// @author Briek Morel, Kobus Michielsen
 // @date 2023-11-01
 
 import {
@@ -60,6 +60,26 @@ export class ServerConnection {
       password,
     };
     return (await this.sendRequest('login', req)).result_code;
+  }
+
+  async signUp(email: string, nickname: string, password: string): Promise<ServerResultCode> {
+    const req = {
+      email,
+      password,
+      nickname,
+    };
+    return (await this.sendRequest('signUp', req)).result_code;
+  }
+
+  async deleteUser(): Promise<ServerResultCode> {
+    if (this.currentEmail !== null) {
+      const req = {
+        email: this.currentEmail,
+      };
+      return (await this.sendRequest('deleteUser', req)).result_code;
+    } else {
+      return 'not_logged_in';
+    }
   }
 
   async logout(): Promise<ServerResultCode> {
