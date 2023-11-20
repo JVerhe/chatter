@@ -655,8 +655,9 @@ export class Database implements DatabaseInterface {
   async sendFileMessage(
     senderID: string,
     channelID: number,
-    path: string,
+    content: Uint8Array,
     freqtable: Map<string, number>,
+    path?: string,
   ): Promise<number | undefined> {
     // If the User or Channel do not exist, return UNDEFINED
     if (!this.#users.has(senderID)) return undefined;
@@ -674,8 +675,11 @@ export class Database implements DatabaseInterface {
     }
     this.#nextMessageIndex = this.#nextMessageIndex + 1;
 
+    let savePath = this.#folderPath.concat('/attachments/' + String(messageID) + '.txt');
+    if (path !== undefined) savePath = path;
+
     // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
-    const message: Message = new FileMessage(path, messageID, senderID, channelID, new Date(Date.now()));
+    const message: Message = new FileMessage(savePath, messageID, senderID, channelID, new Date(Date.now()));
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
@@ -683,7 +687,8 @@ export class Database implements DatabaseInterface {
     }
     this.#messages.set(messageID, message);
 
-    // Save the changes of this.#channels and this.#messages
+    // Save the changes of this.#channels and this.#messages, and write the file to savePath
+    await writeFile(savePath, JSON.stringify({ frequency_table: Array.from(freqtable.entries()), data: content }));
     await this.saveMessages(this.#folderPath.concat('/messages.json'));
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
 

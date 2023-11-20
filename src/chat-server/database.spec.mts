@@ -4,6 +4,7 @@
 import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
+import { doCompression } from '../compression/compression-use.mjs';
 
 // await Database.createTestDatabase();
 
@@ -264,7 +265,14 @@ describe('The Database', () => {
 
     expect(await DB.sendTextMessage('userA', 1, 'Ik ben er weer!')).toEqual(3);
     expect(await DB.sendTextMessage('userB', 1, 'Welkom terug :D')).toEqual(4);
-    expect(await DB.sendFileMessage('userB', 1, '/invalidFilePath', new Map())).toEqual(5);
+
+    const content: string =
+      'Database II: Channel en User gebruiken nu terug Sets, aanpassing is doorgevoerd naar Database. We werken met Sets omdat de volgorde van Users of Channels niet uitmaakt, en sneller zijn om op te zoeken. Voor Messages behouden we wel de Array, gezien we dan makkelijker in volgorde kunnen teruggeven. De Database Interface is uitgebreid (op vraag van Jens) met getChannel(), getUser(), getActiveChannel(), etc, en is gepusht naar database-interface';
+    const result = doCompression(content);
+    const freq_table = new Map<string, number>();
+    result[2]!.forEach((entry) => freq_table.set(entry[0]!, entry[1]!));
+
+    expect(await DB.sendFileMessage('userB', 1, result[0]!, freq_table, 'assets/test/savedump/5.txt')).toEqual(5);
   });
 
   it('removes the correct empty channels and expired users', async () => {

@@ -1,9 +1,7 @@
 node_modules/
 build/
 coverage/
-assets/test/savedump/users.json
-assets/test/savedump/channels.json
-assets/test/savedump/messages.json
+assets/test/savedump/
 
 .DS_Store
 Thumbs.db

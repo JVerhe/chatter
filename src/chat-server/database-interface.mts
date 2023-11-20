@@ -332,15 +332,17 @@ export interface DatabaseInterface {
    * The sender and channel should exist. The returned ID shall be unique
    * @param senderID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
-   * @param path The path or file-name of the file that was sent
+   * @param content The content of the File in an Uint8Array
    * @param freqtable The frequency table used for the Huffman encoding
+   * @param path [OPTIONAL] The location where to save the file
    * @returns Returns the ID of the new message, or UNDEFINED if User or Channel did not exist
    */
   sendFileMessage(
     senderID: string,
     channelID: number,
-    path: string,
+    content: Uint8Array,
     freqtable: Map<string, number>,
+    path?: string,
   ): Promise<number | undefined>;
 
   /**
