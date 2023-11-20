@@ -74,7 +74,6 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\sendfile': {
       const filepath = inputRequest.split(' ')[1];
-      //const text = readFile(filepath ?? "", (err) => {if (err) throw(err)});
       const text = await fileToString(filepath ?? '');
       const compressed = doCompression(text);
       const bits = compressed[0];
