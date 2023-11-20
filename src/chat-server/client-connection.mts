@@ -143,6 +143,9 @@ export class ClientConnection {
 
   async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
     debug('Received channeljoin request: %o', req);
+    if (req.channel_id === -1) {
+      this.sendResponse(req.id, 'failure');
+    }
     // The target channel must exist. The user is also not in the channel
     if (
       this.server.db.channelExists(req.channel_id) &&
@@ -174,6 +177,9 @@ export class ClientConnection {
    */
   async onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
     debug('Received channelswitch request: %o', req);
+    if (req.channel_id === -1) {
+      this.sendResponse(req.id, 'failure');
+    }
     if (this.server.db.channelExists(req.id) && this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       this.sendResponse(req.id, 'success');
@@ -188,6 +194,9 @@ export class ClientConnection {
    */
   onClientActiveChannelRequest(_ws: IWebSocket, req: ChannelActiveRequest) {
     debug('Received channelactive request: %o', req);
+    if (req.channel_id === -1) {
+      this.sendResponse(req.id, 'failure');
+    }
     if (typeof this.server.db.getActiveChannel(req.email) === 'number') {
       this.sendResponse(req.id, 'success', this.server.db.getActiveChannel(req.email));
     } else {
@@ -200,6 +209,9 @@ export class ClientConnection {
    */
   onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
     debug('Received channelalive request: %o', req);
+    if (req.channel_id === -1) {
+      this.sendResponse(req.id, 'failure');
+    }
     const result = this.server.db.channelExists(req.channel_id);
     switch (result) {
       case true: {

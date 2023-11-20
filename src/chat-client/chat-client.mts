@@ -95,12 +95,12 @@ async function sortRequest(inputRequest: string) {
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 
 // DEBUG: Initial login and sendMessage call
-// await conn.login('test@test.test', 'fancy password');
-// await conn.sendMessage(0, 'Hello World!');
-// await conn.channelJoin(1, 'foo@bar');
-// await conn.channelLeave(2, 'joe@mail');
+await conn.login('test@test.test', 'fancy password');
+await conn.sendMessage(0, 'Hello World!');
+await conn.channelJoin(1, 'foo@bar');
+await conn.channelLeave(2, 'joe@mail');
 await conn.channelActive(3, 'joey@mail.com');
-// await conn.channelAlive(4);
+await conn.channelAlive(4);
 
 const rl = readline.createInterface({
   input: process.stdin,
