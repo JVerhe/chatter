@@ -1,0 +1,19 @@
+{
+  "textMessages": [
+    {
+      "id": 5001,
+      "senderID": "userA",
+      "channelID": 1,
+      "sendAtUtcTimestamp": "+212383-03-23T20:26:40.000Z",
+      "text": "Hallo!"
+    },
+    {
+      "id": 5002,
+      "senderID": "userB",
+      "channelID": 1,
+      "sendAtUtcTimestamp": "+212383-03-24T20:26:40.000Z",
+      "text": "Hoi Hoi"
+    }
+  ],
+  "fileMessages": []
+}
