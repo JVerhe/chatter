@@ -20,6 +20,7 @@ import {
   DeleteUserRequest,
   SentFileRequest,
   ChannelSwitchRequest,
+  AskFileRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { number } from 'zod';
@@ -80,6 +81,10 @@ export class ClientConnection {
         }
         case 'sentFile': {
           this.onClientSentFileRequest(ws, req);
+          break;
+        }
+        case 'askFile': {
+          this.onClientAskFileRequest(ws, req);
           break;
         }
         case 'signUp': {
@@ -279,6 +284,15 @@ export class ClientConnection {
     }
     // const id = database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable);
     // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile\'' + id)
+  }
+  onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
+    debug('Received ask file request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    // message = database.getMessage(req.id)
+    // TODO!!!!!
   }
   /**
    * Verwerkt DeleteRequest:
