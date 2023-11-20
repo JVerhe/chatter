@@ -21,11 +21,7 @@ import {
   SentFileRequest,
   ChannelSwitchRequest,
 } from '../protocol/proto.mjs';
-import { Database } from './database.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-
-//TODO, copy implementation of sisterbranch
-const database = new Database();
 
 export class ClientConnection {
   ws: IWebSocket;
@@ -82,6 +78,16 @@ export class ClientConnection {
         }
         case 'sentFile': {
           this.onClientSentFileRequest(ws, req);
+          break;
+        }
+        case 'signUp': {
+          //TODO make async
+          void this.onClientSignUpRequest(ws, req);
+          break;
+        }
+        case 'deleteUser': {
+          //TODO make async
+          void this.onClientDeleteUserRequest(ws, req);
           break;
         }
       }
@@ -186,12 +192,13 @@ export class ClientConnection {
    */
   async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
     debug('Received sign up request %o', req);
-    if (database.userExists(req.email) === false) {
-      const hashedPassword = await hashPassword(req.password);
-      const nickname = req.nickname;
-      const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-      await database.addUser(nickname, req.email, hashedPassword, terminationDate);
+    if (this.server.db.userExists(req.email) === true) {
+      this.sendResponse(req.id, 'email already registered');
     }
+    const hashedPassword = await hashPassword(req.password);
+    const nickname = req.nickname;
+    const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
+    await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
   }
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
     debug('Received sent file request: %o', req);
@@ -212,7 +219,12 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    await database.removeUser(req.email);
+    if (this.currentEmail !== req.email) {
+      this.sendResponse(req.id, 'users do not match');
+      return;
+    }
+    //TODO: add clause so not every user can delete every other user
+    await this.server.db.removeUser(req.email);
   }
 
   // the optional `result` parameter depends on the request being responded to
