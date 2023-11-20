@@ -29,9 +29,6 @@ describe('ChatServer', () => {
       nickname: 'fakeuser',
     };
 
-    const database = new Database();
-    database.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 100000);
-
     expect(1).toEqual(1);
     const ws = new MockWebSocket('foo');
     const testconnection = new ClientConnection(chatServer, ws);

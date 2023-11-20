@@ -1,7 +1,7 @@
 //author: Tom Schraepen
 //date: 19/11/2023
 
-import { Database } from './database_bis.mjs';
+import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
 
