@@ -32,7 +32,7 @@ describe('ChatServer', () => {
       nickname: 'fakeuser',
     };
     //await testconnection.onClientSignUpRequest(ws, signup);
-    testconnection.server.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('password'), 30);
+    await testconnection.server.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('password'), 30);
 
     const req: LoginRequest = {
       email: 'fakeuser@email.com',

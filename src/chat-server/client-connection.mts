@@ -23,9 +23,7 @@ import {
 } from '../protocol/proto.mjs';
 import { Database } from './database.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-
-//TODO, copy implementation of sisterbranch
-const database = new Database();
+import type { Message } from './message.mjs';
 
 export class ClientConnection {
   ws: IWebSocket;
@@ -100,7 +98,13 @@ export class ClientConnection {
     // message opslaan in database, email, time,... invullen
     this.sendResponse(req.id, 'success');
   }
-
+  /**
+   * Verwerkt LoginRequest: kijkt paswoord na. Bij een juist wachtwoord-user combinatie wordt de verbinding toegevoegd aan ConnectedClients
+   * van de server en wordt currentEmail de email van de user dat heeft ingelogd.
+   * @param _ws
+   * @param req
+   * @returns
+   */
   async onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
     debug('Received login request: %o', req);
     if (this.currentEmail !== null) {
@@ -121,7 +125,7 @@ export class ClientConnection {
 
     if (password_correct) {
       this.currentEmail = req.email; // op deze manier heeft inloggen een effect
-      this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
+      await this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
       this.server.connectedClients.add(this);
       this.sendResponse(req.id, 'success');
     }
@@ -178,6 +182,9 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
+    const looked_up_message: Message[] = this.server.db.messageLookup(req.date, req.channel_id);
+    this.sendResponse(req.id, 'success', looked_up_message);
+
     // aan database vragen om rond datum bericht terug te geven
   }
 
@@ -188,11 +195,11 @@ export class ClientConnection {
    */
   async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
     debug('Received sign up request %o', req);
-    if (database.userExists(req.email) === false) {
+    if (this.server.db.userExists(req.email) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
       const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-      await database.addUser(nickname, req.email, hashedPassword, terminationDate);
+      //this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
     }
   }
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
@@ -208,13 +215,13 @@ export class ClientConnection {
    * -verwijderd de user en zijn berichen uit de database
    * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
    */
-  async onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
+  onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
     debug('Received delete user request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    await database.removeUser(req.email);
+    //this.server.db.removeUser(req.email);
   }
 
   // the optional `result` parameter depends on the request being responded to
