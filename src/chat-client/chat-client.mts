@@ -57,19 +57,19 @@ async function sortRequest(inputRequest: string) {
       await conn.deleteUser();
       break;
     case '\\join':
-      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
       break;
     case '\\leave':
       await conn.channelLeave(0, 'user@email');
       break;
     case '\\switch':
-      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
       break;
     case '\\check':
-      await conn.channelCheck(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
+      await conn.channelCheck(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
       break;
     case '\\alive':
-      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || 0);
+      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
       break;
     case '\\sendfile': {
       // const filepath = inputRequest.split(" ")[1];

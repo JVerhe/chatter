@@ -38,6 +38,7 @@ export class ClientConnection {
     this.server = server;
 
     // Now install a listener for messages from this client:
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
     ws.on('message', (data: RawData, isBinary: boolean) => this.onClientRawMessage(ws, data, isBinary));
     ws.on('close', (code: number, reason: Buffer) => this.onClientClose(code, reason));
   }
