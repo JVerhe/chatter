@@ -12,10 +12,14 @@ const bitStreamLength = compressionInformation[1];
 const frequencyTable = compressionInformation[2];
 console.log('Message: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[0]); // Original message
 <<<<<<< HEAD
+<<<<<<< HEAD
 console.log('Compression rate: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[1]); // Compression rate ~= 2.18
 =======
 console.log('Compression rate: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[1]); // Compression rate ~= 0.901
 >>>>>>> 0109f4e (Don't add extra byte when multiple of 8 + fix compression rate)
+=======
+console.log('Compression rate: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[1]); // Compression rate ~= 0.901
+>>>>>>> database-scheduler
 */
 
 import {
