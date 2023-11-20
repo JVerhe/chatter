@@ -1,3 +1,6 @@
+// @author Alec Van Deuren
+// @date 2023-11-20
+
 import type { Readable } from 'stream';
 import readline from 'readline';
 import { createReadStream } from 'fs';
