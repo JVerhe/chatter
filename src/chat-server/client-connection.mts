@@ -205,7 +205,8 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable);
+    // const id = database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable);
+    // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile\'' + id)
   }
   /**
    * Verwerkt DeleteRequest:

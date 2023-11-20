@@ -74,13 +74,19 @@ async function sortRequest(inputRequest: string) {
       break;
     case '\\sendfile': {
       const filepath = inputRequest.split(' ')[1];
+      const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
       const text = await fileToString(filepath ?? '');
       const compressed = doCompression(text);
       const bits = compressed[0];
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
       const bitLength = compressed[1];
       const frequencyTable = compressed[2];
-      await conn.sendText(getCurChannel(), bitsToNumbers, bitLength, frequencyTable, getUserEmail());
+      await conn.sendText(getCurChannel(), filename, bitsToNumbers, bitLength, frequencyTable, getUserEmail());
+      break;
+    }
+    case '\\askfile': {
+      const id = Number(inputRequest.split(' ')[1]);
+      await conn.askText(getCurChannel(), id, getUserEmail());
       break;
     }
     default:
