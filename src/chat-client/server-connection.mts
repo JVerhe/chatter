@@ -129,6 +129,7 @@ export class ServerConnection {
 
   async sendText(
     channel_id: number,
+    filename: string,
     bitsToNumbers: number[],
     bitLength: number,
     frequencyTable: [string, number][],
@@ -136,6 +137,7 @@ export class ServerConnection {
   ) {
     const req = {
       channel_id,
+      filename,
       bitsToNumbers,
       bitLength,
       frequencyTable,
@@ -143,7 +145,14 @@ export class ServerConnection {
     };
     await this.sendRequest('sentFile', req);
   }
-
+  async askText(channel_id: number, message_id: number, email: string) {
+    const req = {
+      channel_id,
+      message_id,
+      email,
+    };
+    await this.sendRequest('askFile', req);
+  }
   // TODO safety checks
   async channelCheck(channel_id: number, email: string) {
     const req = {
