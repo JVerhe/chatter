@@ -29,7 +29,7 @@ describe('User', () => {
     expect(user.hashedPass).toEqual('abc');
     expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.activeChannel).toEqual(null);
-    expect(user.SelfDestructAtUtcTimestamp).toEqual(testDate2);
+    expect(user.selfDestructAtUtcTimestamp).toEqual(testDate2);
 
     expect(user.setActiveChannel(2)).toEqual(true);
     expect(user.activeChannel).toEqual(2);
@@ -45,7 +45,7 @@ describe('User', () => {
     user.setHashedPass('hashedPassWord');
     expect(user.hashedPass).toEqual('hashedPassWord');
     user.setSelfDestructAtUtcTimestamp(new Date(6));
-    expect(user.SelfDestructAtUtcTimestamp).toEqual(new Date(6));
+    expect(user.selfDestructAtUtcTimestamp).toEqual(new Date(6));
   });
   it('adds and removes ChannelIDs correctly', () => {
     const userName = 'Bart';
@@ -127,6 +127,6 @@ describe('User', () => {
     expect(user_v2.hashedPass).toEqual('abc');
     expect(user_v2.channelIDs).toEqual(new Set([2, 3]));
     expect(user_v2.activeChannel).toEqual(null);
-    expect(user_v2.SelfDestructAtUtcTimestamp).toEqual(testDate2);
+    expect(user_v2.selfDestructAtUtcTimestamp).toEqual(testDate2);
   });
 });
