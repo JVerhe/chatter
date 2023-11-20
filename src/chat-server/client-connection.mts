@@ -121,7 +121,7 @@ export class ClientConnection {
 
     if (password_correct) {
       this.currentEmail = req.email; // op deze manier heeft inloggen een effect
-      this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengt
+      this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
       this.server.connectedClients.add(this);
       this.sendResponse(req.id, 'success');
     }
