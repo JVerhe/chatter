@@ -40,8 +40,8 @@ export const ChannelSwitchRequest = BaseClientRequest.extend({
   channel_id: z.number(),
   email: z.string(),
 });
-export const ChannelCheckRequest = BaseClientRequest.extend({
-  method: z.literal('channelCheck'),
+export const ChannelActiveRequest = BaseClientRequest.extend({
+  method: z.literal('channelActive'),
   channel_id: z.number(),
   email: z.string(),
 });
@@ -88,7 +88,7 @@ export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
 export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
 export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
-export type ChannelCheckRequest = z.infer<typeof ChannelCheckRequest>;
+export type ChannelActiveRequest = z.infer<typeof ChannelActiveRequest>;
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 export type LookupRequest = z.infer<typeof LookupRequest>;
 export type SignUpRequest = z.infer<typeof SignUpRequest>;
@@ -103,7 +103,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
-  ChannelCheckRequest,
+  ChannelActiveRequest,
   ChannelAliveRequest,
   LookupRequest,
   SignUpRequest,
@@ -120,7 +120,7 @@ export interface IClientRequests {
   channelJoin: ChannelJoinRequest;
   channelLeave: ChannelLeaveRequest;
   channelSwitch: ChannelSwitchRequest;
-  channelCheck: ChannelCheckRequest;
+  channelActive: ChannelActiveRequest;
   channelAlive: ChannelAliveRequest;
   lookupMessage: LookupRequest;
   signUp: SignUpRequest;
@@ -137,6 +137,7 @@ export const ServerResultCode = z.enum([
   'login required',
   'email already registered',
   'already logged in',
+  'failure',
   'users do not match',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
