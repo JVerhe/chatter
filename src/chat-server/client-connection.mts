@@ -203,7 +203,11 @@ export class ClientConnection {
     const result = this.server.db.channelExists(req.channel_id);
     switch (result) {
       case true: {
-        this.sendResponse(req.id, 'success');
+        this.sendResponse(req.id, 'success', true);
+        break;
+      }
+      case false: {
+        this.sendResponse(req.id, 'success', false);
         break;
       }
       default: {
