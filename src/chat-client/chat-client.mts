@@ -3,7 +3,7 @@
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
-// import {doCompressed} from '../compression/compression-use.mjs'
+import { doCompression } from '../compression/compression-use.mjs';
 // import {readFile} from 'somewhere'
 
 /**
@@ -72,17 +72,14 @@ async function sortRequest(inputRequest: string) {
       await conn.channelAlive(Number(inputRequest.split(' ')[1]) || 0);
       break;
     case '\\sendfile': {
-      // const filepath = inputRequest.split(" ")[1];
-      // const text = readFile(filepath)
-      // const compressed = doCompression(text)
-      const bits = new Uint8Array();
-      // const bits = compressed[0];
+      const filepath = inputRequest.split(' ')[1];
+      const text = readFile(filepath);
+      const compressed = doCompression(text);
+      const bits = compressed[0];
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
-      const bitLength = 0;
-      // const bitLength = compressed[1];
-      const frequencyTable: [string, number][] = [];
-      // const frequencyTable = compressed[2]
-      await conn.sendText(getCurChannel(), bitsToNumbers, bitLength, frequencyTable, 'user@email');
+      const bitLength = compressed[1];
+      const frequencyTable = compressed[2];
+      await conn.sendText(getCurChannel(), bitsToNumbers, bitLength, frequencyTable, getUserEmail());
       break;
     }
     default:
