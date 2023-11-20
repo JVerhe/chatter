@@ -6,6 +6,9 @@ import { ServerConnection } from './server-connection.mjs';
 import { readFileSync } from 'node:fs';
 // import {doCompressed} from '../compression/compression-use.mjs'
 // import {readFile} from 'somewhere'
+import { doCompression } from '../compression/compression-use.mjs';
+import { readFile } from 'fs';
+import { fileToString } from '../file-tools/read-file.mjs';
 
 /**
  * Gets the current channel name
@@ -81,17 +84,20 @@ async function sortRequest(inputRequest: string) {
       printHelpMessage();
       break;
     case '\\sendfile': {
-      // const filepath = inputRequest.split(" ")[1];
-      // const text = readFile(filepath)
-      // const compressed = doCompression(text)
-      const bits = new Uint8Array();
-      // const bits = compressed[0];
+      const filepath = inputRequest.split(' ')[1];
+      const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
+      const text = await fileToString(filepath ?? '');
+      const compressed = doCompression(text);
+      const bits = compressed[0];
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
-      const bitLength = 0;
-      // const bitLength = compressed[1];
-      const frequencyTable: [string, number][] = [];
-      // const frequencyTable = compressed[2]
-      await conn.sendText(getCurChannel(), bitsToNumbers, bitLength, frequencyTable, 'user@email');
+      const bitLength = compressed[1];
+      const frequencyTable = compressed[2];
+      await conn.sendText(getCurChannel(), filename, bitsToNumbers, bitLength, frequencyTable, getUserEmail());
+      break;
+    }
+    case '\\askfile': {
+      const id = Number(inputRequest.split(' ')[1]);
+      await conn.askText(getCurChannel(), id, getUserEmail());
       break;
     }
     default:

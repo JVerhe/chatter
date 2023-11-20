@@ -62,10 +62,18 @@ export const SignUpRequest = BaseClientRequest.extend({
 });
 export const SentFileRequest = BaseClientRequest.extend({
   method: z.literal('sentFile'),
+  filename: z.string(),
   channel_id: z.number(),
   bitsToNumbers: z.array(z.number()),
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
+  email: z.string(),
+});
+
+export const AskFileRequest = BaseClientRequest.extend({
+  method: z.literal('askFile'),
+  channel_id: z.number(),
+  message_id: z.number(),
   email: z.string(),
 });
 export const DeleteUserRequest = BaseClientRequest.extend({
@@ -85,6 +93,7 @@ export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 export type LookupRequest = z.infer<typeof LookupRequest>;
 export type SignUpRequest = z.infer<typeof SignUpRequest>;
 export type SentFileRequest = z.infer<typeof SentFileRequest>;
+export type AskFileRequest = z.infer<typeof AskFileRequest>;
 export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
 
 export const ClientRequest = z.discriminatedUnion('method', [
@@ -99,6 +108,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   LookupRequest,
   SignUpRequest,
   SentFileRequest,
+  AskFileRequest,
   DeleteUserRequest,
 ]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
@@ -115,6 +125,7 @@ export interface IClientRequests {
   lookupMessage: LookupRequest;
   signUp: SignUpRequest;
   sentFile: SentFileRequest;
+  askFile: AskFileRequest;
   deleteUser: DeleteUserRequest;
 }
 
@@ -127,6 +138,7 @@ export const ServerResultCode = z.enum([
   'email already registered',
   'already logged in',
   'failure',
+  'users do not match',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 
