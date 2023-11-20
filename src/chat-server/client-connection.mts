@@ -86,7 +86,7 @@ export class ClientConnection {
           break;
         }
         case 'askFile': {
-          this.onClientAskFileREquest(ws, req);
+          this.onClientAskFileRequest(ws, req);
           break;
         }
       }
