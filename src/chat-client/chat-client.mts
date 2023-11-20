@@ -10,8 +10,8 @@ import { ServerConnection } from './server-connection.mjs';
  * @param text User input string
  */
 
-function getCurChannel(): string {
-  return 'foobar';
+function getCurChannel(): number {
+  return 777;
 }
 
 function getUserEmail(): string {
@@ -55,19 +55,19 @@ async function sortRequest(inputRequest: string) {
       await conn.deleteUser();
       break;
     case '\\join':
-      await conn.channelJoin(inputRequest.split(' ')[1] || '', getUserEmail());
+      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
       break;
     case '\\leave':
-      await conn.channelLeave('currentActiveChannel', getUserEmail());
+      await conn.channelLeave(0, 'user@email');
       break;
     case '\\switch':
-      await conn.channelSwitch(inputRequest.split(' ')[1] || '', getUserEmail());
+      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
       break;
     case '\\check':
-      await conn.channelCheck(inputRequest.split(' ')[1] || '', getUserEmail());
+      await conn.channelCheck(Number(inputRequest.split(' ')[1]) || 0, 'user@email');
       break;
     case '\\alive':
-      await conn.channelAlive(inputRequest.split(' ')[1] || ' ');
+      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || 0);
       break;
     case '\\sendfile': {
       // const filepath = inputRequest.split(" ")[1];
@@ -87,12 +87,12 @@ async function sortRequest(inputRequest: string) {
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 
 // DEBUG: Initial login and sendMessage call
-// await conn.login('test@test.test', 'fancy password');
-// await conn.sendMessage('foobar', 'Hello World!');
-// await conn.channelJoin('some_channel', 'foo@bar');
-// await conn.channelLeave('some_channel', 'joe@mail');
-// await conn.channelCheck('some_channel', 'joey@mail.com');
-// await conn.channelAlive('the_best_channel');
+await conn.login('test@test.test', 'fancy password');
+await conn.sendMessage(0, 'Hello World!');
+await conn.channelJoin(1, 'foo@bar');
+await conn.channelLeave(2, 'joe@mail');
+await conn.channelCheck(3, 'joey@mail.com');
+await conn.channelAlive(4);
 
 const rl = readline.createInterface({
   input: process.stdin,

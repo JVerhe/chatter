@@ -93,7 +93,7 @@ export class ServerConnection {
     }
   }
 
-  async sendMessage(channel_id: string, message: string): Promise<ServerResultCode> {
+  async sendMessage(channel_id: number, message: string): Promise<ServerResultCode> {
     const req = {
       channel_id,
       message,
@@ -102,7 +102,7 @@ export class ServerConnection {
   }
 
   // TODO safety checks
-  async channelJoin(channel_id: string, email: string) {
+  async channelJoin(channel_id: number, email: string) {
     const req = {
       channel_id,
       email,
@@ -111,7 +111,7 @@ export class ServerConnection {
   }
 
   // TODO safety checks
-  async channelLeave(channel_id: string, email: string) {
+  async channelLeave(channel_id: number, email: string) {
     const req = {
       channel_id,
       email,
@@ -119,7 +119,7 @@ export class ServerConnection {
     await this.sendRequest('channelLeave', req);
   }
 
-  async channelSwitch(channel_id: string, email: string) {
+  async channelSwitch(channel_id: number, email: string) {
     const req = {
       channel_id,
       email,
@@ -127,7 +127,7 @@ export class ServerConnection {
     await this.sendRequest('channelSwitch', req);
   }
 
-  async sendText(channel_id: string, huffmantree: Map<string, string>, compressed: string, email: string) {
+  async sendText(channel_id: number, huffmantree: Map<string, string>, compressed: string, email: string) {
     const req = {
       channel_id,
       huffmantree,
@@ -138,7 +138,7 @@ export class ServerConnection {
   }
 
   // TODO safety checks
-  async channelCheck(channel_id: string, email: string) {
+  async channelCheck(channel_id: number, email: string) {
     const req = {
       channel_id,
       email,
@@ -147,7 +147,7 @@ export class ServerConnection {
   }
 
   // TODO safety checks
-  async channelAlive(channel_id: string) {
+  async channelAlive(channel_id: number) {
     const req = {
       channel_id,
     };
