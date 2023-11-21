@@ -139,6 +139,7 @@ export const ServerResultCode = z.enum([
   'already logged in',
   'failure',
   'users do not match',
+  'invalid_channel_id',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

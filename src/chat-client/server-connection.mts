@@ -102,7 +102,6 @@ export class ServerConnection {
     return (await this.sendRequest('sendMessage', req)).result_code;
   }
 
-  // TODO safety checks
   async channelJoin(channel_id: number, email: string) {
     const req = {
       channel_id,
@@ -111,7 +110,6 @@ export class ServerConnection {
     await this.sendRequest('channelJoin', req);
   }
 
-  // TODO safety checks
   async channelLeave(channel_id: number, email: string) {
     const req = {
       channel_id,
@@ -154,7 +152,7 @@ export class ServerConnection {
     };
     await this.sendRequest('askFile', req);
   }
-  // TODO safety checks
+
   async channelActive(channel_id: number, email: string) {
     const req = {
       channel_id,
@@ -163,7 +161,6 @@ export class ServerConnection {
     await this.sendRequest('channelActive', req);
   }
 
-  // TODO safety checks
   async channelAlive(channel_id: number) {
     const req = {
       channel_id,
@@ -182,6 +179,20 @@ export class ServerConnection {
             const resolve = this.pendingResponses.get(resp.id);
             if (typeof resolve !== 'undefined') {
               resolve(resp);
+            }
+            switch (resp.result) {
+              case undefined: {
+                console.log('Successfully executed the command');
+                break;
+              }
+              case 'invalid_channel_id': {
+                console.log('The given channelID is invalid');
+                break;
+              }
+              default: {
+                console.log(`Result code: `, resp.result);
+                break;
+              }
             }
           }
           break;
