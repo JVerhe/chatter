@@ -122,7 +122,7 @@ export class ClientConnection {
    * @param req
    * @returns
    */
-  onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
+  async onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
     // debug('Received login request: %o', req);
     if (this.currentEmail !== null) {
       this.sendResponse(req.id, 'already logged in');
@@ -284,10 +284,11 @@ export class ClientConnection {
       this.sendResponse(req.id, 'email already registered');
     }
     if (this.server.db.userExists(req.email) === false) {
-    const hashedPassword = await hashPassword(req.password);
-    const nickname = req.nickname;
-    const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-    await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+      const hashedPassword = await hashPassword(req.password);
+      const nickname = req.nickname;
+      const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
+      await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+    }
   }
 
   /**

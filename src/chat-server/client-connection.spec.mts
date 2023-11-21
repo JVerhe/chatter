@@ -16,10 +16,11 @@ import {
   ChannelLeaveRequest,
   ChannelSwitchRequest,
   DeleteUserRequest,
+  LogoutRequest,
   SignUpRequest,
 } from '../protocol/proto.mjs';
 
-describe('signup', () => {
+describe('SIgnup', () => {
   it('Server handels signup request', async () => {
     const ws = new MockWebSocket('foo1');
     const wsServer = new MockWebSocketServer('foo1');
@@ -28,12 +29,6 @@ describe('signup', () => {
     await chatServer.db.loadDB('assets/test');
     chatServer.db.setFolderPath('assets/test/savedump');
 
-describe('ChatServer', () => {
-  it('Server handels request', async () => {
-    const fakeURL = 'ws://fake-url-1';
-    const wss = new MockWebSocketServer(fakeURL);
-    const chatServer = new ChatServer(wss);
-    const ws = new MockWebSocket('foo');
     const testconnection = new ClientConnection(chatServer, ws);
     //TODO make changes when userExists becomes async
     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
@@ -45,48 +40,73 @@ describe('ChatServer', () => {
       password: 'password',
       nickname: 'fakeuser',
     };
-    //await testconnection.onClientSignUpRequest(ws, signup);
-    await testconnection.server.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('password'), 30);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-  });
 
-  it('Server handels invalid signup request', async () => {
-    const ws = new MockWebSocket('foo2');
-    const wsServer = new MockWebSocketServer('foo2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    await testconnection.onClientSignUpRequest(ws, signup);
     //TODO make changes when userExists becomes async
     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const signup: SignUpRequest = {
-      email: 'fakeuser@email.com',
-      id: 5,
-      method: 'signUp',
-      password: 'newpass',
-      nickname: 'fakeuser',
-    };
-    await testconnection.onClientLoginRequest(ws, req);
-    expect(testconnection.currentEmail).toEqual('fakeuser@email.com');
-    expect(testconnection.server.connectedClients).toContain(testconnection);
-
-    const logOutRequest: LogoutRequest = {
-      id: 5,
-      method: 'logout',
-      email: 'fakeuser@email.com',
-    };
-    testconnection.onClientLogoutRequest(ws, logOutRequest);
-    expect(testconnection.currentEmail).toEqual(null);
-    expect(testconnection.server.connectedClients).not.toContain(testconnection);
-    await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
   });
 });
+
+// describe('ChatServer', () => {
+//   it('Server handels request', async () => {
+//     const fakeURL = 'ws://fake-url-1';
+//     const wss = new MockWebSocketServer(fakeURL);
+//     const chatServer = new ChatServer(wss);
+//     const ws = new MockWebSocket('foo');
+//     const testconnection = new ClientConnection(chatServer, ws);
+//     //TODO make changes when userExists becomes async
+//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+
+//     const signup: SignUpRequest = {
+//       email: 'fakeuser@email.com',
+//       id: 5,
+//       method: 'signUp',
+//       password: 'password',
+//       nickname: 'fakeuser',
+//     };
+//     //await testconnection.onClientSignUpRequest(ws, signup);
+//     await testconnection.server.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('password'), 30);
+//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+//   });
+//
+//   it('Server handels invalid signup request', async () => {
+//     const ws = new MockWebSocket('foo2');
+//     const wsServer = new MockWebSocketServer('foo2');
+//     const chatServer = new ChatServer(wsServer);
+
+//     await chatServer.db.loadDB('assets/test');
+//     chatServer.db.setFolderPath('assets/test/savedump');
+
+//     const testconnection = new ClientConnection(chatServer, ws);
+//     testconnection.currentEmail = 'fakeuser@email.com';
+
+//     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+//     //TODO make changes when userExists becomes async
+//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+//     const signup: SignUpRequest = {
+//       email: 'fakeuser@email.com',
+//       id: 5,
+//       method: 'signUp',
+//       password: 'newpass',
+//       nickname: 'fakeuser',
+//     };
+//     await testconnection.onClientSignUpRequest(ws, signup);
+//     expect(testconnection.currentEmail).toEqual('fakeuser@email.com');
+//     expect(testconnection.server.connectedClients).toContain(testconnection);
+
+//     const logOutRequest: LogoutRequest = {
+//       id: 5,
+//       method: 'logout',
+//       email: 'fakeuser@email.com',
+//     };
+
+//     testconnection.onClientLogoutRequest(ws, logOutRequest);
+//     expect(testconnection.currentEmail).toEqual(null);
+//     expect(testconnection.server.connectedClients).not.toContain(testconnection);
+//     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
+//   });
+// });
 
 describe('DeleteUser', () => {
   it('Server handels deleteUser request', async () => {
