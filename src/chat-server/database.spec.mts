@@ -4,7 +4,6 @@
 import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
-import { doCompression } from '../compression/compression-use.mjs';
 
 // await Database.createTestDatabase();
 
@@ -258,7 +257,7 @@ describe('The Database', () => {
     expect((await DB.getMessage(0))!._senderID).toEqual('userA');
   });
 
-  it('adds Messages correctly', async () => {
+  it('adds Text- and FileMessages correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
     DB.setFolderPath('assets/test/savedump');
@@ -266,13 +265,22 @@ describe('The Database', () => {
     expect(await DB.sendTextMessage('userA', 1, 'Ik ben er weer!')).toEqual(3);
     expect(await DB.sendTextMessage('userB', 1, 'Welkom terug :D')).toEqual(4);
 
-    const content: string =
-      'Database II: Channel en User gebruiken nu terug Sets, aanpassing is doorgevoerd naar Database. We werken met Sets omdat de volgorde van Users of Channels niet uitmaakt, en sneller zijn om op te zoeken. Voor Messages behouden we wel de Array, gezien we dan makkelijker in volgorde kunnen teruggeven. De Database Interface is uitgebreid (op vraag van Jens) met getChannel(), getUser(), getActiveChannel(), etc, en is gepusht naar database-interface';
-    const result = doCompression(content);
-    const freq_table = new Map<string, number>();
-    result[2]!.forEach((entry) => freq_table.set(entry[0]!, entry[1]!));
+    const int8_array = new Uint8Array([1, 2, 2, 1, 3, 1, 2]);
+    const freq_table = new Map<string, number>([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]);
 
-    expect(await DB.sendFileMessage('userB', 1, result[0]!, freq_table, 'assets/test/savedump/5.json')).toEqual(5);
+    expect(await DB.sendFileMessage('userB', 1, int8_array, freq_table, 'assets/test/savedump/5.json')).toEqual(5);
+
+    expect(await DB.getFileFromDatabase(369)).toBeUndefined();
+    expect(await DB.getFileFromDatabase(0)).toBeUndefined();
+    expect(await DB.getFileFromDatabase(5)).not.toBeUndefined();
+    const result: [Uint8Array, Map<string, number>] = (await DB.getFileFromDatabase(5))!;
+
+    expect(result[0]).toEqual(int8_array);
+    expect(result[1]).toEqual(freq_table);
   });
 
   it('removes the correct empty channels and expired users', async () => {

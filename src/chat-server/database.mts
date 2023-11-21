@@ -140,7 +140,7 @@ export class Database implements DatabaseInterface {
         const contents = await readFile(file, 'utf-8');
         contentsJSON = JSON.parse(contents);
       } catch (error) {
-        console.log('LOAD-ERROR: readFile or JSON Parsing of Users failed!');
+        console.error('LOAD-ERROR: readFile or JSON Parsing of Users failed!');
         continue;
       }
       parsedCorrectly = true;
@@ -149,7 +149,7 @@ export class Database implements DatabaseInterface {
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsJSON);
     if (!parsed.success) {
-      console.log('LOAD-ERROR: ZOD SafeParsing of Users failed!');
+      console.error('LOAD-ERROR: ZOD SafeParsing of Users failed!');
       return false;
     }
 
@@ -186,7 +186,7 @@ export class Database implements DatabaseInterface {
         const contents = await readFile(file, 'utf-8');
         contentsJSON = JSON.parse(contents);
       } catch (error) {
-        console.log('LOAD-ERROR: readFile or JSON Parsing of Messages failed!');
+        console.error('LOAD-ERROR: readFile or JSON Parsing of Messages failed!');
         continue;
       }
       parsedCorrectly = true;
@@ -197,7 +197,7 @@ export class Database implements DatabaseInterface {
       .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
       .safeParse(contentsJSON);
     if (!parsed.success) {
-      console.log('LOAD-ERROR: ZOD SafeParsing of Messages failed!');
+      console.error('LOAD-ERROR: ZOD SafeParsing of Messages failed!');
       return false;
     }
 
@@ -228,7 +228,7 @@ export class Database implements DatabaseInterface {
         const contents = await readFile(file, 'utf-8');
         contentsJSON = JSON.parse(contents);
       } catch (error) {
-        console.log('LOAD-ERROR: readFile or JSON Parsing of Channels failed!');
+        console.error('LOAD-ERROR: readFile or JSON Parsing of Channels failed!');
         continue;
       }
       parsedCorrectly = true;
@@ -237,7 +237,7 @@ export class Database implements DatabaseInterface {
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsJSON);
     if (!parsed.success) {
-      console.log('LOAD-ERROR: ZOD SafeParsing of Channels failed!');
+      console.error('LOAD-ERROR: ZOD SafeParsing of Channels failed!');
       return false;
     }
 
@@ -374,7 +374,7 @@ export class Database implements DatabaseInterface {
     if (this.#users.get(email)!.channelIDs.has(id) !== this.#channels.get(id)!.userIDs.has(email)) {
       // The Permissions from the User and from the Channel do not match
       // This is an INCONSISTENCY in out Database, and should not happen!
-      console.log('CON-ERROR: Database Inconsistency with User ' + email + ' and Channel ' + String(id));
+      console.error('CON-ERROR: Database Inconsistency with User ' + email + ' and Channel ' + String(id));
     }
     return Promise.resolve(this.#users.get(email)!.channelIDs.has(id));
   }
@@ -442,7 +442,7 @@ export class Database implements DatabaseInterface {
         const success = await this.removeUser(user.email, false);
         if (!success) {
           // Case INCONSISTENCY: The User is in the database, but could not be deleted?
-          console.log('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
+          console.error('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
         }
         result.add(user.email);
       }
@@ -476,7 +476,7 @@ export class Database implements DatabaseInterface {
 
       if (!success) {
         // Case INCONSISTENCY: Message in Channel did not exist
-        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' when removing Channel ' + String(id));
+        console.error('CON-ERROR: Expected Message ' + String(messageID) + ' when removing Channel ' + String(id));
       }
     }
 
@@ -488,7 +488,7 @@ export class Database implements DatabaseInterface {
         channel.removeUser(userID);
       } else {
         // Case INCONSISTENCY: User in Channel did not exist
-        console.log('CON-ERROR: Expected User ' + userID + ' when removing Channel ' + String(id));
+        console.error('CON-ERROR: Expected User ' + userID + ' when removing Channel ' + String(id));
       }
     }
 
@@ -525,7 +525,7 @@ export class Database implements DatabaseInterface {
     const success_C = this.#channels.get(id)!.addUser(email);
     if (success_U !== success_C) {
       // Case INCONSISTENCY: User was already in Channel, but not vice versa
-      console.log('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
+      console.error('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
     }
 
     // Save the changes of this.#users and this.#channels, return TRUE
@@ -546,7 +546,7 @@ export class Database implements DatabaseInterface {
     const success_C = this.#channels.get(id)!.removeUser(email);
     if (success_U !== success_C) {
       // Case INCONSISTENCY: User was already in Channel, but not vice versa
-      console.log('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
+      console.error('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
     }
 
     // Save the changes of this.#users and this.#channels, return TRUE
@@ -591,7 +591,7 @@ export class Database implements DatabaseInterface {
         result.push(this.#messages.get(messageID)!);
       } else {
         // Case INCONSISTENCY: Message in Channel did not exist
-        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
+        console.error('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
       }
     }
 
@@ -606,7 +606,7 @@ export class Database implements DatabaseInterface {
         const success = await this.removeChannel(channel.id, false);
         if (!success) {
           // Case INCONSISTENCY: The Channel is in the database, but could not be deleted?
-          console.log('CON-ERROR: RemoveChannel ' + String(channel.id) + ' returned FALSE in removeEmptyChannels');
+          console.error('CON-ERROR: RemoveChannel ' + String(channel.id) + ' returned FALSE in removeEmptyChannels');
         }
         result.add(channel.id);
       }
@@ -627,7 +627,7 @@ export class Database implements DatabaseInterface {
     const messageID: number = this.#nextMessageIndex;
     if (this.#messages.has(messageID)) {
       // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
-      console.log(
+      console.error(
         'CON-ERROR: nextMessageIndex ' +
           String(this.#nextMessageIndex) +
           ' did already exist! Overwriting old Message...',
@@ -640,7 +640,7 @@ export class Database implements DatabaseInterface {
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
-      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+      console.error('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
     }
     this.#messages.set(messageID, message);
 
@@ -667,7 +667,7 @@ export class Database implements DatabaseInterface {
     const messageID: number = this.#nextMessageIndex;
     if (this.#messages.has(messageID)) {
       // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
-      console.log(
+      console.error(
         'CON-ERROR: nextMessageIndex ' +
           String(this.#nextMessageIndex) +
           ' did already exist! Overwriting old Message...',
@@ -683,7 +683,7 @@ export class Database implements DatabaseInterface {
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
-      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+      console.error('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
     }
     this.#messages.set(messageID, message);
 
@@ -713,6 +713,46 @@ export class Database implements DatabaseInterface {
     channel?: number | undefined,
   ): Promise<Message[]> {
     throw new Error('Method not implemented.');
+  }
+
+  async getFileFromDatabase(messageID: number): Promise<[Uint8Array, Map<string, number>] | undefined> {
+    if (!this.#messages.has(messageID)) return undefined;
+    const message: Message = this.#messages.get(messageID)!;
+    if (!(message instanceof FileMessage)) return undefined;
+    const filePath: string = message.path;
+
+    let contents = '';
+    try {
+      contents = await readFile(filePath, 'utf-8');
+    } catch {
+      console.error('LOAD-ERROR: readFile of getFileFromDatabase failed for Message ' + String(messageID));
+      // Het bestand kan niet gelezen worden, return LEGE ARRAY
+      return [new Uint8Array(), new Map()];
+    }
+    let contentsJSON: unknown = {};
+    try {
+      contentsJSON = JSON.parse(contents);
+    } catch {
+      console.error('LOAD-ERROR: JSON Parsing of getFileFromDatabase failed for Message ' + String(messageID));
+      return [new Uint8Array(), new Map()];
+    }
+
+    // Convert the parsed document into the valid Frequency Table and UInt8Array
+    const parsed = z
+      .object({ frequency_table: z.array(z.tuple([z.string(), z.number()])), data: z.number().array() })
+      .safeParse(contentsJSON);
+    if (!parsed.success) {
+      console.error('LOAD-ERROR: ZOD SafeParsing of getFileFromDatabase failed for Message ' + String(messageID));
+      return [new Uint8Array(), new Map()];
+    }
+
+    const data = new Uint8Array(parsed.data.data);
+    const frequency_table = new Map<string, number>();
+    for (const entry of parsed.data.frequency_table) {
+      frequency_table.set(entry[0]!, entry[1]!);
+    }
+
+    return [data, frequency_table];
   }
 
   /**

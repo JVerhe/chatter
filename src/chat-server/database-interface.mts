@@ -361,4 +361,11 @@ export interface DatabaseInterface {
    * @returns A Message-array with length K if K was set, else with length 1 if a valid Message was found, or an empty array otherwise
    */
   messageLookup(date: Date, k?: number, user?: string, channel?: number): Promise<Message[]>;
+
+  /**
+   * Returns the Encoded File-content en the Frequency Table used in the Huffman Encoding
+   * @param messageID The Message ID of the File Message
+   * @returns An Array with the int8-encoded-content and the used frequency-table, or UNDEFINED is messageID is not a File Message
+   */
+  getFileFromDatabase(messageID: number): Promise<[Uint8Array, Map<string, number>] | undefined>;
 }
