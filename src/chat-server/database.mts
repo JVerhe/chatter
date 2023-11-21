@@ -334,13 +334,6 @@ export class Database implements DatabaseInterface {
           }
         }
       }
-
-      // Save the modified Database if requested, TRUE by default
-      if (save) {
-        await this.saveDB(this.#folderPath);
-      }
-
-      return true;
     } else {
       // Non-Purge Option: Replace sender with 'deleted-user'
 
@@ -355,14 +348,14 @@ export class Database implements DatabaseInterface {
       for (const channel of this.#channels.values()) {
         channel.removeUser(email);
       }
-
-      // Save the modified Database if requested, TRUE by default
-      if (save) {
-        await this.saveDB(this.#folderPath);
-      }
-
-      return true;
     }
+
+    // Save the modified Database if requested, TRUE by default
+    if (save) {
+      await this.saveDB(this.#folderPath);
+    }
+
+    return true;
   }
 
   userExists(email: string): Promise<boolean> {

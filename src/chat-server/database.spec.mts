@@ -4,7 +4,6 @@
 import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
-import type { Message } from './message.mjs';
 
 // await Database.createTestDatabase();
 
