@@ -152,12 +152,15 @@ export class ClientConnection {
    */
   async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
     // debug('Received channeljoin request: %o', req);
+    if (typeof req.email !== 'string') {
+      this.sendResponse(req.id, 'login required');
+    }
     if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
     }
     // The target channel must exist. The user is also not in the channel
     else if (!this.server.db.channelExists(req.channel_id)) {
-      this.sendResponse(req.id, 'failure', 'nonExistingChannel');
+      this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
     } else if (!this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);

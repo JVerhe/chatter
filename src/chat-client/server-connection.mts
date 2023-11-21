@@ -102,16 +102,15 @@ export class ServerConnection {
     return (await this.sendRequest('sendMessage', req)).result_code;
   }
 
-  async channelJoin(channel_id: number): Promise<ServerResultCode> {
+  async channelJoin(channel_id: number) {
     if (this.currentEmail !== null) {
       const req = {
         channel_id,
         email: this.currentEmail,
       };
       await this.sendRequest('channelJoin', req);
-      return 'success';
     } else {
-      return 'not_logged_in';
+      console.log('Login Required!');
     }
   }
 
@@ -134,9 +133,8 @@ export class ServerConnection {
         email: this.currentEmail,
       };
       await this.sendRequest('channelSwitch', req);
-      return 'success';
     } else {
-      return 'not_logged_in';
+      console.log('Login Required!');
     }
   }
 
@@ -173,9 +171,8 @@ export class ServerConnection {
         email: this.currentEmail,
       };
       await this.sendRequest('channelActive', req);
-      return 'success';
     } else {
-      return 'not_logged_in';
+      console.log('Login Required!');
     }
   }
 
