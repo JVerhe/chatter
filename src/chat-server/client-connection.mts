@@ -41,12 +41,12 @@ export class ClientConnection {
   }
 
   async onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
-    debug('Received raw message %o', data);
+    // debug('Received raw message %o', data);
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs Buffer';
       const json: unknown = JSON.parse(data.toString('utf-8'));
       const req = ClientRequest.parse(json);
-      debug('Received request with method %s', req.method);
+      // debug('Received request with method %s', req.method);
       debug('JSON object: %o', json);
       switch (req.method) {
         case 'login':
@@ -105,7 +105,7 @@ export class ClientConnection {
   }
 
   onClientMessage(_ws: IWebSocket, req: MessageSendRequest) {
-    debug('Received message send request %o', req);
+    // debug('Received message send request %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
@@ -115,7 +115,7 @@ export class ClientConnection {
   }
 
   onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
-    debug('Received login request: %o', req);
+    // debug('Received login request: %o', req);
     if (this.currentEmail !== null) {
       this.sendResponse(req.id, 'already logged in');
       return;
@@ -140,7 +140,7 @@ export class ClientConnection {
   }
 
   onClientLogoutRequest(_ws: IWebSocket, req: LogoutRequest) {
-    debug('Received logout request: %o', req);
+    // debug('Received logout request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
@@ -156,38 +156,42 @@ export class ClientConnection {
    * if this is the client's first joinedChannel, make this the active channel
    */
   async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
-    debug('Received channeljoin request: %o', req);
+    // debug('Received channeljoin request: %o', req);
+    if (typeof req.email !== 'string') {
+      this.sendResponse(req.id, 'login required');
+    }
     if (req.channel_id < 0) {
-      this.sendResponse(req.id, 'failure');
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
     }
     // The target channel must exist. The user is also not in the channel
-    if (
-      this.server.db.channelExists(req.channel_id) &&
-      !this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)
-    ) {
+    else if (!this.server.db.channelExists(req.channel_id)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+    } else if (!this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-
-      req.email;
       // this.sendResponse(req.id, 'success');
     } else {
-      this.sendResponse(req.id, 'failure');
+      // debug(this.server.db.getUser(req.email)?.email);
+      // debug(this.server.db.getUser(req.email)?.username);
+      // debug(this.server.db.getUser(req.email)?.activeChannel);
+      // debug(this.server.db.getUser(req.email)?.channelIDs);
+      this.sendResponse(req.id, 'failure', 'alreadyInChannel');
     }
   }
 
   /**
    * Unsubscribe user from a channel
-   *
+   * If
    */
   async onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
-    debug('Received channelleave request: %o', req);
+    // debug('Received channelleave request: %o', req);
     const ac = this.server.db.getUser(req.email)?.activeChannel;
-    if (ac !== null || undefined) {
+    if (ac !== (null && undefined)) {
       await this.server.db.removeUserFromChannel(req.email, ac!);
       this.server.db.getUser(req.email)?.setActiveChannel(null);
       // this.sendResponse(req.id, 'success');
     } else {
-      this.sendResponse(req.id, 'failure');
+      this.sendResponse(req.id, 'failure', 'notInChannel');
     }
   }
 
@@ -195,11 +199,10 @@ export class ClientConnection {
    * Change active channel of the user (ie the one where he is sending a message)
    */
   async onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
-    debug('Received channelswitch request: %o', req);
-    if (req.channel_id < 0) {
-      this.sendResponse(req.id, 'failure');
-    }
-    if (this.server.db.channelExists(req.id) && this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
+    // debug('Received channelswitch request: %o', req);
+    if (req.channel_id < 0 || !this.server.db.channelExists(req.id)) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+    } else if (this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       // this.sendResponse(req.id, 'success');
     } else {
@@ -212,11 +215,11 @@ export class ClientConnection {
    * NOTE: rename this to onClientActiveChannelRequest(), name new function onClientListChannelsReqeust()
    */
   onClientActiveChannelRequest(_ws: IWebSocket, req: ChannelActiveRequest) {
-    debug('Received channelactive request: %o', req);
+    // debug('Received channelactive request: %o', req);
     if (typeof this.server.db.getActiveChannel(req.email) === 'number') {
       this.sendResponse(req.id, 'success', this.server.db.getActiveChannel(req.email));
     } else {
-      this.sendResponse(req.id, 'failure', null);
+      this.sendResponse(req.id, 'success', null);
     }
   }
 
@@ -224,9 +227,10 @@ export class ClientConnection {
    * Check if a certain channel still has users in it
    */
   onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
-    debug('Received channelalive request: %o', req);
+    // debug('Received channelalive request: %o', req);
     if (req.channel_id < 0) {
-      this.sendResponse(req.id, 'failure');
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
     }
     const result = this.server.db.channelExists(req.channel_id);
     switch (result) {
@@ -239,7 +243,7 @@ export class ClientConnection {
         break;
       }
       default: {
-        this.sendResponse(req.id, 'failure');
+        this.sendResponse(req.id, 'invalid_channel_id');
         break;
       }
     }
@@ -252,7 +256,7 @@ export class ClientConnection {
   }
 
   onClientLookupRequest(_ws: IWebSocket, req: LookupRequest) {
-    debug('Received lookup request %o', req);
+    // debug('Received lookup request %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
@@ -266,7 +270,7 @@ export class ClientConnection {
    * @param req a request containing id, method, email of the sender, channel id and password
    */
   async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
-    debug('Received sign up request %o', req);
+    // debug('Received sign up request %o', req);
     if (this.server.db.userExists(req.email) === true) {
       this.sendResponse(req.id, 'email already registered');
     }
@@ -282,7 +286,7 @@ export class ClientConnection {
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
-    debug('Received sent file request: %o', req);
+    // debug('Received sent file request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
@@ -305,7 +309,7 @@ export class ClientConnection {
    * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
    */
   async onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
-    debug('Received delete user request: %o', req);
+    // debug('Received delete user request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
