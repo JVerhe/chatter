@@ -45,6 +45,32 @@ describe('SIgnup', () => {
     //TODO make changes when userExists becomes async
     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
   });
+
+  it('Server handels invalid signup request', async () => {
+    const ws = new MockWebSocket('foo2');
+    const wsServer = new MockWebSocketServer('foo2');
+    const chatServer = new ChatServer(wsServer);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    //TODO make changes when userExists becomes async
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
+  });
 });
 
 // describe('ChatServer', () => {
