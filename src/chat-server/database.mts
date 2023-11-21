@@ -675,7 +675,7 @@ export class Database implements DatabaseInterface {
     }
     this.#nextMessageIndex = this.#nextMessageIndex + 1;
 
-    let savePath = this.#folderPath.concat('/attachments/' + String(messageID) + '.txt');
+    let savePath = this.#folderPath.concat('/attachments/' + String(messageID) + '.json');
     if (path !== undefined) savePath = path;
 
     // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
@@ -688,7 +688,13 @@ export class Database implements DatabaseInterface {
     this.#messages.set(messageID, message);
 
     // Save the changes of this.#channels and this.#messages, and write the file to savePath
-    await writeFile(savePath, JSON.stringify({ frequency_table: Array.from(freqtable.entries()), data: content }));
+    await writeFile(
+      savePath,
+      JSON.stringify({
+        frequency_table: Array.from(freqtable.entries()),
+        data: Array.from(content.values()),
+      }),
+    );
     await this.saveMessages(this.#folderPath.concat('/messages.json'));
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
 

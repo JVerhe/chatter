@@ -272,7 +272,7 @@ describe('The Database', () => {
     const freq_table = new Map<string, number>();
     result[2]!.forEach((entry) => freq_table.set(entry[0]!, entry[1]!));
 
-    expect(await DB.sendFileMessage('userB', 1, result[0]!, freq_table, 'assets/test/savedump/5.txt')).toEqual(5);
+    expect(await DB.sendFileMessage('userB', 1, result[0]!, freq_table, 'assets/test/savedump/5.json')).toEqual(5);
   });
 
   it('removes the correct empty channels and expired users', async () => {
