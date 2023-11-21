@@ -32,7 +32,6 @@ export const ChannelJoinRequest = BaseClientRequest.extend({
 });
 export const ChannelLeaveRequest = BaseClientRequest.extend({
   method: z.literal('channelLeave'),
-  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelSwitchRequest = BaseClientRequest.extend({
@@ -42,7 +41,6 @@ export const ChannelSwitchRequest = BaseClientRequest.extend({
 });
 export const ChannelActiveRequest = BaseClientRequest.extend({
   method: z.literal('channelActive'),
-  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelAliveRequest = BaseClientRequest.extend({

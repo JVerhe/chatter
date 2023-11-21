@@ -256,7 +256,6 @@ describe('channelLeave', () => {
       id: 1,
       method: 'channelLeave',
       email: 'userA',
-      channel_id: 1,
     };
 
     expect(chatServer.db.getUser('userA')?.channelIDs.has(1)).toBe(true);
@@ -285,7 +284,6 @@ describe('channelLeave', () => {
       id: 1,
       method: 'channelLeave',
       email: 'fakeuser@email.com',
-      channel_id: 1,
     };
 
     await expect(testconnection.onClientChannelLeaveRequest(ws, leavechannel1)).rejects.toThrowError();
@@ -407,7 +405,6 @@ describe('channelActive', () => {
       id: 1,
       method: 'channelActive',
       email: 'userB',
-      channel_id: 2,
     };
 
     // Client's active channel is null

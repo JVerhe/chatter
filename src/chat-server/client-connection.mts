@@ -178,7 +178,7 @@ export class ClientConnection {
   async onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
     // debug('Received channelleave request: %o', req);
     const ac = this.server.db.getUser(req.email)?.activeChannel;
-    if (ac !== (null || undefined)) {
+    if (ac !== (null && undefined)) {
       await this.server.db.removeUserFromChannel(req.email, ac!);
       this.server.db.getUser(req.email)?.setActiveChannel(null);
       // this.sendResponse(req.id, 'success');
@@ -192,7 +192,7 @@ export class ClientConnection {
    */
   async onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
     // debug('Received channelswitch request: %o', req);
-    if (req.channel_id < 0 || this.server.db.channelExists(req.id)) {
+    if (req.channel_id < 0 || !this.server.db.channelExists(req.id)) {
       this.sendResponse(req.id, 'invalid_channel_id');
     } else if (this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);

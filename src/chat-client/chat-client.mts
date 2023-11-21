@@ -65,16 +65,16 @@ async function sortRequest(inputRequest: string) {
       await conn.deleteUser();
       break;
     case '\\join':
-      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
+      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1);
       break;
     case '\\leave':
-      await conn.channelLeave(0, 'user@email');
+      await conn.channelLeave();
       break;
     case '\\switch':
-      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
+      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1);
       break;
     case '\\active':
-      await conn.channelActive(Number(inputRequest.split(' ')[1]) || -1, 'user@email');
+      await conn.channelActive();
       break;
     case '\\alive':
       await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
@@ -111,10 +111,10 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 // DEBUG: Initial login and sendMessage call
 await conn.login('test@test.test', 'fancy password');
 await conn.sendMessage(0, 'Hello World!');
-// await conn.channelJoin(1, 'foo@bar');
-// await conn.channelLeave(2, 'joe@mail');
-// await conn.channelActive(3, 'joey@mail.com');
-// await conn.channelAlive(4);
+await conn.channelJoin(1);
+await conn.channelLeave();
+await conn.channelActive();
+await conn.channelAlive(4);
 
 const rl = readline.createInterface({
   input: process.stdin,
