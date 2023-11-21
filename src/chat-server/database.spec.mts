@@ -4,6 +4,7 @@
 import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
+import type { Message } from './message.mjs';
 
 // await Database.createTestDatabase();
 
@@ -152,6 +153,28 @@ describe('The Database', () => {
 
     expect(await DB.removeUser('userNonExistant')).toEqual(false);
     expect(await DB.removeUser('userA')).toEqual(true);
+
+    expect(await DB.users).toHaveLength(1);
+    expect(await DB.messages).toHaveLength(3);
+    expect(await DB.channels).toHaveLength(2);
+
+    expect(await DB.userExists('userA')).toEqual(false);
+    expect(await DB.getMessage(0)).not.toBeUndefined();
+    expect((await DB.getMessage(0))!._senderID).toEqual('deleted-user');
+    expect((await DB.getMessage(1))!._senderID).toEqual('userB');
+    expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
+    expect(await DB.getChannelMessages(1)).toHaveLength(2);
+    expect(await DB.getChannelParticipants(2)).toHaveLength(0);
+    expect(await DB.getChannelMessages(2)).toHaveLength(1);
+  });
+
+  it('purges Users correctly while preserving consistency', async () => {
+    const DB = new Database();
+    expect(await DB.loadDB('assets/test')).toEqual(true);
+    DB.setFolderPath('assets/test/savedump');
+
+    expect(await DB.removeUser('userNonExistant', undefined, true)).toEqual(false);
+    expect(await DB.removeUser('userA', undefined, true)).toEqual(true);
 
     expect(await DB.users).toHaveLength(1);
     expect(await DB.messages).toHaveLength(1);

@@ -301,11 +301,9 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  async removeUser(email: string, save: boolean = true): Promise<boolean> {
+  async removeUser(email: string, save: boolean = true, purge: boolean = false): Promise<boolean> {
     // We need to ensure CONSISTENCY
     // Users should be removed from the Channel userIDs as well
-    // The Messages of the User shall be deleted!
-    // Other option: Replace sender with 'deleted'
 
     // Does the User exist? Else FALSE
     if (!this.#users.has(email)) return false;
@@ -313,34 +311,58 @@ export class Database implements DatabaseInterface {
     // Remove the User from the Database
     this.#users.delete(email);
 
-    // Remove all the Messages sent by the User
-    const removedMessageIDs = new Set<number>();
-    for (const message of this.#messages.values()) {
-      if (message._senderID === email) {
-        // The Message was sent by the User, so remove it
-        removedMessageIDs.add(message._id);
-        this.#messages.delete(message._id);
-      }
-    }
-
-    // Remove the User from all Channels
-    // Remove the Removed Messages from the corresponding Channel
-    for (const channel of this.#channels.values()) {
-      channel.removeUser(email);
-
-      for (const messageID of channel.messagesIDs) {
-        if (removedMessageIDs.has(messageID)) {
-          channel.removeMessage(messageID);
+    if (purge) {
+      // Purge Option: The Messages of the User shall be deleted!
+      // Remove all the Messages sent by the User
+      const removedMessageIDs = new Set<number>();
+      for (const message of this.#messages.values()) {
+        if (message._senderID === email) {
+          // The Message was sent by the User, so remove it
+          removedMessageIDs.add(message._id);
+          this.#messages.delete(message._id);
         }
       }
-    }
 
-    // Save the modified Database if requested, TRUE by default
-    if (save) {
-      await this.saveDB(this.#folderPath);
-    }
+      // Remove the User from all Channels
+      // Remove the Removed Messages from the corresponding Channel
+      for (const channel of this.#channels.values()) {
+        channel.removeUser(email);
 
-    return true;
+        for (const messageID of channel.messagesIDs) {
+          if (removedMessageIDs.has(messageID)) {
+            channel.removeMessage(messageID);
+          }
+        }
+      }
+
+      // Save the modified Database if requested, TRUE by default
+      if (save) {
+        await this.saveDB(this.#folderPath);
+      }
+
+      return true;
+    } else {
+      // Non-Purge Option: Replace sender with 'deleted-user'
+
+      for (const message of this.#messages.values()) {
+        if (message._senderID === email) {
+          // The Message was sent by the User, anonymize it
+          message.anonymizeSender();
+        }
+      }
+
+      // Remove the User from all Channels
+      for (const channel of this.#channels.values()) {
+        channel.removeUser(email);
+      }
+
+      // Save the modified Database if requested, TRUE by default
+      if (save) {
+        await this.saveDB(this.#folderPath);
+      }
+
+      return true;
+    }
   }
 
   userExists(email: string): Promise<boolean> {
