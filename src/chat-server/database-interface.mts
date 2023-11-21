@@ -6,27 +6,27 @@ export interface DatabaseInterface {
   /**
    * Returns a copy of all USER-objects
    */
-  get users(): User[];
+  get users(): Promise<User[]>;
 
   /**
    * Returns a copy of all MESSAGE-objects
    */
-  get messages(): Message[];
+  get messages(): Promise<Message[]>;
 
   /**
    * Returns a copy of all TEXT-MESSAGE-objects
    */
-  get textMessages(): TextMessage[];
+  get textMessages(): Promise<TextMessage[]>;
 
   /**
    * Returns a copy of all FILE-MESSAGE-objects
    */
-  get fileMessages(): FileMessage[];
+  get fileMessages(): Promise<FileMessage[]>;
 
   /**
    * Returns a copy of all CHANNEL-objects
    */
-  get channels(): Channel[];
+  get channels(): Promise<Channel[]>;
 
   /**
    * This function TICK allows the Database to update its current data
@@ -80,25 +80,25 @@ export interface DatabaseInterface {
    * Saves the whole Database in the corresponding files in JSON-formatting
    * @param path The folder with the corresponding USER, CHANNEL and MESSAGE files
    */
-  saveDB(path: string): void;
+  saveDB(path: string): Promise<void>;
 
   /**
    * Saves the USER-data into the file using JSON
    * @param file The file path for the USER-data
    */
-  saveUsers(file: string): void;
+  saveUsers(file: string): Promise<void>;
 
   /**
    * Saves the MESSAGE-data in the file using JSON
    * @param file The file path for the MESSAGE-data
    */
-  saveMessages(file: string): void;
+  saveMessages(file: string): Promise<void>;
 
   /**
    * Saves the CHANNEL-data in the file using JSON
    * @param file The file path for the CHANNEL-data
    */
-  saveChannels(file: string): void;
+  saveChannels(file: string): Promise<void>;
 
   //  ██    ██ ███████ ███████ ██████
   //  ██    ██ ██      ██      ██   ██
@@ -129,35 +129,35 @@ export interface DatabaseInterface {
    * @param email The email of the User [KEY]
    * @returns TRUE is the User exists in the Database, else FALSE
    */
-  userExists(email: string): boolean;
+  userExists(email: string): Promise<boolean>;
 
   /**
    * Returns a copy of the User-object with the given email, or UNDEFINED
    * @param email The email of the User [KEY]
    * @returns The User-object, or UNDEFINED if the email is not used
    */
-  getUser(email: string): User | undefined;
+  getUser(email: string): Promise<User | undefined>;
 
   /**
    * Returns the Username of a User, or UNDEFINED
    * @param email The email of the User [KEY]
    * @returns The username of the User, or UNDEFINED the User does not exist
    */
-  getUsername(email: string): string | undefined;
+  getUsername(email: string): Promise<string | undefined>;
 
   /**
    * Returns the Hashed Password of a certain User
    * @param email The email of the User [KEY]
    * @returns The hashed Password if the User exists, else UNDEFINED
    */
-  getHashedPass(email: string): string | undefined;
+  getHashedPass(email: string): Promise<string | undefined>;
 
   /**
    * Returns a set of the Channel IDs where the User has access to.
    * @param email The email of the User [KEY]
    * @returns The Set of Channel IDs where the User has access to, or UNDEFINED is User does not exist
    */
-  getPermissions(email: string): Set<number> | undefined;
+  getPermissions(email: string): Promise<Set<number> | undefined>;
 
   /**
    * Checks if the User has permission to be in the Channel
@@ -166,14 +166,14 @@ export interface DatabaseInterface {
    * @param id The Channel ID [KEY]
    * @returns TRUE is the User has permission to the Channel, else FALSE (User non-existant, Channel non-existant or Insufficient permission)
    */
-  hasPermission(email: string, id: number): boolean;
+  hasPermission(email: string, id: number): Promise<boolean>;
 
   /**
    * Returns the Last Seen Date of a User
    * @param email The email of the User [KEY]
    * @returns The Last Seen Date of a User, or UNDEFINED
    */
-  getLastSeenDate(email: string): Date | undefined;
+  getLastSeenDate(email: string): Promise<Date | undefined>;
 
   /**
    * Changes or updates the Last Seen Date of a User
@@ -188,7 +188,7 @@ export interface DatabaseInterface {
    * @param email The email of the User [KEY]
    * @returns The Termination Date of a User, or UNDEFINED
    */
-  getTerminationDate(email: string): Date | undefined;
+  getTerminationDate(email: string): Promise<Date | undefined>;
 
   /**
    * Changes the Termination Date of a User. The User should exist
@@ -203,7 +203,7 @@ export interface DatabaseInterface {
    * @param email The email of the User [KEY]
    * @returns The active Channel is the User exists, UNDEFINED if the User does not exist, or NULL if the User does not have an active Channel
    */
-  getActiveChannel(email: string): number | null | undefined;
+  getActiveChannel(email: string): Promise<number | null | undefined>;
 
   /**
    * It changes the User's active channel.
@@ -247,21 +247,21 @@ export interface DatabaseInterface {
    * @param id The Channel ID [KEY]
    * @returns TRUE if the Channel exists, else FALSE
    */
-  channelExists(id: number): boolean;
+  channelExists(id: number): Promise<boolean>;
 
   /**
    * Returns a copy of the Channel-object with the given ID, or UNDEFINED
    * @param id The Channel ID [KEY]
    * @returns The Channel-object, or UNDEFINED if the ID is not used
    */
-  getChannel(id: number): Channel | undefined;
+  getChannel(id: number): Promise<Channel | undefined>;
 
   /**
    * Returns the display-name of the given Channel
    * @param id The Channel ID [KEY]
    * @returns The display-name, or UNDEFINED is the Channel does not exist
    */
-  getChannelDisplay(id: number): string | undefined;
+  getChannelDisplay(id: number): Promise<string | undefined>;
 
   /**
    * Grants a certain User access to a Channel. The email and the ID should exist
@@ -294,7 +294,7 @@ export interface DatabaseInterface {
    * @param id The Channel ID [KEY]
    * @returns The set of privileged Users, or UNDEFINED if the Channel does not exist
    */
-  getChannelParticipants(id: number): Set<string> | undefined;
+  getChannelParticipants(id: number): Promise<Set<string> | undefined>;
 
   /**
    * Returns the (last k) messages sent in the selected Channel
@@ -303,7 +303,7 @@ export interface DatabaseInterface {
    * @param k [OPTIONAL] The K most recent messages, or ALL if not set
    * @returns An array of Messages sent in this Channel, with [0] the most recent, until [k-1] (if set), or UNDEFINED if Channel does not exist
    */
-  getChannelMessages(id: number, k?: number): Message[] | undefined;
+  getChannelMessages(id: number, k?: number): Promise<Message[] | undefined>;
 
   /**
    * Removes all Channels without any Users in the Database
@@ -350,7 +350,7 @@ export interface DatabaseInterface {
    * @param id The ID of the Message [KEY]
    * @returns The Message-object, or UNDEFINED if the ID is not used
    */
-  getMessage(id: number): Message | undefined;
+  getMessage(id: number): Promise<Message | undefined>;
 
   /**
    * Returns the (k-best) message(s) that were sent the closest to the given timestamp
@@ -360,5 +360,5 @@ export interface DatabaseInterface {
    * @param channel [OPTIONAL] Only return messages sent in this Channel [KEY]
    * @returns A Message-array with length K if K was set, else with length 1 if a valid Message was found, or an empty array otherwise
    */
-  messageLookup(date: Date, k?: number, user?: string, channel?: number): Message[];
+  messageLookup(date: Date, k?: number, user?: string, channel?: number): Promise<Message[]>;
 }

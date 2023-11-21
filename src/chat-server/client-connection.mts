@@ -186,7 +186,7 @@ export class ClientConnection {
    */
   async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
     debug('Received sign up request %o', req);
-    if (database.userExists(req.email) === false) {
+    if ((await database.userExists(req.email)) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
       const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;

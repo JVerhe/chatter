@@ -16,44 +16,44 @@ describe('The Database', () => {
     expect(await DB.loadChannels('assets/test/channels.json')).toEqual(true);
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(DB.users).toHaveLength(2);
-    expect(DB.channels).toHaveLength(2);
-    expect(DB.messages).toHaveLength(3);
+    expect(await DB.users).toHaveLength(2);
+    expect(await DB.channels).toHaveLength(2);
+    expect(await DB.messages).toHaveLength(3);
   });
 
   it('returns the attributes with primary getters correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(DB.users).toHaveLength(2);
-    expect(DB.channels).toHaveLength(2);
-    expect(DB.messages).toHaveLength(3);
-    expect(DB.textMessages).toHaveLength(3);
-    expect(DB.fileMessages).toHaveLength(0);
+    expect(await DB.users).toHaveLength(2);
+    expect(await DB.channels).toHaveLength(2);
+    expect(await DB.messages).toHaveLength(3);
+    expect(await DB.textMessages).toHaveLength(3);
+    expect(await DB.fileMessages).toHaveLength(0);
 
-    expect(DB.users[0]!.email).toEqual('userA');
-    expect(DB.users[1]!.hashedPass).toEqual('hashedPassB');
-    expect(DB.channels[0]!.id).toEqual(1);
-    expect(DB.channels[1]!.displayName).toEqual('database');
-    expect(DB.messages[0]!.id).toEqual(0);
-    expect(DB.messages[1]!.channelID).toEqual(1);
+    expect((await DB.users)[0]!.email).toEqual('userA');
+    expect((await DB.users)[1]!.hashedPass).toEqual('hashedPassB');
+    expect((await DB.channels)[0]!.id).toEqual(1);
+    expect((await DB.channels)[1]!.displayName).toEqual('database');
+    expect((await DB.messages)[0]!.id).toEqual(0);
+    expect((await DB.messages)[1]!.channelID).toEqual(1);
   });
 
   it('returns copies of the internal objects with getters', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    let U1 = DB.users;
-    let C1 = DB.channels;
-    U1[0]?.setUsername('H4ck3d!');
-    const U2 = DB.users;
+    let U1 = await DB.users;
+    let C1 = await DB.channels;
+    U1[0]!.setUsername('H4ck3d!');
+    const U2 = await DB.users;
     expect(U2[0]?.username).not.toEqual('H4ck3d!');
     U1 = [];
     expect(U2).toHaveLength(2);
     // Messages zijn (op het moment van schrijven) immutable
     C1[0]?.setDisplayName('H4ck3d!');
-    const C2 = DB.channels;
-    expect(C2[0]?.displayName).not.toEqual('H4ck3d!');
+    const C2 = await DB.channels;
+    expect(C2[0]!.displayName).not.toEqual('H4ck3d!');
     C1 = [];
     expect(C2).toHaveLength(2);
   });
@@ -65,9 +65,9 @@ describe('The Database', () => {
     const DB2 = new Database();
     expect(await DB2.loadDB('assets/test')).toEqual(true);
 
-    expect(DB.users).toEqual(DB2.users);
-    expect(DB.messages).toEqual(DB2.messages);
-    expect(DB.channels).toEqual(DB2.channels);
+    expect(await DB.users).toEqual(await DB2.users);
+    expect(await DB.messages).toEqual(await DB2.messages);
+    expect(await DB.channels).toEqual(await DB2.channels);
   });
 
   it('can save in other folders for testing purposes', async () => {
@@ -83,36 +83,36 @@ describe('The Database', () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(DB.userExists('userA')).toEqual(true);
-    expect(DB.userExists('userNonExistant')).toEqual(false);
+    expect(await DB.userExists('userA')).toEqual(true);
+    expect(await DB.userExists('userNonExistant')).toEqual(false);
 
-    expect(DB.getUser('userA')).not.toBeUndefined();
-    expect(DB.getUser('userA')!.hashedPass).toEqual('hashedPassA');
-    expect(DB.getUser('userNonExistant')).toBeUndefined();
+    expect(await DB.getUser('userA')).not.toBeUndefined();
+    expect((await DB.getUser('userA'))!.hashedPass).toEqual('hashedPassA');
+    expect(await DB.getUser('userNonExistant')).toBeUndefined();
 
-    expect(DB.getUsername('userA')).toEqual('userA');
-    expect(DB.getUsername('userNonExistant')).toBeUndefined();
+    expect(await DB.getUsername('userA')).toEqual('userA');
+    expect(await DB.getUsername('userNonExistant')).toBeUndefined();
 
-    expect(DB.getHashedPass('userB')).toEqual('hashedPassB');
-    expect(DB.getHashedPass('userNonExistant')).toBeUndefined();
+    expect(await DB.getHashedPass('userB')).toEqual('hashedPassB');
+    expect(await DB.getHashedPass('userNonExistant')).toBeUndefined();
 
-    expect(DB.getPermissions('userA')).toEqual(new Set([1, 2]));
-    expect(DB.getPermissions('userB')).toEqual(new Set([1]));
-    expect(DB.getPermissions('userNonExistant')).toBeUndefined();
+    expect(await DB.getPermissions('userA')).toEqual(new Set([1, 2]));
+    expect(await DB.getPermissions('userB')).toEqual(new Set([1]));
+    expect(await DB.getPermissions('userNonExistant')).toBeUndefined();
 
-    expect(DB.hasPermission('userA', 2)).toEqual(true);
-    expect(DB.hasPermission('userB', 2)).toEqual(false);
-    expect(DB.hasPermission('userA', 369)).toEqual(false);
-    expect(DB.hasPermission('userNonExistant', 1)).toEqual(false);
+    expect(await DB.hasPermission('userA', 2)).toEqual(true);
+    expect(await DB.hasPermission('userB', 2)).toEqual(false);
+    expect(await DB.hasPermission('userA', 369)).toEqual(false);
+    expect(await DB.hasPermission('userNonExistant', 1)).toEqual(false);
 
-    expect(DB.getLastSeenDate('userA')).not.toBeUndefined();
-    expect(DB.getLastSeenDate('userNonExistant')).toBeUndefined();
+    expect(await DB.getLastSeenDate('userA')).not.toBeUndefined();
+    expect(await DB.getLastSeenDate('userNonExistant')).toBeUndefined();
 
-    expect(DB.getTerminationDate('userA')).not.toBeUndefined();
-    expect(DB.getTerminationDate('userNonExistant')).toBeUndefined();
+    expect(await DB.getTerminationDate('userA')).not.toBeUndefined();
+    expect(await DB.getTerminationDate('userNonExistant')).toBeUndefined();
 
-    expect(DB.getActiveChannel('userA')).toEqual(1);
-    expect(DB.getActiveChannel('userNonExistant')).toBeUndefined();
+    expect(await DB.getActiveChannel('userA')).toEqual(1);
+    expect(await DB.getActiveChannel('userNonExistant')).toBeUndefined();
   });
 
   it('adds and mutates Users correctly', async () => {
@@ -124,8 +124,8 @@ describe('The Database', () => {
     expect(await DB.addUser('DezelfdeUserC', 'userC', 'hashedPassC', 2)).toEqual(false);
     expect(await DB.addUser('NieuweUserMetNegatieveExpiration', 'userD', 'hashedPassD', -2)).toEqual(false);
 
-    expect(DB.users).toHaveLength(3);
-    const UserC: User = DB.getUser('userC')!;
+    expect(await DB.users).toHaveLength(3);
+    const UserC: User = (await DB.getUser('userC'))!;
     expect(UserC.username).toEqual('userC');
     expect(UserC.hashedPass).toEqual('hashedPassC');
     expect(UserC.channelIDs).toEqual(new Set());
@@ -133,7 +133,7 @@ describe('The Database', () => {
 
     const LST: Date = new Date(5000000);
     expect(await DB.updateLastSeenDate('userA', LST)).toEqual(true);
-    expect(DB.getLastSeenDate('userA')).toEqual(LST);
+    expect(await DB.getLastSeenDate('userA')).toEqual(LST);
     expect(await DB.updateLastSeenDate('userNonExistant', LST)).toEqual(false);
 
     expect(await DB.setTerminationDate('userA', 5)).toEqual(true);
@@ -154,50 +154,50 @@ describe('The Database', () => {
     expect(await DB.removeUser('userNonExistant')).toEqual(false);
     expect(await DB.removeUser('userA')).toEqual(true);
 
-    expect(DB.users).toHaveLength(1);
-    expect(DB.messages).toHaveLength(1);
-    expect(DB.channels).toHaveLength(2);
+    expect(await DB.users).toHaveLength(1);
+    expect(await DB.messages).toHaveLength(1);
+    expect(await DB.channels).toHaveLength(2);
 
-    expect(DB.userExists('userA')).toEqual(false);
-    expect(DB.getMessage(0)).toBeUndefined();
-    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
-    expect(DB.getChannelMessages(1)).toHaveLength(1);
-    expect(DB.getChannelParticipants(2)).toHaveLength(0);
-    expect(DB.getChannelMessages(2)).toHaveLength(0);
+    expect(await DB.userExists('userA')).toEqual(false);
+    expect(await DB.getMessage(0)).toBeUndefined();
+    expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
+    expect(await DB.getChannelMessages(1)).toHaveLength(1);
+    expect(await DB.getChannelParticipants(2)).toHaveLength(0);
+    expect(await DB.getChannelMessages(2)).toHaveLength(0);
   });
 
   it('gets Channel-attributes correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(DB.channelExists(1)).toEqual(true);
-    expect(DB.channelExists(369)).toEqual(false);
+    expect(await DB.channelExists(1)).toEqual(true);
+    expect(await DB.channelExists(369)).toEqual(false);
 
-    expect(DB.getChannel(1)).not.toBeUndefined();
-    expect(DB.getChannel(1)!.displayName).toEqual('main');
-    expect(DB.getChannel(369)).toBeUndefined();
+    expect(await DB.getChannel(1)).not.toBeUndefined();
+    expect((await DB.getChannel(1))!.displayName).toEqual('main');
+    expect(await DB.getChannel(369)).toBeUndefined();
 
-    expect(DB.getChannelDisplay(1)).toEqual('main');
-    expect(DB.getChannelDisplay(369)).toBeUndefined();
+    expect(await DB.getChannelDisplay(1)).toEqual('main');
+    expect(await DB.getChannelDisplay(369)).toBeUndefined();
 
-    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userA', 'userB']));
-    expect(DB.getChannelParticipants(2)).toEqual(new Set(['userA']));
-    expect(DB.getChannelParticipants(369)).toBeUndefined();
+    expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userA', 'userB']));
+    expect(await DB.getChannelParticipants(2)).toEqual(new Set(['userA']));
+    expect(await DB.getChannelParticipants(369)).toBeUndefined();
 
-    expect(DB.getChannelMessages(369)).toBeUndefined();
-    expect(DB.getChannelMessages(1)).not.toBeUndefined();
-    expect(DB.getChannelMessages(1)).toHaveLength(2);
-    expect(DB.getChannelMessages(1)![0]!._id).toEqual(1);
-    expect(DB.getChannelMessages(1)![1]!._id).toEqual(0);
-    expect(DB.getChannelMessages(2)).toHaveLength(1);
-    expect(DB.getChannelMessages(2)![0]!._id).toEqual(2);
+    expect(await DB.getChannelMessages(369)).toBeUndefined();
+    expect(await DB.getChannelMessages(1)).not.toBeUndefined();
+    expect(await DB.getChannelMessages(1)).toHaveLength(2);
+    expect((await DB.getChannelMessages(1))![0]!._id).toEqual(1);
+    expect((await DB.getChannelMessages(1))![1]!._id).toEqual(0);
+    expect(await DB.getChannelMessages(2)).toHaveLength(1);
+    expect((await DB.getChannelMessages(2))![0]!._id).toEqual(2);
 
-    expect(DB.getChannelMessages(1, 0)).toBeUndefined();
-    expect(DB.getChannelMessages(1, -1)).toBeUndefined();
-    expect(DB.getChannelMessages(1, 1)).toHaveLength(1);
-    expect(DB.getChannelMessages(1, 1)![0]!._id).toEqual(1);
-    expect(DB.getChannelMessages(1, 20)).toHaveLength(2);
-    expect(DB.getChannelMessages(1, 20)![1]!._id).toEqual(0);
+    expect(await DB.getChannelMessages(1, 0)).toBeUndefined();
+    expect(await DB.getChannelMessages(1, -1)).toBeUndefined();
+    expect(await DB.getChannelMessages(1, 1)).toHaveLength(1);
+    expect((await DB.getChannelMessages(1, 1))![0]!._id).toEqual(1);
+    expect(await DB.getChannelMessages(1, 20)).toHaveLength(2);
+    expect((await DB.getChannelMessages(1, 20))![1]!._id).toEqual(0);
   });
 
   it('adds and mutates Channels correctly', async () => {
@@ -207,31 +207,31 @@ describe('The Database', () => {
 
     expect(await DB.addChannel(1, 'nieuwe_main')).toEqual(false);
     expect(await DB.addChannel(3, 'server')).toEqual(true);
-    expect(DB.channelExists(3)).toEqual(true);
-    expect(DB.getChannelDisplay(3)).toEqual('server');
-    expect(DB.getChannelParticipants(3)).toEqual(new Set());
-    expect(DB.getChannelMessages(3)).toHaveLength(0);
+    expect(await DB.channelExists(3)).toEqual(true);
+    expect(await DB.getChannelDisplay(3)).toEqual('server');
+    expect(await DB.getChannelParticipants(3)).toEqual(new Set());
+    expect(await DB.getChannelMessages(3)).toHaveLength(0);
 
     expect(await DB.addUserToChannel('userNonExistant', 1)).toEqual(false);
     expect(await DB.addUserToChannel('userB', 369)).toEqual(false);
-    expect(DB.hasPermission('userB', 3)).toEqual(false);
-    expect(DB.getChannelParticipants(3)).toEqual(new Set());
+    expect(await DB.hasPermission('userB', 3)).toEqual(false);
+    expect(await DB.getChannelParticipants(3)).toEqual(new Set());
     expect(await DB.addUserToChannel('userB', 3)).toEqual(true);
-    expect(DB.hasPermission('userB', 3)).toEqual(true);
-    expect(DB.getChannelParticipants(3)).toEqual(new Set(['userB']));
+    expect(await DB.hasPermission('userB', 3)).toEqual(true);
+    expect(await DB.getChannelParticipants(3)).toEqual(new Set(['userB']));
 
     expect(await DB.removeUserFromChannel('userNonExistant', 1)).toEqual(false);
     expect(await DB.removeUserFromChannel('userA', 369)).toEqual(false);
-    expect(DB.hasPermission('userA', 1)).toEqual(true);
-    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userA', 'userB']));
+    expect(await DB.hasPermission('userA', 1)).toEqual(true);
+    expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userA', 'userB']));
     expect(await DB.removeUserFromChannel('userA', 1)).toEqual(true);
-    expect(DB.hasPermission('userA', 1)).toEqual(false);
-    expect(DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
+    expect(await DB.hasPermission('userA', 1)).toEqual(false);
+    expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
 
     expect(await DB.changeChannelDisplay(369, 'nonExistant')).toEqual(false);
-    expect(DB.getChannelDisplay(2)).toEqual('database');
+    expect(await DB.getChannelDisplay(2)).toEqual('database');
     expect(await DB.changeChannelDisplay(2, 'database v2')).toEqual(true);
-    expect(DB.getChannelDisplay(2)).toEqual('database v2');
+    expect(await DB.getChannelDisplay(2)).toEqual('database v2');
   });
 
   it('removes Channels correctly while preserving consistency', async () => {
@@ -242,20 +242,20 @@ describe('The Database', () => {
     expect(await DB.removeChannel(369)).toEqual(false);
     expect(await DB.removeChannel(2)).toEqual(true);
 
-    expect(DB.channelExists(2)).toEqual(false);
-    expect(DB.getChannelDisplay(2)).toBeUndefined();
-    expect(DB.messages).toHaveLength(2);
-    expect(DB.getMessage(2)).toBeUndefined();
-    expect(DB.getUser('userA')!.channelIDs).toEqual(new Set([1]));
+    expect(await DB.channelExists(2)).toEqual(false);
+    expect(await DB.getChannelDisplay(2)).toBeUndefined();
+    expect(await DB.messages).toHaveLength(2);
+    expect(await DB.getMessage(2)).toBeUndefined();
+    expect((await DB.getUser('userA'))!.channelIDs).toEqual(new Set([1]));
   });
 
   it('gets Message-attributes correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(DB.getMessage(-1)).toBeUndefined();
-    expect(DB.getMessage(0)).not.toBeUndefined();
-    expect(DB.getMessage(0)!._senderID).toEqual('userA');
+    expect(await DB.getMessage(-1)).toBeUndefined();
+    expect(await DB.getMessage(0)).not.toBeUndefined();
+    expect((await DB.getMessage(0))!._senderID).toEqual('userA');
   });
 
   it('adds Messages correctly', async () => {
@@ -286,10 +286,10 @@ describe('The Database', () => {
     expect(await DB.removeEmptyChannels()).toEqual(new Set([3]));
     expect(await DB.removeExpiredUsers()).toEqual(new Set(['userB']));
 
-    expect(DB.channelExists(1)).toEqual(true);
-    expect(DB.channelExists(3)).toEqual(false);
-    expect(DB.userExists('userB')).toEqual(false);
-    expect(DB.userExists('userC')).toEqual(true);
+    expect(await DB.channelExists(1)).toEqual(true);
+    expect(await DB.channelExists(3)).toEqual(false);
+    expect(await DB.userExists('userB')).toEqual(false);
+    expect(await DB.userExists('userC')).toEqual(true);
   });
 
   it('updates correctly with tick()', async () => {
@@ -302,9 +302,9 @@ describe('The Database', () => {
 
     expect(await DB.tick());
 
-    expect(DB.channelExists(1)).toEqual(true);
-    expect(DB.channelExists(3)).toEqual(false);
-    expect(DB.userExists('userB')).toEqual(false);
-    expect(DB.userExists('userC')).toEqual(true);
+    expect(await DB.channelExists(1)).toEqual(true);
+    expect(await DB.channelExists(3)).toEqual(false);
+    expect(await DB.userExists('userB')).toEqual(false);
+    expect(await DB.userExists('userC')).toEqual(true);
   });
 });

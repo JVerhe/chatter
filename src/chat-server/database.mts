@@ -21,7 +21,7 @@ export class Database implements DatabaseInterface {
     this.#nextMessageIndex = 0;
   }
 
-  get users(): User[] {
+  get users(): Promise<User[]> {
     // Return a new Array with copies of each entry
     const result = new Array<User>(this.#users.size);
     let iterator = 0;
@@ -29,10 +29,10 @@ export class Database implements DatabaseInterface {
       result[iterator] = user.clone();
       iterator++;
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get messages(): Message[] {
+  get messages(): Promise<Message[]> {
     // Return a new Array with copies of each entry
     const result = new Array<Message>(this.#messages.size);
     let iterator = 0;
@@ -40,10 +40,10 @@ export class Database implements DatabaseInterface {
       result[iterator] = message.clone();
       iterator++;
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get textMessages(): TextMessage[] {
+  get textMessages(): Promise<TextMessage[]> {
     // Return a new Array with copies of each TextMessage
     const result = new Array<TextMessage>();
     for (const message of this.#messages.values()) {
@@ -51,10 +51,10 @@ export class Database implements DatabaseInterface {
         result.push(message.clone());
       }
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get fileMessages(): FileMessage[] {
+  get fileMessages(): Promise<FileMessage[]> {
     // Return a new Array with copies of each FileMessage
     const result = new Array<FileMessage>();
     for (const message of this.#messages.values()) {
@@ -62,10 +62,10 @@ export class Database implements DatabaseInterface {
         result.push(message.clone());
       }
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get channels(): Channel[] {
+  get channels(): Promise<Channel[]> {
     // Return a new Array with copies of each entry
     const result = new Array<Channel>(this.#channels.size);
     let iterator = 0;
@@ -73,7 +73,7 @@ export class Database implements DatabaseInterface {
       result[iterator] = channel.clone();
       iterator++;
     }
-    return result;
+    return Promise.resolve(result);
   }
 
   async tick(): Promise<void> {
@@ -343,45 +343,45 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  userExists(email: string): boolean {
-    return this.#users.has(email);
+  userExists(email: string): Promise<boolean> {
+    return Promise.resolve(this.#users.has(email));
   }
 
-  getUser(email: string): User | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.clone();
-    return undefined;
+  getUser(email: string): Promise<User | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.clone());
+    return Promise.resolve(undefined);
   }
 
-  getUsername(email: string): string | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.username;
-    return undefined;
+  getUsername(email: string): Promise<string | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.username);
+    return Promise.resolve(undefined);
   }
 
-  getHashedPass(email: string): string | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.hashedPass;
-    return undefined;
+  getHashedPass(email: string): Promise<string | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.hashedPass);
+    return Promise.resolve(undefined);
   }
 
-  getPermissions(email: string): Set<number> | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.channelIDs;
-    return undefined;
+  getPermissions(email: string): Promise<Set<number> | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.channelIDs);
+    return Promise.resolve(undefined);
   }
 
-  hasPermission(email: string, id: number): boolean {
+  hasPermission(email: string, id: number): Promise<boolean> {
     // If the User or the Channel does not exist, return FALSE
-    if (!this.#users.has(email)) return false;
-    if (!this.#channels.has(id)) return false;
+    if (!this.#users.has(email)) return Promise.resolve(false);
+    if (!this.#channels.has(id)) return Promise.resolve(false);
     if (this.#users.get(email)!.channelIDs.has(id) !== this.#channels.get(id)!.userIDs.has(email)) {
       // The Permissions from the User and from the Channel do not match
       // This is an INCONSISTENCY in out Database, and should not happen!
       console.log('CON-ERROR: Database Inconsistency with User ' + email + ' and Channel ' + String(id));
     }
-    return this.#users.get(email)!.channelIDs.has(id);
+    return Promise.resolve(this.#users.get(email)!.channelIDs.has(id));
   }
 
-  getLastSeenDate(email: string): Date | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.lastSeenUtcTimestamp;
-    return undefined;
+  getLastSeenDate(email: string): Promise<Date | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.lastSeenUtcTimestamp);
+    return Promise.resolve(undefined);
   }
 
   async updateLastSeenDate(email: string, date?: Date | undefined): Promise<boolean> {
@@ -393,14 +393,14 @@ export class Database implements DatabaseInterface {
       // If the User exists, change the timestamp and save the changes of this.#users, return TRUE
       this.#users.get(email)!.setLastSeenUtcTimestamp(new_date);
       await this.saveUsers(this.#folderPath.concat('/users.json'));
-      return true;
+      return Promise.resolve(true);
     }
-    return false;
+    return Promise.resolve(false);
   }
 
-  getTerminationDate(email: string): Date | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.SelfDestructAtUtcTimestamp;
-    return undefined;
+  getTerminationDate(email: string): Promise<Date | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.SelfDestructAtUtcTimestamp);
+    return Promise.resolve(undefined);
   }
 
   async setTerminationDate(email: string, extra_days: number): Promise<boolean> {
@@ -414,9 +414,9 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  getActiveChannel(email: string): number | null | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.activeChannel;
-    return undefined;
+  getActiveChannel(email: string): Promise<number | null | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.activeChannel);
+    return Promise.resolve(undefined);
   }
 
   async setActiveChannel(email: string, channel: number | null): Promise<boolean> {
@@ -501,18 +501,18 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  channelExists(id: number): boolean {
-    return this.#channels.has(id);
+  channelExists(id: number): Promise<boolean> {
+    return Promise.resolve(this.#channels.has(id));
   }
 
-  getChannel(id: number): Channel | undefined {
-    if (this.#channels.has(id)) return this.#channels.get(id)!.clone();
-    return undefined;
+  getChannel(id: number): Promise<Channel | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.clone());
+    return Promise.resolve(undefined);
   }
 
-  getChannelDisplay(id: number): string | undefined {
-    if (this.#channels.has(id)) return this.#channels.get(id)!.displayName;
-    return undefined;
+  getChannelDisplay(id: number): Promise<string | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.displayName);
+    return Promise.resolve(undefined);
   }
 
   async addUserToChannel(email: string, id: number): Promise<boolean> {
@@ -539,7 +539,7 @@ export class Database implements DatabaseInterface {
     // Return FALSE if the User or Channel do not exist
     if (!this.#users.has(email)) return false;
     if (!this.#channels.has(id)) return false;
-    if (!this.hasPermission(email, id)) return false;
+    if (!(await this.hasPermission(email, id))) return false;
 
     // Revoke the permission of the User, and remove the User from the Channel
     const success_U = this.#users.get(email)!.removeChannelID(id);
@@ -566,15 +566,15 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  getChannelParticipants(id: number): Set<string> | undefined {
-    if (!this.#channels.has(id)) return undefined;
-    return this.#channels.get(id)!.userIDs;
+  getChannelParticipants(id: number): Promise<Set<string> | undefined> {
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.#channels.get(id)!.userIDs);
   }
 
-  getChannelMessages(id: number, k?: number | undefined): Message[] | undefined {
+  getChannelMessages(id: number, k?: number | undefined): Promise<Message[] | undefined> {
     // If Channel does not exist or K is negative, return UNDEFINED
-    if (!this.#channels.has(id)) return undefined;
-    if (k !== undefined && k <= 0) return undefined;
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    if (k !== undefined && k <= 0) return Promise.resolve(undefined);
 
     // Return at most min(k, #messages) messages
     const messageIDs: number[] = this.#channels.get(id)!.messagesIDs;
@@ -588,14 +588,14 @@ export class Database implements DatabaseInterface {
       // If iterator = length - 1, select the first message (length - 1 - length + 1 = 0)
       const messageID: number = messageIDs[messageIDs.length - 1 - iterator]!;
       if (this.#messages.has(messageID)) {
-        result.push(this.getMessage(messageID)!);
+        result.push(this.#messages.get(messageID)!);
       } else {
         // Case INCONSISTENCY: Message in Channel did not exist
         console.log('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
       }
     }
 
-    return result;
+    return Promise.resolve(result);
   }
 
   async removeEmptyChannels(): Promise<Set<number>> {
@@ -701,9 +701,9 @@ export class Database implements DatabaseInterface {
     return messageID;
   }
 
-  getMessage(id: number): Message | undefined {
-    if (this.#messages.has(id)) return this.#messages.get(id)!;
-    return undefined;
+  getMessage(id: number): Promise<Message | undefined> {
+    if (this.#messages.has(id)) return Promise.resolve(this.#messages.get(id)!);
+    return Promise.resolve(undefined);
   }
 
   messageLookup(
@@ -711,7 +711,7 @@ export class Database implements DatabaseInterface {
     k: number | undefined = 1,
     user?: string | undefined,
     channel?: number | undefined,
-  ): Message[] {
+  ): Promise<Message[]> {
     throw new Error('Method not implemented.');
   }
 
