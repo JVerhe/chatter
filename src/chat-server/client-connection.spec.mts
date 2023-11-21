@@ -1,10 +1,14 @@
 // author: Laurens Lempens, Kobus Michielsen
 // date: 2022-11-13
 
-import { expect, describe, it, vi } from 'vitest';
+import { expect, describe, it, vi, test } from 'vitest';
 import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
 import { ClientConnection } from './client-connection.mjs';
+import { WebSocketServer } from 'ws';
+import { request } from 'https';
+import { Database } from './database.mjs';
+import { hashPassword } from '../password-hashing/hashing.mjs';
 import {
   ChannelActiveRequest,
   ChannelAliveRequest,
@@ -12,6 +16,7 @@ import {
   ChannelLeaveRequest,
   ChannelSwitchRequest,
   DeleteUserRequest,
+  LogoutRequest,
   SignUpRequest,
 } from '../protocol/proto.mjs';
 
@@ -67,6 +72,67 @@ describe('SIgnup', () => {
     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
   });
 });
+
+// describe('ChatServer', () => {
+//   it('Server handels request', async () => {
+//     const fakeURL = 'ws://fake-url-1';
+//     const wss = new MockWebSocketServer(fakeURL);
+//     const chatServer = new ChatServer(wss);
+//     const ws = new MockWebSocket('foo');
+//     const testconnection = new ClientConnection(chatServer, ws);
+//     //TODO make changes when userExists becomes async
+//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+
+//     const signup: SignUpRequest = {
+//       email: 'fakeuser@email.com',
+//       id: 5,
+//       method: 'signUp',
+//       password: 'password',
+//       nickname: 'fakeuser',
+//     };
+//     //await testconnection.onClientSignUpRequest(ws, signup);
+//     await testconnection.server.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('password'), 30);
+//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+//   });
+//
+//   it('Server handels invalid signup request', async () => {
+//     const ws = new MockWebSocket('foo2');
+//     const wsServer = new MockWebSocketServer('foo2');
+//     const chatServer = new ChatServer(wsServer);
+
+//     await chatServer.db.loadDB('assets/test');
+//     chatServer.db.setFolderPath('assets/test/savedump');
+
+//     const testconnection = new ClientConnection(chatServer, ws);
+//     testconnection.currentEmail = 'fakeuser@email.com';
+
+//     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+//     //TODO make changes when userExists becomes async
+//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+//     const signup: SignUpRequest = {
+//       email: 'fakeuser@email.com',
+//       id: 5,
+//       method: 'signUp',
+//       password: 'newpass',
+//       nickname: 'fakeuser',
+//     };
+//     await testconnection.onClientSignUpRequest(ws, signup);
+//     expect(testconnection.currentEmail).toEqual('fakeuser@email.com');
+//     expect(testconnection.server.connectedClients).toContain(testconnection);
+
+//     const logOutRequest: LogoutRequest = {
+//       id: 5,
+//       method: 'logout',
+//       email: 'fakeuser@email.com',
+//     };
+
+//     testconnection.onClientLogoutRequest(ws, logOutRequest);
+//     expect(testconnection.currentEmail).toEqual(null);
+//     expect(testconnection.server.connectedClients).not.toContain(testconnection);
+//     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
+//   });
+// });
 
 describe('DeleteUser', () => {
   it('Server handels deleteUser request', async () => {
@@ -215,7 +281,7 @@ describe('channelJoin', () => {
       channel_id: -1,
     };
 
-    // Non-existing server
+    // Non-existing channel
     const joinChannel2: ChannelJoinRequest = {
       id: 1,
       method: 'channelJoin',
@@ -223,7 +289,7 @@ describe('channelJoin', () => {
       channel_id: 789,
     };
 
-    // Already in server
+    // Already in channel
     const joinChannel3: ChannelJoinRequest = {
       id: 1,
       method: 'channelJoin',

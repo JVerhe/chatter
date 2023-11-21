@@ -151,6 +151,28 @@ export const ServerResponse = z.object({
 });
 export type ServerResponse = z.infer<typeof ServerResponse>;
 
+export const FileMessage = z.object({
+  id: z.number(),
+  senderID: z.string(),
+  channelID: z.number(),
+  sendAtUtcTimestamp: z.date(),
+  path: z.string(),
+  message_type: z.literal('FileMessage'),
+});
+export const TextMessage = z.object({
+  id: z.number(),
+  senderID: z.string(),
+  channelID: z.number(),
+  sendAtUtcTimestamp: z.date(),
+  text: z.string(),
+  message_type: z.literal('TextMessage'),
+});
+export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMessage]);
+
+export const LookupMessageResult = z.array(Message);
+
+export type LookupMessageResult = z.infer<typeof LookupMessageResult>;
+
 export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),
   channel_id: z.number(),

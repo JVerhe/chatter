@@ -23,6 +23,7 @@ import {
   AskFileRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
+import type { Message } from './message.mjs';
 import { number } from 'zod';
 
 export class ClientConnection {
@@ -50,7 +51,7 @@ export class ClientConnection {
       debug('JSON object: %o', json);
       switch (req.method) {
         case 'login':
-          this.onClientLoginRequest(ws, req);
+          void this.onClientLoginRequest(ws, req); // To DO: alles async maken
           break;
         case 'logout':
           this.onClientLogoutRequest(ws, req);
@@ -114,29 +115,37 @@ export class ClientConnection {
     this.sendResponse(req.id, 'success');
   }
 
-  onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
+  /**
+   * Verwerkt LoginRequest: kijkt paswoord na. Bij een juist wachtwoord-user combinatie wordt de verbinding toegevoegd aan    ConnectedClients
+   * van de server en wordt currentEmail de email van de user dat heeft ingelogd.
+   * @param _ws
+   * @param req
+   * @returns
+   */
+  async onClientLoginRequest(_ws: IWebSocket, req: LoginRequest) {
     // debug('Received login request: %o', req);
     if (this.currentEmail !== null) {
       this.sendResponse(req.id, 'already logged in');
       return;
     }
+    if (this.server.db.getHashedPass(req.email) === undefined) {
+      this.sendResponse(req.id, 'unknown_user');
+      return;
+    } // afspreken of we meegeven dat email niet bestaat
 
-    //if (!this.server.database.exists(req.email)) {
-    //this.sendResponse(req.id, 'unknown_user');
-    //} // functie moet in database kunnen kijken of email bestaat
-    //1.kijk na of er een user met deze email bestaat
-    // geef foutmelding indien niet bestaat
-    //2.verify password
-    //if (!this.server.database.verify(req.password)) {
-    // this.sendResponse(req.id, 'invalid_password');
-    //} //verify moet password controlleren; geeft false terug indien onjuist password
+    const hashedPass: string = this.server.db.getHashedPass(req.email)!;
+    const password_correct: boolean = await verifyPassword(hashedPass, req.password);
 
-    // geef foutmelding indien password fout
-    //3.extend termination date
-    //this.server.database.ExtendTerminationDate(req.email);
-    //4.Toevoegen aan ingelogde users--> anders is inloggen overbodig, nog te implementeren
-    this.currentEmail = req.email;
-    this.sendResponse(req.id, 'success');
+    if (!password_correct) {
+      this.sendResponse(req.id, 'invalid_password');
+    }
+
+    if (password_correct) {
+      this.currentEmail = req.email; // op deze manier heeft inloggen een effect
+      await this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
+      this.server.connectedClients.add(this);
+      this.sendResponse(req.id, 'success');
+    }
   }
 
   onClientLogoutRequest(_ws: IWebSocket, req: LogoutRequest) {
@@ -147,7 +156,8 @@ export class ClientConnection {
     }
     // Verwijderen user uit ingelogde users
     this.currentEmail = null;
-    // communiceren met database over laatst actieve tijdstip
+    this.server.connectedClients.delete(this);
+    // communiceren met database over laatst actieve tijdstip?
 
     this.sendResponse(req.id, 'success');
   }
@@ -171,10 +181,6 @@ export class ClientConnection {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       // this.sendResponse(req.id, 'success');
     } else {
-      // debug(this.server.db.getUser(req.email)?.email);
-      // debug(this.server.db.getUser(req.email)?.username);
-      // debug(this.server.db.getUser(req.email)?.activeChannel);
-      // debug(this.server.db.getUser(req.email)?.channelIDs);
       this.sendResponse(req.id, 'failure', 'alreadyInChannel');
     }
   }
@@ -261,6 +267,9 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
+    const looked_up_message: Message[] = this.server.db.messageLookup(req.date, req.channel_id);
+    this.sendResponse(req.id, 'success', looked_up_message);
+
     // aan database vragen om rond datum bericht terug te geven
   }
 
@@ -274,10 +283,12 @@ export class ClientConnection {
     if (this.server.db.userExists(req.email) === true) {
       this.sendResponse(req.id, 'email already registered');
     }
-    const hashedPassword = await hashPassword(req.password);
-    const nickname = req.nickname;
-    const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-    await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+    if (this.server.db.userExists(req.email) === false) {
+      const hashedPassword = await hashPassword(req.password);
+      const nickname = req.nickname;
+      const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
+      await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+    }
   }
 
   /**
@@ -308,12 +319,14 @@ export class ClientConnection {
    * -verwijderd de user en zijn berichten uit de database
    * @param req a request containing id, method, email of the sender, channel id and password TODO: add tag nickname
    */
+
   async onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest) {
     // debug('Received delete user request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
+
     if (this.currentEmail !== req.email) {
       this.sendResponse(req.id, 'users do not match');
       return;

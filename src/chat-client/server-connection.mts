@@ -1,12 +1,14 @@
 // @author Briek Morel, Kobus Michielsen
 // @date 2023-11-01
 
+import { type Message, FileMessage, TextMessage } from '../chat-server/message.mjs';
 import {
   ServerResponse,
   type BaseClientRequest,
   type IClientRequests,
   ServerMessage,
   ServerResultCode,
+  LookupMessageResult,
 } from '../protocol/proto.mjs';
 import WebSocket, { type RawData } from 'ws';
 
@@ -92,6 +94,39 @@ export class ServerConnection {
     } else {
       return 'not_logged_in';
     }
+  }
+
+  async lookupMessages(
+    channel_id: number,
+    date: Date,
+  ): Promise<{ result_code: ServerResultCode; messages: Message[] }> {
+    const req = { channel_id, date };
+    const result = await this.sendRequest('lookupMessage', req);
+    const messages = LookupMessageResult.parse(result.result);
+    //text: string, id: number, senderID: string, channelID: number, timestamp: Date
+    return {
+      result_code: result.result_code,
+      messages: messages.map((message): Message => {
+        switch (message.message_type) {
+          case 'TextMessage':
+            return new TextMessage(
+              message.text,
+              message.id,
+              message.senderID,
+              message.channelID,
+              message.sendAtUtcTimestamp,
+            );
+          case 'FileMessage':
+            return new FileMessage(
+              message.path,
+              message.id,
+              message.senderID,
+              message.channelID,
+              message.sendAtUtcTimestamp,
+            );
+        }
+      }),
+    };
   }
 
   async sendMessage(channel_id: number, message: string): Promise<ServerResultCode> {
