@@ -4,8 +4,7 @@
 /*
  * Example of how you can implement the compression-decompression algorithm
  */
-/*
-const message =
+/* const message =
   'This is an example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.';
 const compressionInformation = doCompression(message);
 const byteStream = compressionInformation[0]!;
