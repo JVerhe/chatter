@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 // import {doCompressed} from '../compression/compression-use.mjs'
 // import {readFile} from 'somewhere'
 import { doCompression } from '../compression/compression-use.mjs';
-import { readFile } from 'fs';
 import { fileToString } from '../file-tools/read-file.mjs';
 
 /**
@@ -47,8 +46,8 @@ function printHelpMessage() {
  * @param text User input string
  */
 async function sortRequest(inputRequest: string) {
-  const possiblerequest = inputRequest.split(' ')[0];
-  switch (possiblerequest) {
+  const requestType = inputRequest.split(' ')[0];
+  switch (requestType) {
     case '\\login':
       await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
       break;
@@ -120,6 +119,7 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
+  prompt: '',
 });
 
 /**

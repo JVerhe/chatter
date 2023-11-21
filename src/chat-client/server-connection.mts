@@ -27,6 +27,7 @@ export class ServerConnection {
 
   constructor(ws: WebSocket) {
     this.ws = ws;
+
     console.log('> Type \\help for a List of Commands');
     ws.on('message', (data) => {
       console.log('received: %s', data);
