@@ -449,7 +449,7 @@ export class Database implements DatabaseInterface {
   }
 
   getTerminationDate(email: string): Promise<Date | undefined> {
-    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.SelfDestructAtUtcTimestamp);
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.selfDestructAtUtcTimestamp);
     return Promise.resolve(undefined);
   }
 
