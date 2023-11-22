@@ -222,10 +222,12 @@ export class ClientConnection {
    */
   onClientActiveChannelRequest(_ws: IWebSocket, req: ChannelActiveRequest) {
     // debug('Received channelactive request: %o', req);
-    if (typeof this.server.db.getActiveChannel(req.email) === 'number') {
+    if (typeof this.server.db.getActiveChannel(req.email) === 'number' && this.server.db.userExists(req.email)) {
       this.sendResponse(req.id, 'success', this.server.db.getActiveChannel(req.email));
+      return this.server.db.getActiveChannel(req.email);
     } else {
       this.sendResponse(req.id, 'success', null);
+      return null;
     }
   }
 
@@ -236,21 +238,21 @@ export class ClientConnection {
     // debug('Received channelalive request: %o', req);
     if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id');
-      return;
+      return false;
     }
     const result = this.server.db.channelExists(req.channel_id);
     switch (result) {
       case true: {
         this.sendResponse(req.id, 'success', true);
-        break;
+        return true;
       }
       case false: {
         this.sendResponse(req.id, 'success', false);
-        break;
+        return false;
       }
       default: {
         this.sendResponse(req.id, 'invalid_channel_id');
-        break;
+        return false;
       }
     }
   }

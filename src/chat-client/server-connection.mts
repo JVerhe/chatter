@@ -62,7 +62,11 @@ export class ServerConnection {
       email,
       password,
     };
-    return (await this.sendRequest('login', req)).result_code;
+    const rc = (await this.sendRequest('login', req)).result_code;
+    if (rc === 'success') {
+      this.currentEmail = req.email;
+    }
+    return rc;
   }
 
   async signUp(email: string, nickname: string, password: string): Promise<ServerResultCode> {
@@ -90,7 +94,11 @@ export class ServerConnection {
       const req = {
         email: this.currentEmail,
       };
-      return (await this.sendRequest('logout', req)).result_code;
+      const rc = (await this.sendRequest('logout', req)).result_code;
+      if (rc === 'success') {
+        this.currentEmail = req.email;
+      }
+      return rc;
     } else {
       return 'not_logged_in';
     }
