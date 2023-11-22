@@ -6,27 +6,52 @@ export interface DatabaseInterface {
   /**
    * Returns a copy of all USER-objects
    */
-  get users(): Promise<User[]>;
+  getUsersArray(): Promise<User[]>;
 
   /**
    * Returns a copy of all MESSAGE-objects
    */
-  get messages(): Promise<Message[]>;
+  getMessagesArray(): Promise<Message[]>;
 
   /**
    * Returns a copy of all TEXT-MESSAGE-objects
    */
-  get textMessages(): Promise<TextMessage[]>;
+  getTextMessagesArray(): Promise<TextMessage[]>;
 
   /**
    * Returns a copy of all FILE-MESSAGE-objects
    */
-  get fileMessages(): Promise<FileMessage[]>;
+  getFileMessagesArray(): Promise<FileMessage[]>;
 
   /**
    * Returns a copy of all CHANNEL-objects
    */
-  get channels(): Promise<Channel[]>;
+  getChannelsArray(): Promise<Channel[]>;
+
+  /**
+   * Returns the amount of USER-objects
+   */
+  getUsersCount(): Promise<number>;
+
+  /**
+   * Returns the amount of MESSAGE-objects
+   */
+  getMessagesCount(): Promise<number>;
+
+  /**
+   * Returns the amount of TEXT-MESSAGE-objects
+   */
+  getTextMessagesCount(): Promise<number>;
+
+  /**
+   * Returns the amount of FILE-MESSAGES-objects
+   */
+  getFileMessagesCount(): Promise<number>;
+
+  /**
+   * Returns the amount of CHANNEL-objects
+   */
+  getChannelsCount(): Promise<number>;
 
   /**
    * This function TICK allows the Database to update its current data

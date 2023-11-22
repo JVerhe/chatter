@@ -21,7 +21,7 @@ export class Database implements DatabaseInterface {
     this.#nextMessageIndex = 0;
   }
 
-  get users(): Promise<User[]> {
+  getUsersArray(): Promise<User[]> {
     // Return a new Array with copies of each entry
     const result = new Array<User>(this.#users.size);
     let iterator = 0;
@@ -32,7 +32,7 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
-  get messages(): Promise<Message[]> {
+  getMessagesArray(): Promise<Message[]> {
     // Return a new Array with copies of each entry
     const result = new Array<Message>(this.#messages.size);
     let iterator = 0;
@@ -43,7 +43,7 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
-  get textMessages(): Promise<TextMessage[]> {
+  getTextMessagesArray(): Promise<TextMessage[]> {
     // Return a new Array with copies of each TextMessage
     const result = new Array<TextMessage>();
     for (const message of this.#messages.values()) {
@@ -54,7 +54,7 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
-  get fileMessages(): Promise<FileMessage[]> {
+  getFileMessagesArray(): Promise<FileMessage[]> {
     // Return a new Array with copies of each FileMessage
     const result = new Array<FileMessage>();
     for (const message of this.#messages.values()) {
@@ -65,7 +65,7 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
-  get channels(): Promise<Channel[]> {
+  getChannelsArray(): Promise<Channel[]> {
     // Return a new Array with copies of each entry
     const result = new Array<Channel>(this.#channels.size);
     let iterator = 0;
@@ -74,6 +74,38 @@ export class Database implements DatabaseInterface {
       iterator++;
     }
     return Promise.resolve(result);
+  }
+
+  getUsersCount(): Promise<number> {
+    return Promise.resolve(this.#users.size);
+  }
+
+  getMessagesCount(): Promise<number> {
+    return Promise.resolve(this.#messages.size);
+  }
+
+  getTextMessagesCount(): Promise<number> {
+    let count: number = 0;
+    for (const message of this.#messages.values()) {
+      if (message instanceof TextMessage) {
+        count++;
+      }
+    }
+    return Promise.resolve(count);
+  }
+
+  getFileMessagesCount(): Promise<number> {
+    let count: number = 0;
+    for (const message of this.#messages.values()) {
+      if (message instanceof FileMessage) {
+        count++;
+      }
+    }
+    return Promise.resolve(count);
+  }
+
+  getChannelsCount(): Promise<number> {
+    return Promise.resolve(this.#channels.size);
   }
 
   async tick(): Promise<void> {

@@ -15,43 +15,49 @@ describe('The Database', () => {
     expect(await DB.loadChannels('assets/test/channels.json')).toEqual(true);
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(await DB.users).toHaveLength(2);
-    expect(await DB.channels).toHaveLength(2);
-    expect(await DB.messages).toHaveLength(3);
+    expect(await DB.getUsersCount()).toEqual(2);
+    expect(await DB.getChannelsCount()).toEqual(2);
+    expect(await DB.getMessagesCount()).toEqual(3);
   });
 
   it('returns the attributes with primary getters correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    expect(await DB.users).toHaveLength(2);
-    expect(await DB.channels).toHaveLength(2);
-    expect(await DB.messages).toHaveLength(3);
-    expect(await DB.textMessages).toHaveLength(3);
-    expect(await DB.fileMessages).toHaveLength(0);
+    expect(await DB.getUsersArray()).toHaveLength(2);
+    expect(await DB.getChannelsArray()).toHaveLength(2);
+    expect(await DB.getMessagesArray()).toHaveLength(3);
+    expect(await DB.getTextMessagesArray()).toHaveLength(3);
+    expect(await DB.getFileMessagesArray()).toHaveLength(0);
 
-    expect((await DB.users)[0]!.email).toEqual('userA');
-    expect((await DB.users)[1]!.hashedPass).toEqual('hashedPassB');
-    expect((await DB.channels)[0]!.id).toEqual(1);
-    expect((await DB.channels)[1]!.displayName).toEqual('database');
-    expect((await DB.messages)[0]!.id).toEqual(0);
-    expect((await DB.messages)[1]!.channelID).toEqual(1);
+    expect(await DB.getUsersCount()).toEqual(2);
+    expect(await DB.getChannelsCount()).toEqual(2);
+    expect(await DB.getMessagesCount()).toEqual(3);
+    expect(await DB.getTextMessagesCount()).toEqual(3);
+    expect(await DB.getFileMessagesCount()).toEqual(0);
+
+    expect((await DB.getUsersArray())[0]!.email).toEqual('userA');
+    expect((await DB.getUsersArray())[1]!.hashedPass).toEqual('hashedPassB');
+    expect((await DB.getChannelsArray())[0]!.id).toEqual(1);
+    expect((await DB.getChannelsArray())[1]!.displayName).toEqual('database');
+    expect((await DB.getMessagesArray())[0]!.id).toEqual(0);
+    expect((await DB.getMessagesArray())[1]!.channelID).toEqual(1);
   });
 
   it('returns copies of the internal objects with getters', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
 
-    let U1 = await DB.users;
-    let C1 = await DB.channels;
+    let U1 = await DB.getUsersArray();
+    let C1 = await DB.getChannelsArray();
     U1[0]!.setUsername('H4ck3d!');
-    const U2 = await DB.users;
+    const U2 = await DB.getUsersArray();
     expect(U2[0]?.username).not.toEqual('H4ck3d!');
     U1 = [];
     expect(U2).toHaveLength(2);
     // Messages zijn (op het moment van schrijven) immutable
     C1[0]?.setDisplayName('H4ck3d!');
-    const C2 = await DB.channels;
+    const C2 = await DB.getChannelsArray();
     expect(C2[0]!.displayName).not.toEqual('H4ck3d!');
     C1 = [];
     expect(C2).toHaveLength(2);
@@ -64,9 +70,9 @@ describe('The Database', () => {
     const DB2 = new Database();
     expect(await DB2.loadDB('assets/test')).toEqual(true);
 
-    expect(await DB.users).toEqual(await DB2.users);
-    expect(await DB.messages).toEqual(await DB2.messages);
-    expect(await DB.channels).toEqual(await DB2.channels);
+    expect(await DB.getUsersArray()).toEqual(await DB2.getUsersArray());
+    expect(await DB.getMessagesArray()).toEqual(await DB2.getMessagesArray());
+    expect(await DB.getChannelsArray()).toEqual(await DB2.getChannelsArray());
   });
 
   it('can save in other folders for testing purposes', async () => {
@@ -123,7 +129,8 @@ describe('The Database', () => {
     expect(await DB.addUser('DezelfdeUserC', 'userC', 'hashedPassC', 2)).toEqual(false);
     expect(await DB.addUser('NieuweUserMetNegatieveExpiration', 'userD', 'hashedPassD', -2)).toEqual(false);
 
-    expect(await DB.users).toHaveLength(3);
+    expect(await DB.getUsersArray()).toHaveLength(3);
+    expect(await DB.getUsersCount()).toEqual(3);
     const UserC: User = (await DB.getUser('userC'))!;
     expect(UserC.username).toEqual('userC');
     expect(UserC.hashedPass).toEqual('hashedPassC');
@@ -153,9 +160,9 @@ describe('The Database', () => {
     expect(await DB.removeUser('userNonExistant')).toEqual(false);
     expect(await DB.removeUser('userA')).toEqual(true);
 
-    expect(await DB.users).toHaveLength(1);
-    expect(await DB.messages).toHaveLength(3);
-    expect(await DB.channels).toHaveLength(2);
+    expect(await DB.getUsersArray()).toHaveLength(1);
+    expect(await DB.getMessagesArray()).toHaveLength(3);
+    expect(await DB.getChannelsArray()).toHaveLength(2);
 
     expect(await DB.userExists('userA')).toEqual(false);
     expect(await DB.getMessage(0)).not.toBeUndefined();
@@ -175,9 +182,9 @@ describe('The Database', () => {
     expect(await DB.removeUser('userNonExistant', undefined, true)).toEqual(false);
     expect(await DB.removeUser('userA', undefined, true)).toEqual(true);
 
-    expect(await DB.users).toHaveLength(1);
-    expect(await DB.messages).toHaveLength(1);
-    expect(await DB.channels).toHaveLength(2);
+    expect(await DB.getUsersArray()).toHaveLength(1);
+    expect(await DB.getMessagesArray()).toHaveLength(1);
+    expect(await DB.getChannelsArray()).toHaveLength(2);
 
     expect(await DB.userExists('userA')).toEqual(false);
     expect(await DB.getMessage(0)).toBeUndefined();
@@ -265,7 +272,7 @@ describe('The Database', () => {
 
     expect(await DB.channelExists(2)).toEqual(false);
     expect(await DB.getChannelDisplay(2)).toBeUndefined();
-    expect(await DB.messages).toHaveLength(2);
+    expect(await DB.getMessagesArray()).toHaveLength(2);
     expect(await DB.getMessage(2)).toBeUndefined();
     expect((await DB.getUser('userA'))!.channelIDs).toEqual(new Set([1]));
   });
