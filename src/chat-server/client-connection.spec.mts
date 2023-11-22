@@ -420,7 +420,6 @@ describe('channelActive', () => {
     await chatServer.db.setActiveChannel('userA', 2);
     expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toBe(2);
     expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(1);
-
   });
 
   it('handles incorrect channelactive requests', async () => {
@@ -480,8 +479,8 @@ describe('channelAlive', () => {
       channel_id: 789,
     };
 
-    expect(testconnection.onClientChannelAliveRequest(ws15, aliveChannel1)).toBe(true);
-    expect(testconnection.onClientChannelAliveRequest(ws15, aliveChannel2)).toBe(false);
+    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel1)).toBe(true);
+    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel2)).toBe(false);
   });
 
   it('handles incorrect channelalive requests', async () => {
@@ -506,7 +505,7 @@ describe('channelAlive', () => {
       channel_id: -1,
     };
 
-    expect(testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toBe(false);
+    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toBe(false);
   });
 });
 
