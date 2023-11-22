@@ -61,6 +61,13 @@ export class Message {
   toJSON() {
     throw new Error('This Function should be overriden by its Subclasses');
   }
+
+  /**
+   * Changes the senderID of the Message to 'deleted-user'
+   */
+  anonymizeSender() {
+    this._senderID = 'deleted-user';
+  }
 }
 
 export class TextMessage extends Message {

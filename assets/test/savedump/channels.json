@@ -1,1 +1,1 @@
-{"channels":[{"id":1,"userIDs":["userB"],"messageIDs":[5001,5002],"displayName":"main"},{"id":2,"userIDs":["userA"],"messageIDs":[5003],"displayName":"database"}]}
+{"channels":[{"id":1,"userIDs":["userB"],"messageIDs":[0,1],"displayName":"main"},{"id":2,"userIDs":["userA"],"messageIDs":[2],"displayName":"database"}]}

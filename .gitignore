@@ -1,6 +1,7 @@
 node_modules/
 build/
 coverage/
+assets/test/savedump/
 
 .DS_Store
 Thumbs.db

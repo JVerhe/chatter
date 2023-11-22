@@ -24,7 +24,7 @@ export class Database implements DatabaseInterface {
     this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
   }
 
-  get users(): User[] {
+  getUsersArray(): Promise<User[]> {
     // Return a new Array with copies of each entry
     const result = new Array<User>(this.#users.size);
     let iterator = 0;
@@ -32,10 +32,10 @@ export class Database implements DatabaseInterface {
       result[iterator] = user.clone();
       iterator++;
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get messages(): Message[] {
+  getMessagesArray(): Promise<Message[]> {
     // Return a new Array with copies of each entry
     const result = new Array<Message>(this.#messages.size);
     let iterator = 0;
@@ -43,10 +43,10 @@ export class Database implements DatabaseInterface {
       result[iterator] = message.clone();
       iterator++;
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get textMessages(): TextMessage[] {
+  getTextMessagesArray(): Promise<TextMessage[]> {
     // Return a new Array with copies of each TextMessage
     const result = new Array<TextMessage>();
     for (const message of this.#messages.values()) {
@@ -54,10 +54,10 @@ export class Database implements DatabaseInterface {
         result.push(message.clone());
       }
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get fileMessages(): FileMessage[] {
+  getFileMessagesArray(): Promise<FileMessage[]> {
     // Return a new Array with copies of each FileMessage
     const result = new Array<FileMessage>();
     for (const message of this.#messages.values()) {
@@ -65,10 +65,10 @@ export class Database implements DatabaseInterface {
         result.push(message.clone());
       }
     }
-    return result;
+    return Promise.resolve(result);
   }
 
-  get channels(): Channel[] {
+  getChannelsArray(): Promise<Channel[]> {
     // Return a new Array with copies of each entry
     const result = new Array<Channel>(this.#channels.size);
     let iterator = 0;
@@ -76,7 +76,39 @@ export class Database implements DatabaseInterface {
       result[iterator] = channel.clone();
       iterator++;
     }
-    return result;
+    return Promise.resolve(result);
+  }
+
+  getUsersCount(): Promise<number> {
+    return Promise.resolve(this.#users.size);
+  }
+
+  getMessagesCount(): Promise<number> {
+    return Promise.resolve(this.#messages.size);
+  }
+
+  getTextMessagesCount(): Promise<number> {
+    let count: number = 0;
+    for (const message of this.#messages.values()) {
+      if (message instanceof TextMessage) {
+        count++;
+      }
+    }
+    return Promise.resolve(count);
+  }
+
+  getFileMessagesCount(): Promise<number> {
+    let count: number = 0;
+    for (const message of this.#messages.values()) {
+      if (message instanceof FileMessage) {
+        count++;
+      }
+    }
+    return Promise.resolve(count);
+  }
+
+  getChannelsCount(): Promise<number> {
+    return Promise.resolve(this.#channels.size);
   }
 
   async tick(): Promise<void> {
@@ -136,16 +168,25 @@ export class Database implements DatabaseInterface {
 
     // Read the User-JSON-file and JSON.parse
     let contentsJSON: unknown = {};
-    try {
-      const contents = await readFile(file, 'utf-8');
-      contentsJSON = JSON.parse(contents);
-    } catch {
-      return false;
+
+    let parsedCorrectly = false;
+    while (!parsedCorrectly) {
+      try {
+        const contents = await readFile(file, 'utf-8');
+        contentsJSON = JSON.parse(contents);
+      } catch (error) {
+        console.error('LOAD-ERROR: readFile or JSON Parsing of Users failed!');
+        continue;
+      }
+      parsedCorrectly = true;
     }
 
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsJSON);
-    if (!parsed.success) return false;
+    if (!parsed.success) {
+      console.error('LOAD-ERROR: ZOD SafeParsing of Users failed!');
+      return false;
+    }
 
     // Initiate each User-object and add to this.#users
     for (const i of parsed.data.users) {
@@ -173,18 +214,27 @@ export class Database implements DatabaseInterface {
 
     // Read the Message-JSON-file and JSON.parse
     let contentsJSON: unknown = {};
-    try {
-      const contents = await readFile(file, 'utf-8');
-      contentsJSON = JSON.parse(contents);
-    } catch {
-      return false;
+
+    let parsedCorrectly = false;
+    while (!parsedCorrectly) {
+      try {
+        const contents = await readFile(file, 'utf-8');
+        contentsJSON = JSON.parse(contents);
+      } catch (error) {
+        console.error('LOAD-ERROR: readFile or JSON Parsing of Messages failed!');
+        continue;
+      }
+      parsedCorrectly = true;
     }
 
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z
       .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
       .safeParse(contentsJSON);
-    if (!parsed.success) return false;
+    if (!parsed.success) {
+      console.error('LOAD-ERROR: ZOD SafeParsing of Messages failed!');
+      return false;
+    }
 
     // Initiate each TextMessage-object and add to this.#messages
     for (const i of parsed.data.textMessages) {
@@ -206,16 +256,25 @@ export class Database implements DatabaseInterface {
 
     // Read the Channel-JSON-file and JSON.parse
     let contentsJSON: unknown = {};
-    try {
-      const contents = await readFile(file, 'utf-8');
-      contentsJSON = JSON.parse(contents);
-    } catch {
-      return false;
+
+    let parsedCorrectly = false;
+    while (!parsedCorrectly) {
+      try {
+        const contents = await readFile(file, 'utf-8');
+        contentsJSON = JSON.parse(contents);
+      } catch (error) {
+        console.error('LOAD-ERROR: readFile or JSON Parsing of Channels failed!');
+        continue;
+      }
+      parsedCorrectly = true;
     }
 
     // Convert the parsed document into valid Typescript-types with ZOD
     const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsJSON);
-    if (!parsed.success) return false;
+    if (!parsed.success) {
+      console.error('LOAD-ERROR: ZOD SafeParsing of Channels failed!');
+      return false;
+    }
 
     // Initiate each Channel-object and add to this.#channels
     for (const i of parsed.data.channels) {
@@ -277,11 +336,9 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  async removeUser(email: string, save: boolean = true): Promise<boolean> {
+  async removeUser(email: string, save: boolean = true, purge: boolean = false): Promise<boolean> {
     // We need to ensure CONSISTENCY
     // Users should be removed from the Channel userIDs as well
-    // The Messages of the User shall be deleted!
-    // Other option: Replace sender with 'deleted'
 
     // Does the User exist? Else FALSE
     if (!this.#users.has(email)) return false;
@@ -289,25 +346,42 @@ export class Database implements DatabaseInterface {
     // Remove the User from the Database
     this.#users.delete(email);
 
-    // Remove all the Messages sent by the User
-    const removedMessageIDs = new Set<number>();
-    for (const message of this.#messages.values()) {
-      if (message._senderID === email) {
-        // The Message was sent by the User, so remove it
-        removedMessageIDs.add(message._id);
-        this.#messages.delete(message._id);
-      }
-    }
-
-    // Remove the User from all Channels
-    // Remove the Removed Messages from the corresponding Channel
-    for (const channel of this.#channels.values()) {
-      channel.removeUser(email);
-
-      for (const messageID of channel.messagesIDs) {
-        if (removedMessageIDs.has(messageID)) {
-          channel.removeMessage(messageID);
+    if (purge) {
+      // Purge Option: The Messages of the User shall be deleted!
+      // Remove all the Messages sent by the User
+      const removedMessageIDs = new Set<number>();
+      for (const message of this.#messages.values()) {
+        if (message._senderID === email) {
+          // The Message was sent by the User, so remove it
+          removedMessageIDs.add(message._id);
+          this.#messages.delete(message._id);
         }
+      }
+
+      // Remove the User from all Channels
+      // Remove the Removed Messages from the corresponding Channel
+      for (const channel of this.#channels.values()) {
+        channel.removeUser(email);
+
+        for (const messageID of channel.messagesIDs) {
+          if (removedMessageIDs.has(messageID)) {
+            channel.removeMessage(messageID);
+          }
+        }
+      }
+    } else {
+      // Non-Purge Option: Replace sender with 'deleted-user'
+
+      for (const message of this.#messages.values()) {
+        if (message._senderID === email) {
+          // The Message was sent by the User, anonymize it
+          message.anonymizeSender();
+        }
+      }
+
+      // Remove the User from all Channels
+      for (const channel of this.#channels.values()) {
+        channel.removeUser(email);
       }
     }
 
@@ -319,45 +393,45 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  userExists(email: string): boolean {
-    return this.#users.has(email);
+  userExists(email: string): Promise<boolean> {
+    return Promise.resolve(this.#users.has(email));
   }
 
-  getUser(email: string): User | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.clone();
-    return undefined;
+  getUser(email: string): Promise<User | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.clone());
+    return Promise.resolve(undefined);
   }
 
-  getUsername(email: string): string | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.username;
-    return undefined;
+  getUsername(email: string): Promise<string | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.username);
+    return Promise.resolve(undefined);
   }
 
-  getHashedPass(email: string): string | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.hashedPass;
-    return undefined;
+  getHashedPass(email: string): Promise<string | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.hashedPass);
+    return Promise.resolve(undefined);
   }
 
-  getPermissions(email: string): Set<number> | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.channelIDs;
-    return undefined;
+  getPermissions(email: string): Promise<Set<number> | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.channelIDs);
+    return Promise.resolve(undefined);
   }
 
-  hasPermission(email: string, id: number): boolean {
+  hasPermission(email: string, id: number): Promise<boolean> {
     // If the User or the Channel does not exist, return FALSE
-    if (!this.#users.has(email)) return false;
-    if (!this.#channels.has(id)) return false;
+    if (!this.#users.has(email)) return Promise.resolve(false);
+    if (!this.#channels.has(id)) return Promise.resolve(false);
     if (this.#users.get(email)!.channelIDs.has(id) !== this.#channels.get(id)!.userIDs.has(email)) {
       // The Permissions from the User and from the Channel do not match
       // This is an INCONSISTENCY in out Database, and should not happen!
-      console.log('CON-ERROR: Database Inconsistency with User ' + email + ' and Channel ' + String(id));
+      console.error('CON-ERROR: Database Inconsistency with User ' + email + ' and Channel ' + String(id));
     }
-    return this.#users.get(email)!.channelIDs.has(id);
+    return Promise.resolve(this.#users.get(email)!.channelIDs.has(id));
   }
 
-  getLastSeenDate(email: string): Date | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.lastSeenUtcTimestamp;
-    return undefined;
+  getLastSeenDate(email: string): Promise<Date | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.lastSeenUtcTimestamp);
+    return Promise.resolve(undefined);
   }
 
   async updateLastSeenDate(email: string, date?: Date | undefined): Promise<boolean> {
@@ -369,14 +443,14 @@ export class Database implements DatabaseInterface {
       // If the User exists, change the timestamp and save the changes of this.#users, return TRUE
       this.#users.get(email)!.setLastSeenUtcTimestamp(new_date);
       await this.saveUsers(this.#folderPath.concat('/users.json'));
-      return true;
+      return Promise.resolve(true);
     }
-    return false;
+    return Promise.resolve(false);
   }
 
-  getTerminationDate(email: string): Date | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.selfDestructAtUtcTimestamp;
-    return undefined;
+  getTerminationDate(email: string): Promise<Date | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.selfDestructAtUtcTimestamp);
+    return Promise.resolve(undefined);
   }
 
   async setTerminationDate(email: string, extra_days: number): Promise<boolean> {
@@ -390,9 +464,9 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  getActiveChannel(email: string): number | null | undefined {
-    if (this.#users.has(email)) return this.#users.get(email)!.activeChannel;
-    return undefined;
+  getActiveChannel(email: string): Promise<number | null | undefined> {
+    if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.activeChannel);
+    return Promise.resolve(undefined);
   }
 
   async setActiveChannel(email: string, channel: number | null): Promise<boolean> {
@@ -418,7 +492,7 @@ export class Database implements DatabaseInterface {
         const success = await this.removeUser(user.email, false);
         if (!success) {
           // Case INCONSISTENCY: The User is in the database, but could not be deleted?
-          console.log('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
+          console.error('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
         }
         result.add(user.email);
       }
@@ -452,7 +526,7 @@ export class Database implements DatabaseInterface {
 
       if (!success) {
         // Case INCONSISTENCY: Message in Channel did not exist
-        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' when removing Channel ' + String(id));
+        console.error('CON-ERROR: Expected Message ' + String(messageID) + ' when removing Channel ' + String(id));
       }
     }
 
@@ -464,7 +538,7 @@ export class Database implements DatabaseInterface {
         channel.removeUser(userID);
       } else {
         // Case INCONSISTENCY: User in Channel did not exist
-        console.log('CON-ERROR: Expected User ' + userID + ' when removing Channel ' + String(id));
+        console.error('CON-ERROR: Expected User ' + userID + ' when removing Channel ' + String(id));
       }
     }
 
@@ -477,18 +551,18 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  channelExists(id: number): boolean {
-    return this.#channels.has(id);
+  channelExists(id: number): Promise<boolean> {
+    return Promise.resolve(this.#channels.has(id));
   }
 
-  getChannel(id: number): Channel | undefined {
-    if (this.#channels.has(id)) return this.#channels.get(id)!.clone();
-    return undefined;
+  getChannel(id: number): Promise<Channel | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.clone());
+    return Promise.resolve(undefined);
   }
 
-  getChannelDisplay(id: number): string | undefined {
-    if (this.#channels.has(id)) return this.#channels.get(id)!.displayName;
-    return undefined;
+  getChannelDisplay(id: number): Promise<string | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.displayName);
+    return Promise.resolve(undefined);
   }
 
   async addUserToChannel(email: string, id: number): Promise<boolean> {
@@ -501,7 +575,7 @@ export class Database implements DatabaseInterface {
     const success_C = this.#channels.get(id)!.addUser(email);
     if (success_U !== success_C) {
       // Case INCONSISTENCY: User was already in Channel, but not vice versa
-      console.log('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
+      console.error('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
     }
 
     // Save the changes of this.#users and this.#channels, return TRUE
@@ -515,14 +589,14 @@ export class Database implements DatabaseInterface {
     // Return FALSE if the User or Channel do not exist
     if (!this.#users.has(email)) return false;
     if (!this.#channels.has(id)) return false;
-    if (!this.hasPermission(email, id)) return false;
+    if (!(await this.hasPermission(email, id))) return false;
 
     // Revoke the permission of the User, and remove the User from the Channel
     const success_U = this.#users.get(email)!.removeChannelID(id);
     const success_C = this.#channels.get(id)!.removeUser(email);
     if (success_U !== success_C) {
       // Case INCONSISTENCY: User was already in Channel, but not vice versa
-      console.log('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
+      console.error('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
     }
 
     // Save the changes of this.#users and this.#channels, return TRUE
@@ -542,15 +616,15 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  getChannelParticipants(id: number): Set<string> | undefined {
-    if (!this.#channels.has(id)) return undefined;
-    return this.#channels.get(id)!.userIDs;
+  getChannelParticipants(id: number): Promise<Set<string> | undefined> {
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.#channels.get(id)!.userIDs);
   }
 
-  getChannelMessages(id: number, k?: number | undefined): Message[] | undefined {
+  getChannelMessages(id: number, k?: number | undefined): Promise<Message[] | undefined> {
     // If Channel does not exist or K is negative, return UNDEFINED
-    if (!this.#channels.has(id)) return undefined;
-    if (k !== undefined && k <= 0) return undefined;
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    if (k !== undefined && k <= 0) return Promise.resolve(undefined);
 
     // Return at most min(k, #messages) messages
     const messageIDs: number[] = this.#channels.get(id)!.messagesIDs;
@@ -564,14 +638,14 @@ export class Database implements DatabaseInterface {
       // If iterator = length - 1, select the first message (length - 1 - length + 1 = 0)
       const messageID: number = messageIDs[messageIDs.length - 1 - iterator]!;
       if (this.#messages.has(messageID)) {
-        result.push(this.getMessage(messageID)!);
+        result.push(this.#messages.get(messageID)!);
       } else {
         // Case INCONSISTENCY: Message in Channel did not exist
-        console.log('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
+        console.error('CON-ERROR: Expected Message ' + String(messageID) + ' in Channel ' + String(id));
       }
     }
 
-    return result;
+    return Promise.resolve(result);
   }
 
   async removeEmptyChannels(): Promise<Set<number>> {
@@ -582,7 +656,7 @@ export class Database implements DatabaseInterface {
         const success = await this.removeChannel(channel.id, false);
         if (!success) {
           // Case INCONSISTENCY: The Channel is in the database, but could not be deleted?
-          console.log('CON-ERROR: RemoveChannel ' + String(channel.id) + ' returned FALSE in removeEmptyChannels');
+          console.error('CON-ERROR: RemoveChannel ' + String(channel.id) + ' returned FALSE in removeEmptyChannels');
         }
         result.add(channel.id);
       }
@@ -601,22 +675,22 @@ export class Database implements DatabaseInterface {
 
     // Calculate and increment the nextMessageIndex
     const messageID: number = this.#nextMessageIndex;
-    if (!this.#messages.has(messageID)) {
+    if (this.#messages.has(messageID)) {
       // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
-      console.log(
+      console.error(
         'CON-ERROR: nextMessageIndex ' +
           String(this.#nextMessageIndex) +
           ' did already exist! Overwriting old Message...',
       );
     }
-    this.#nextMessageIndex++;
+    this.#nextMessageIndex = this.#nextMessageIndex + 1;
 
     // Create the TextMessage object, and add it to this.#messages, and to messageIDs in the Channel
     const message: Message = new TextMessage(text, messageID, senderID, channelID, new Date(Date.now()));
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
-      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+      console.error('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
     }
     this.#messages.set(messageID, message);
 
@@ -631,8 +705,9 @@ export class Database implements DatabaseInterface {
   async sendFileMessage(
     senderID: string,
     channelID: number,
-    path: string,
+    content: Uint8Array,
     freqtable: Map<string, number>,
+    path?: string,
   ): Promise<number | undefined> {
     // If the User or Channel do not exist, return UNDEFINED
     if (!this.#users.has(senderID)) return undefined;
@@ -640,39 +715,115 @@ export class Database implements DatabaseInterface {
 
     // Calculate and increment the nextMessageIndex
     const messageID: number = this.#nextMessageIndex;
-    if (!this.#messages.has(messageID)) {
+    if (this.#messages.has(messageID)) {
       // Case INCONSISTENCY: nextMessageIndex did already exist in the Database?
-      console.log(
+      console.error(
         'CON-ERROR: nextMessageIndex ' +
           String(this.#nextMessageIndex) +
           ' did already exist! Overwriting old Message...',
       );
     }
-    this.#nextMessageIndex++;
+    this.#nextMessageIndex = this.#nextMessageIndex + 1;
+
+    let savePath = this.#folderPath.concat('/attachments/' + String(messageID) + '.json');
+    if (path !== undefined) savePath = path;
 
     // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
-    const message: Message = new FileMessage(path, messageID, senderID, channelID, new Date(Date.now()));
+    const message: Message = new FileMessage(savePath, messageID, senderID, channelID, new Date(Date.now()));
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
-      console.log('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
+      console.error('CON-ERROR: Unexptected Message ' + String(messageID) + ' in Channel ' + String(channelID));
     }
     this.#messages.set(messageID, message);
 
-    // Save the changes of this.#channels and this.#messages
+    // Save the changes of this.#channels and this.#messages, and write the file to savePath
+    await writeFile(
+      savePath,
+      JSON.stringify({
+        frequency_table: Array.from(freqtable.entries()),
+        data: Array.from(content.values()),
+      }),
+    );
     await this.saveMessages(this.#folderPath.concat('/messages.json'));
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
 
     return messageID;
   }
 
-  getMessage(id: number): Message | undefined {
-    if (this.#messages.has(id)) return this.#messages.get(id)!;
-    return undefined;
+  getMessage(id: number): Promise<Message | undefined> {
+    if (this.#messages.has(id)) return Promise.resolve(this.#messages.get(id)!);
+    return Promise.resolve(undefined);
   }
 
-  messageLookup(date: Date, k?: number | undefined, user?: User | undefined, channel?: Channel | undefined): Message[] {
-    throw new Error('Method not implemented.');
+  messageLookup(date: Date, k: number, channel: number): Promise<Message[]> {
+    if (!this.#channels.has(channel)) return Promise.resolve(new Array<Message>());
+    if (k <= 0) return Promise.resolve(new Array<Message>());
+
+    const queryValue = date.valueOf();
+    const searchArray: number[] = this.#channels.get(channel)!.messagesIDs;
+
+    let MIN: number = 0;
+    let MAX: number = searchArray.length - 1;
+    let MID: number | undefined = undefined;
+    while (MIN <= MAX) {
+      MID = Math.round((MIN + MAX) / 2);
+      const messageValue: number = this.#messages.get(searchArray[MID]!)!._timestamp.valueOf();
+      if (queryValue === messageValue) break;
+      else if (queryValue < messageValue) {
+        MAX = MID - 1;
+      } else {
+        MIN = MID + 1;
+      }
+    }
+
+    if (MID === undefined) return Promise.resolve(new Array<Message>());
+    if (MID < Math.round(k / 2)) return Promise.resolve(searchArray.slice(0, k).map((id) => this.#messages.get(id)!));
+    if (MID > searchArray.length - 1 - Math.round(k / 2))
+      return Promise.resolve(searchArray.slice(-1 * k, searchArray.length).map((id) => this.#messages.get(id)!));
+    return Promise.resolve(
+      searchArray.slice(MID - Math.ceil(k / 2), MID + Math.floor(k / 2)).map((id) => this.#messages.get(id)!),
+    );
+  }
+
+  async getFileFromDatabase(messageID: number): Promise<[Uint8Array, Map<string, number>] | undefined> {
+    if (!this.#messages.has(messageID)) return undefined;
+    const message: Message = this.#messages.get(messageID)!;
+    if (!(message instanceof FileMessage)) return undefined;
+    const filePath: string = message.path;
+
+    let contents = '';
+    try {
+      contents = await readFile(filePath, 'utf-8');
+    } catch {
+      console.error('LOAD-ERROR: readFile of getFileFromDatabase failed for Message ' + String(messageID));
+      // Het bestand kan niet gelezen worden, return LEGE ARRAY
+      return [new Uint8Array(), new Map()];
+    }
+    let contentsJSON: unknown = {};
+    try {
+      contentsJSON = JSON.parse(contents);
+    } catch {
+      console.error('LOAD-ERROR: JSON Parsing of getFileFromDatabase failed for Message ' + String(messageID));
+      return [new Uint8Array(), new Map()];
+    }
+
+    // Convert the parsed document into the valid Frequency Table and UInt8Array
+    const parsed = z
+      .object({ frequency_table: z.array(z.tuple([z.string(), z.number()])), data: z.number().array() })
+      .safeParse(contentsJSON);
+    if (!parsed.success) {
+      console.error('LOAD-ERROR: ZOD SafeParsing of getFileFromDatabase failed for Message ' + String(messageID));
+      return [new Uint8Array(), new Map()];
+    }
+
+    const data = new Uint8Array(parsed.data.data);
+    const frequency_table = new Map<string, number>();
+    for (const entry of parsed.data.frequency_table) {
+      frequency_table.set(entry[0]!, entry[1]!);
+    }
+
+    return [data, frequency_table];
   }
 
   /**
@@ -688,5 +839,30 @@ export class Database implements DatabaseInterface {
    */
   get folderPath(): string {
     return this.#folderPath;
+  }
+
+  /**
+   * Creates the test-files for the Database.spec-test-cases
+   */
+  static async createTestDatabase() {
+    const DB = new Database();
+    DB.setFolderPath('assets/test');
+
+    await DB.addChannel(1, 'main');
+    await DB.addChannel(2, 'database');
+
+    await DB.addUser('userA', 'userA', 'hashedPassA', 5000);
+    await DB.addUser('userB', 'userB', 'hashedPassB', 0);
+
+    await DB.addUserToChannel('userA', 1);
+    await DB.addUserToChannel('userA', 2);
+    await DB.addUserToChannel('userB', 1);
+
+    await DB.setActiveChannel('userA', 1);
+    await DB.setActiveChannel('userB', 1);
+
+    await DB.sendTextMessage('userA', 1, 'Hallo!');
+    await DB.sendTextMessage('userB', 1, 'Hoi Hoi');
+    await DB.sendTextMessage('userA', 2, 'Zo leeg...');
   }
 }
