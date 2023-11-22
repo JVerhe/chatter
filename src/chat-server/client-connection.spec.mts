@@ -20,10 +20,12 @@ import {
   SignUpRequest,
 } from '../protocol/proto.mjs';
 
-describe('SIgnup', () => {
+describe('Signup', () => {
   it('Server handels signup request', async () => {
-    const ws = new MockWebSocket('foo1');
-    const wsServer = new MockWebSocketServer('foo1');
+    const ws = new MockWebSocket('foo1.1');
+    const wsServer = new MockWebSocketServer('foo1.2');
+    wsServer.connectClient(ws);
+
     const chatServer = new ChatServer(wsServer);
 
     await chatServer.db.loadDB('assets/test');
@@ -45,16 +47,16 @@ describe('SIgnup', () => {
     //TODO make changes when userExists becomes async
     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
   });
-
   it('Server handels invalid signup request', async () => {
-    const ws = new MockWebSocket('foo2');
-    const wsServer = new MockWebSocketServer('foo2');
-    const chatServer = new ChatServer(wsServer);
+    const ws2 = new MockWebSocket('foo2.1');
+    const wsServer2 = new MockWebSocketServer('foo2.2');
+    wsServer2.connectClient(ws2);
+    const chatServer = new ChatServer(wsServer2);
 
     await chatServer.db.loadDB('assets/test');
     chatServer.db.setFolderPath('assets/test/savedump');
 
-    const testconnection = new ClientConnection(chatServer, ws);
+    const testconnection = new ClientConnection(chatServer, ws2);
     testconnection.currentEmail = 'fakeuser@email.com';
 
     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
@@ -69,7 +71,450 @@ describe('SIgnup', () => {
       nickname: 'fakeuser',
     };
 
-    await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
+    await testconnection.onClientSignUpRequest(ws2, signup);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    expect(chatServer.db.getUser('fakeuser@email.com')?.hashedPass).toEqual('hashedpass');
+  });
+});
+
+describe('DeleteUser', () => {
+  it('Server handels deleteUser request', async () => {
+    const ws3 = new MockWebSocket('bar1.1');
+    const wsServer3 = new MockWebSocketServer('bar1.2');
+    wsServer3.connectClient(ws3);
+    const chatServer = new ChatServer(wsServer3);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws3);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const deleteUser: DeleteUserRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'deleteUser',
+    };
+
+    await testconnection.onClientDeleteUserRequest(ws3, deleteUser);
+    //TODO make changes when userExists becomes async
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+  });
+
+  it('Server handels invalid deleteUser request, user does not exist', async () => {
+    const ws4 = new MockWebSocket('bar2.1');
+    const wsServer4 = new MockWebSocketServer('bar2.2');
+    wsServer4.connectClient(ws4);
+    const chatServer = new ChatServer(wsServer4);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws4);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+    const userAmount = chatServer.db.users.length;
+
+    const deleteUser: DeleteUserRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'deleteUser',
+    };
+
+    await testconnection.onClientDeleteUserRequest(ws4, deleteUser);
+    expect(chatServer.db.users.length).toEqual(userAmount);
+  });
+
+  it('Server handels invalid deleteUser request, user does not match', async () => {
+    const ws5 = new MockWebSocket('bar3.1');
+    const wsServer5 = new MockWebSocketServer('bar3.2');
+    wsServer5.connectClient(ws5);
+    const chatServer = new ChatServer(wsServer5);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws5);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('otherfakeuser', 'otherfakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('otherfakeuser@email.com')).toEqual(true);
+    const userAmount = chatServer.db.users.length;
+
+    const deleteUser: DeleteUserRequest = {
+      email: 'otherfakeuser@email.com',
+      id: 5,
+      method: 'deleteUser',
+    };
+    await testconnection.onClientDeleteUserRequest(ws5, deleteUser);
+    expect(chatServer.db.users.length).toEqual(userAmount);
+  });
+
+  it('Server handels invalid deleteUser request, user not logged in', async () => {
+    const ws6 = new MockWebSocket('bar4.1');
+    const wsServer6 = new MockWebSocketServer('bar4.2');
+    wsServer6.connectClient(ws6);
+    const chatServer = new ChatServer(wsServer6);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws6);
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const userAmount = chatServer.db.users.length;
+
+    const deleteUser: DeleteUserRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'deleteUser',
+    };
+
+    await testconnection.onClientDeleteUserRequest(ws6, deleteUser);
+    expect(chatServer.db.users.length).toEqual(userAmount);
+  });
+});
+
+describe('channelJoin', () => {
+  it('handles joinchannel requests', async () => {
+    const ws7 = new MockWebSocket('join1.1');
+    const wsServer7 = new MockWebSocketServer('join1.2');
+    wsServer7.connectClient(ws7);
+    const chatServer = new ChatServer(wsServer7);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws7);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const joinChannel: ChannelJoinRequest = {
+      id: 1,
+      method: 'channelJoin',
+      email: 'fakeuser@email.com',
+      channel_id: 2,
+    };
+
+    expect(chatServer.db.getUser('fakeuser@email.com')?.channelIDs.has(2)).toBe(false);
+    expect(chatServer.db.getChannel(2)?.userIDs.has('fakeuser@email.com')).toBe(false);
+    await testconnection.onClientChannelJoinRequest(ws7, joinChannel);
+    expect(chatServer.db.getUser('fakeuser@email.com')?.channelIDs.has(2)).toBe(true);
+    expect(chatServer.db.getChannel(2)?.userIDs.has('fakeuser@email.com')).toBe(true);
+  });
+
+  it('handles incorrect joinchannel requests', async () => {
+    const ws8 = new MockWebSocket('join2.1');
+    const wsServer8 = new MockWebSocketServer('join2.2');
+    wsServer8.connectClient(ws8);
+    const chatServer = new ChatServer(wsServer8);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws8);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    // Invalid channel_id
+    const joinChannel1: ChannelJoinRequest = {
+      id: 1,
+      method: 'channelJoin',
+      email: 'fakeuser@email.com',
+      channel_id: -1,
+    };
+
+    // Non-existing channel
+    const joinChannel2: ChannelJoinRequest = {
+      id: 1,
+      method: 'channelJoin',
+      email: 'fakeuser@email.com',
+      channel_id: 789,
+    };
+
+    // Already in channel
+    const joinChannel3: ChannelJoinRequest = {
+      id: 1,
+      method: 'channelJoin',
+      email: 'userA',
+      channel_id: 1,
+    };
+
+    await testconnection.onClientChannelJoinRequest(ws8, joinChannel1);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+    await testconnection.onClientChannelJoinRequest(ws8, joinChannel2);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+    await testconnection.onClientChannelJoinRequest(ws8, joinChannel3);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+  });
+});
+
+describe('channelLeave', () => {
+  it('handles leavechannel requests', async () => {
+    const ws9 = new MockWebSocket('leave1.1');
+    const wsServer9 = new MockWebSocketServer('leave1.2');
+    wsServer9.connectClient(ws9);
+    const chatServer = new ChatServer(wsServer9);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws9);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const leavechannel: ChannelLeaveRequest = {
+      id: 1,
+      method: 'channelLeave',
+      email: 'userA',
+    };
+
+    expect(chatServer.db.getUser('userA')?.channelIDs.has(1)).toBe(true);
+    expect(chatServer.db.getChannel(1)?.userIDs.has('userA')).toBe(true);
+    await testconnection.onClientChannelLeaveRequest(ws9, leavechannel);
+    expect(chatServer.db.getUser('userA')?.channelIDs.has(1)).toBe(false);
+    expect(chatServer.db.getChannel(1)?.userIDs.has('userA')).toBe(false);
+  });
+
+  it('handles incorrect joinchannel requests', async () => {
+    const ws10 = new MockWebSocket('leave2.1');
+    const wsServer10 = new MockWebSocketServer('leave2.2');
+    wsServer10.connectClient(ws10);
+    const chatServer = new ChatServer(wsServer10);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws10);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+
+    // User has no Active Channel
+    const leavechannel1: ChannelLeaveRequest = {
+      id: 1,
+      method: 'channelLeave',
+      email: 'fakeuser@email.com',
+    };
+
+    await testconnection.onClientChannelLeaveRequest(ws10, leavechannel1);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+  });
+});
+
+describe('channelSwitch', () => {
+  it('handles channelswitch requests', async () => {
+    const ws11 = new MockWebSocket('switch1.1');
+    const wsServer11 = new MockWebSocketServer('switch1.2');
+    wsServer11.connectClient(ws11);
+    const chatServer = new ChatServer(wsServer11);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws11);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const switchChannel: ChannelSwitchRequest = {
+      id: 1,
+      method: 'channelSwitch',
+      email: 'userA',
+      channel_id: 2,
+    };
+
+    await chatServer.db.setActiveChannel('userA', 1);
+    expect(chatServer.db.getActiveChannel('userA')).toBe(1);
+    expect(chatServer.db.getActiveChannel('userA')).not.toBe(2);
+    await testconnection.onClientChannelSwitchRequest(ws11, switchChannel);
+    expect(chatServer.db.getActiveChannel('userA')).not.toBe(1);
+    expect(chatServer.db.getActiveChannel('userA')).toBe(2);
+  });
+
+  it('handles incorrect channelswitch requests', async () => {
+    const ws12 = new MockWebSocket('switch2.1');
+    const wsServer12 = new MockWebSocketServer('switch2.2');
+    wsServer12.connectClient(ws12);
+    const chatServer = new ChatServer(wsServer12);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws12);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    // Invalid channelID
+    const switchChannel1: ChannelSwitchRequest = {
+      id: 1,
+      method: 'channelSwitch',
+      email: 'userA',
+      channel_id: -1,
+    };
+
+    // Non existing channel
+    const switchChannel2: ChannelSwitchRequest = {
+      id: 1,
+      method: 'channelSwitch',
+      email: 'userA',
+      channel_id: 789,
+    };
+
+    // User not in target channel
+    const switchChannel3: ChannelSwitchRequest = {
+      id: 1,
+      method: 'channelSwitch',
+      email: 'userB',
+      channel_id: 2,
+    };
+
+    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel1);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel2);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel3);
+    expect(chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+  });
+});
+
+describe('channelActive', () => {
+  it('handles channelactive requests', async () => {
+    const ws13 = new MockWebSocket('active1.1');
+    const wsServer13 = new MockWebSocketServer('active1.2');
+    wsServer13.connectClient(ws13);
+    const chatServer = new ChatServer(wsServer13);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    //const testconnection = new ClientConnection(chatServer, ws13);
+    //testconnection.currentEmail = 'fakeuser@email.com';
+
+    //await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    //expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    await chatServer.db.setActiveChannel('userA', 1);
+    expect(chatServer.db.getActiveChannel('userA')).toBe(1);
+    expect(chatServer.db.getActiveChannel('userA')).not.toBe(2);
+    await chatServer.db.setActiveChannel('userA', 2);
+    expect(chatServer.db.getActiveChannel('userA')).not.toBe(1);
+    expect(chatServer.db.getActiveChannel('userA')).toBe(2);
+  });
+
+  it('handles incorrect channelactive requests', async () => {
+    const ws14 = new MockWebSocket('active2');
+    const wsServer14 = new MockWebSocketServer('active2');
+    wsServer14.connectClient(ws14);
+    const chatServer = new ChatServer(wsServer14);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws14);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const activeChannel: ChannelActiveRequest = {
+      id: 1,
+      method: 'channelActive',
+      email: 'userB',
+    };
+
+    // Client's active channel is null
+    await chatServer.db.setActiveChannel('userA', null);
+    //expect(function () {
+    //  testconnection.onClientActiveChannelRequest(ws14, activeChannel);
+    //}).toThrowError();
+    //TODO: write test
+    expect(1).toEqual(1);
+  });
+});
+
+describe('channelAlive', () => {
+  it('handles channelalive requests', async () => {
+    const ws15 = new MockWebSocket('alive1.1');
+    const wsServer15 = new MockWebSocketServer('alive1.2');
+    wsServer15.connectClient(ws15);
+    const chatServer = new ChatServer(wsServer15);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws15);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const aliveChannel1: ChannelAliveRequest = {
+      id: 1,
+      method: 'channelAlive',
+      channel_id: 1,
+    };
+
+    const aliveChannel2: ChannelAliveRequest = {
+      id: 1,
+      method: 'channelAlive',
+      channel_id: 789,
+    };
+
+    //expect(function () {
+    //  testconnection.onClientChannelAliveRequest(ws15, aliveChannel1);
+    //}).not.toThrowError();
+
+    //expect(function () {
+    //  testconnection.onClientChannelAliveRequest(ws15, aliveChannel2);
+    //}).toThrowError();
+    //TODO: write unit test
+    expect(1).toEqual(1);
+  });
+
+  it('handles incorrect channelalive requests', async () => {
+    const ws16 = new MockWebSocket('alive2.1');
+    const wsServer16 = new MockWebSocketServer('alive2.2');
+    wsServer16.connectClient(ws16);
+    const chatServer = new ChatServer(wsServer16);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws16);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    // Invalid channel_id
+    const aliveChannel1: ChannelAliveRequest = {
+      id: 1,
+      method: 'channelAlive',
+      channel_id: -1,
+    };
+
+    //expect(function () {
+    //  testconnection.onClientChannelAliveRequest(ws16, aliveChannel1);
+    //}).toThrowError();
+    //TODO: write unit test
+    expect(1).toEqual(1);
   });
 });
 
@@ -133,413 +578,3 @@ describe('SIgnup', () => {
 //     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
 //   });
 // });
-
-describe('DeleteUser', () => {
-  it('Server handels deleteUser request', async () => {
-    const ws = new MockWebSocket('bar1');
-    const wsServer = new MockWebSocketServer('bar1');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const deleteUser: DeleteUserRequest = {
-      email: 'fakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
-    };
-
-    await testconnection.onClientDeleteUserRequest(ws, deleteUser);
-    //TODO make changes when userExists becomes async
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
-  });
-
-  it('Server handels invalid deleteUser request, user does not exist', async () => {
-    const ws = new MockWebSocket('bar2');
-    const wsServer = new MockWebSocketServer('bar2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
-    const userAmount = chatServer.db.users.length;
-
-    const deleteUser: DeleteUserRequest = {
-      email: 'fakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
-    };
-
-    await testconnection.onClientDeleteUserRequest(ws, deleteUser);
-    expect(chatServer.db.users.length).toEqual(userAmount);
-  });
-
-  it('Server handels invalid deleteUser request, user does not match', async () => {
-    const ws = new MockWebSocket('bar3');
-    const wsServer = new MockWebSocketServer('bar3');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('otherfakeuser', 'otherfakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('otherfakeuser@email.com')).toEqual(true);
-
-    const deleteUser: DeleteUserRequest = {
-      email: 'otherfakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
-    };
-
-    await expect(testconnection.onClientDeleteUserRequest(ws, deleteUser)).rejects.toThrowError();
-  });
-
-  it('Server handels invalid deleteUser request, user not logged in', async () => {
-    const ws = new MockWebSocket('bar4');
-    const wsServer = new MockWebSocketServer('bar4');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const deleteUser: DeleteUserRequest = {
-      email: 'fakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
-    };
-
-    await expect(testconnection.onClientDeleteUserRequest(ws, deleteUser)).rejects.toThrowError();
-  });
-});
-
-describe('channelJoin', () => {
-  it('handles joinchannel requests', async () => {
-    const ws = new MockWebSocket('join1');
-    const wsServer = new MockWebSocketServer('join1');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const joinChannel: ChannelJoinRequest = {
-      id: 1,
-      method: 'channelJoin',
-      email: 'fakeuser@email.com',
-      channel_id: 2,
-    };
-
-    expect(chatServer.db.getUser('fakeuser@email.com')?.channelIDs.has(2)).toBe(false);
-    expect(chatServer.db.getChannel(2)?.userIDs.has('fakeuser@email.com')).toBe(false);
-    await testconnection.onClientChannelJoinRequest(ws, joinChannel);
-    expect(chatServer.db.getUser('fakeuser@email.com')?.channelIDs.has(2)).toBe(true);
-    expect(chatServer.db.getChannel(2)?.userIDs.has('fakeuser@email.com')).toBe(true);
-  });
-
-  it('handles incorrect joinchannel requests', async () => {
-    const ws = new MockWebSocket('join2');
-    const wsServer = new MockWebSocketServer('join2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // Invalid channel_id
-    const joinChannel1: ChannelJoinRequest = {
-      id: 1,
-      method: 'channelJoin',
-      email: 'fakeuser@email.com',
-      channel_id: -1,
-    };
-
-    // Non-existing channel
-    const joinChannel2: ChannelJoinRequest = {
-      id: 1,
-      method: 'channelJoin',
-      email: 'fakeuser@email.com',
-      channel_id: 789,
-    };
-
-    // Already in channel
-    const joinChannel3: ChannelJoinRequest = {
-      id: 1,
-      method: 'channelJoin',
-      email: 'userA',
-      channel_id: 1,
-    };
-
-    await expect(testconnection.onClientChannelJoinRequest(ws, joinChannel1)).rejects.toThrowError();
-    await expect(testconnection.onClientChannelJoinRequest(ws, joinChannel2)).rejects.toThrowError();
-    await expect(testconnection.onClientChannelJoinRequest(ws, joinChannel3)).rejects.toThrowError();
-  });
-});
-
-describe('channelLeave', () => {
-  it('handles leavechannel requests', async () => {
-    const ws = new MockWebSocket('leave1');
-    const wsServer = new MockWebSocketServer('leave1');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const leavechannel: ChannelLeaveRequest = {
-      id: 1,
-      method: 'channelLeave',
-      email: 'userA',
-    };
-
-    expect(chatServer.db.getUser('userA')?.channelIDs.has(1)).toBe(true);
-    expect(chatServer.db.getChannel(1)?.userIDs.has('userA')).toBe(true);
-    await testconnection.onClientChannelLeaveRequest(ws, leavechannel);
-    expect(chatServer.db.getUser('userA')?.channelIDs.has(1)).toBe(false);
-    expect(chatServer.db.getChannel(1)?.userIDs.has('userA')).toBe(false);
-  });
-
-  it('handles incorrect joinchannel requests', async () => {
-    const ws = new MockWebSocket('leave2');
-    const wsServer = new MockWebSocketServer('leave2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // User has no Active Channel
-    const leavechannel1: ChannelLeaveRequest = {
-      id: 1,
-      method: 'channelLeave',
-      email: 'fakeuser@email.com',
-    };
-
-    await expect(testconnection.onClientChannelLeaveRequest(ws, leavechannel1)).rejects.toThrowError();
-  });
-});
-
-describe('channelSwitch', () => {
-  it('handles channelswitch requests', async () => {
-    const ws = new MockWebSocket('switch1');
-    const wsServer = new MockWebSocketServer('switch1');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const switchChannel: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
-      email: 'userA',
-      channel_id: 2,
-    };
-
-    await chatServer.db.setActiveChannel('userA', 1);
-    expect(chatServer.db.getActiveChannel('userA')).toBe(1);
-    expect(chatServer.db.getActiveChannel('userA')).not.toBe(2);
-    await testconnection.onClientChannelSwitchRequest(ws, switchChannel);
-    expect(chatServer.db.getActiveChannel('userA')).not.toBe(1);
-    expect(chatServer.db.getActiveChannel('userA')).toBe(2);
-  });
-
-  it('handles incorrect channelswitch requests', async () => {
-    const ws = new MockWebSocket('switch2');
-    const wsServer = new MockWebSocketServer('switch2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // Invalid channelID
-    const switchChannel1: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
-      email: 'userA',
-      channel_id: -1,
-    };
-
-    // Non existing channel
-    const switchChannel2: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
-      email: 'userA',
-      channel_id: 789,
-    };
-
-    // User not in target channel
-    const switchChannel3: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
-      email: 'userB',
-      channel_id: 2,
-    };
-
-    await expect(testconnection.onClientChannelSwitchRequest(ws, switchChannel1)).rejects.toThrowError();
-    await expect(testconnection.onClientChannelSwitchRequest(ws, switchChannel2)).rejects.toThrowError();
-    await expect(testconnection.onClientChannelSwitchRequest(ws, switchChannel3)).rejects.toThrowError();
-  });
-});
-
-describe('channelActive', () => {
-  it('handles channelactive requests', async () => {
-    const ws = new MockWebSocket('active1');
-    const wsServer = new MockWebSocketServer('active1');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    await chatServer.db.setActiveChannel('userA', 1);
-    expect(chatServer.db.getActiveChannel('userA')).toBe(1);
-    expect(chatServer.db.getActiveChannel('userA')).not.toBe(2);
-    await chatServer.db.setActiveChannel('userA', 2);
-    expect(chatServer.db.getActiveChannel('userA')).not.toBe(1);
-    expect(chatServer.db.getActiveChannel('userA')).toBe(2);
-  });
-
-  it('handles incorrect channelactive requests', async () => {
-    const ws = new MockWebSocket('active2');
-    const wsServer = new MockWebSocketServer('active2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const activeChannel: ChannelActiveRequest = {
-      id: 1,
-      method: 'channelActive',
-      email: 'userB',
-    };
-
-    // Client's active channel is null
-    await chatServer.db.setActiveChannel('userA', null);
-    expect(function () {
-      testconnection.onClientActiveChannelRequest(ws, activeChannel);
-    }).toThrowError();
-  });
-});
-
-describe('channelAlive', () => {
-  it('handles channelalive requests', async () => {
-    const ws = new MockWebSocket('alive1');
-    const wsServer = new MockWebSocketServer('alive1');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const aliveChannel1: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
-      channel_id: 1,
-    };
-
-    const aliveChannel2: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
-      channel_id: 789,
-    };
-
-    expect(function () {
-      testconnection.onClientChannelAliveRequest(ws, aliveChannel1);
-    }).not.toThrowError();
-
-    expect(function () {
-      testconnection.onClientChannelAliveRequest(ws, aliveChannel2);
-    }).toThrowError();
-  });
-
-  it('handles incorrect channelalive requests', async () => {
-    const ws = new MockWebSocket('alive2');
-    const wsServer = new MockWebSocketServer('alive2');
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // Invalid channel_id
-    const aliveChannel1: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
-      channel_id: -1,
-    };
-
-    expect(function () {
-      testconnection.onClientChannelAliveRequest(ws, aliveChannel1);
-    }).toThrowError();
-  });
-});

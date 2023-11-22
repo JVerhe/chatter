@@ -179,7 +179,7 @@ export class ClientConnection {
     } else if (!this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      // this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'success');
     } else {
       this.sendResponse(req.id, 'failure', 'alreadyInChannel');
     }
@@ -195,7 +195,7 @@ export class ClientConnection {
     if (ac !== (null && undefined)) {
       await this.server.db.removeUserFromChannel(req.email, ac!);
       this.server.db.getUser(req.email)?.setActiveChannel(null);
-      // this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'success');
     } else {
       this.sendResponse(req.id, 'failure', 'notInChannel');
     }
@@ -210,7 +210,7 @@ export class ClientConnection {
       this.sendResponse(req.id, 'invalid_channel_id');
     } else if (this.server.db.getChannelParticipants(req.channel_id)?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      // this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'success');
     } else {
       this.sendResponse(req.id, 'failure');
     }
@@ -241,7 +241,7 @@ export class ClientConnection {
     const result = this.server.db.channelExists(req.channel_id);
     switch (result) {
       case true: {
-        // this.sendResponse(req.id, 'success', true);
+        this.sendResponse(req.id, 'success', true);
         break;
       }
       case false: {
@@ -282,12 +282,15 @@ export class ClientConnection {
     // debug('Received sign up request %o', req);
     if (this.server.db.userExists(req.email) === true) {
       this.sendResponse(req.id, 'email already registered');
+      return;
     }
     if (this.server.db.userExists(req.email) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
       const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
       await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+      this.sendResponse(req.id, 'success');
+      return;
     }
   }
 
@@ -331,8 +334,9 @@ export class ClientConnection {
       this.sendResponse(req.id, 'users do not match');
       return;
     }
-    //TODO: add clause so not every user can delete every other user
     await this.server.db.removeUser(req.email);
+    this.sendResponse(req.id, 'success');
+    return;
   }
 
   // the optional `result` parameter depends on the request being responded to
