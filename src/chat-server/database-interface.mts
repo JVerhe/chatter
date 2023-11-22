@@ -353,14 +353,13 @@ export interface DatabaseInterface {
   getMessage(id: number): Promise<Message | undefined>;
 
   /**
-   * Returns the (k-best) message(s) that were sent the closest to the given timestamp
+   * Returns the k nearest message(s) that were sent the closest to the given timestamp, in a given channel
    * @param date The Timestamp
-   * @param k [OPTIONAL] The amount of messages (Returns an array if K is set), else DEFAULT K = 1
-   * @param user [OPTIONAL] Only return messages sent by the given User [KEY]
-   * @param channel [OPTIONAL] Only return messages sent in this Channel [KEY]
-   * @returns A Message-array with length K if K was set, else with length 1 if a valid Message was found, or an empty array otherwise
+   * @param k The amount of messages
+   * @param channel Only return messages sent in this Channel [KEY]
+   * @returns A Message-array with length K (or shorter) if a valid Message was found, or an empty array otherwise
    */
-  messageLookup(date: Date, k?: number, user?: string, channel?: number): Promise<Message[]>;
+  messageLookup(date: Date, k: number, channel: number): Promise<Message[]>;
 
   /**
    * Returns the Encoded File-content en the Frequency Table used in the Huffman Encoding

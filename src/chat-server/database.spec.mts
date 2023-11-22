@@ -305,6 +305,26 @@ describe('The Database', () => {
     expect(result[1]).toEqual(freq_table);
   });
 
+  it('returns the correct Messages with MessageLookup', async () => {
+    const DB = new Database();
+    expect(await DB.loadDB('assets/test')).toEqual(true);
+
+    const result1 = await DB.messageLookup(new Date(1698849158000), 1, 1);
+    expect(result1).toHaveLength(1);
+    expect(result1[0]!._id).toEqual(0);
+    const result2 = await DB.messageLookup(new Date(1698849158000), 1, 2);
+    expect(result2).toHaveLength(1);
+    expect(result2[0]!._id).toEqual(2);
+    expect(await DB.messageLookup(new Date(1698849158000), -1000, 1)).toHaveLength(0);
+    expect(await DB.messageLookup(new Date(1698849158000), 1, 369)).toHaveLength(0);
+    const result3 = await DB.messageLookup(new Date(1698849158000), 500, 1);
+    expect(result3).toHaveLength(2);
+    expect(result3[0]!._id).toEqual(0);
+    const result4 = await DB.messageLookup(new Date(1698849158000), 500, 1);
+    expect(result4).toHaveLength(2);
+    expect(result4[0]!._id).toEqual(0);
+  });
+
   it('removes the correct empty channels and expired users', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);

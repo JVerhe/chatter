@@ -721,13 +721,34 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
-  messageLookup(
-    date: Date,
-    k: number | undefined = 1,
-    user?: string | undefined,
-    channel?: number | undefined,
-  ): Promise<Message[]> {
-    throw new Error('Method not implemented.');
+  messageLookup(date: Date, k: number, channel: number): Promise<Message[]> {
+    if (!this.#channels.has(channel)) return Promise.resolve(new Array<Message>());
+    if (k <= 0) return Promise.resolve(new Array<Message>());
+
+    const queryValue = date.valueOf();
+    const searchArray: number[] = this.#channels.get(channel)!.messagesIDs;
+
+    let MIN: number = 0;
+    let MAX: number = searchArray.length - 1;
+    let MID: number | undefined = undefined;
+    while (MIN <= MAX) {
+      MID = Math.round((MIN + MAX) / 2);
+      const messageValue: number = this.#messages.get(searchArray[MID]!)!._timestamp.valueOf();
+      if (queryValue === messageValue) break;
+      else if (queryValue < messageValue) {
+        MAX = MID - 1;
+      } else {
+        MIN = MID + 1;
+      }
+    }
+
+    if (MID === undefined) return Promise.resolve(new Array<Message>());
+    if (MID < Math.round(k / 2)) return Promise.resolve(searchArray.slice(0, k).map((id) => this.#messages.get(id)!));
+    if (MID > searchArray.length - 1 - Math.round(k / 2))
+      return Promise.resolve(searchArray.slice(-1 * k, searchArray.length).map((id) => this.#messages.get(id)!));
+    return Promise.resolve(
+      searchArray.slice(MID - Math.ceil(k / 2), MID + Math.floor(k / 2)).map((id) => this.#messages.get(id)!),
+    );
   }
 
   async getFileFromDatabase(messageID: number): Promise<[Uint8Array, Map<string, number>] | undefined> {
