@@ -4,15 +4,14 @@
 /*
  * Example of how you can implement the compression-decompression algorithm
  */
-/*
-const message =
+/* const message =
   'This is an example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.';
 const compressionInformation = doCompression(message);
 const byteStream = compressionInformation[0]!;
 const bitStreamLength = compressionInformation[1];
 const frequencyTable = compressionInformation[2];
 console.log('Message: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[0]); // Original message
-console.log('Compression rate: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[1]); // Compression rate ~= 0.535
+console.log('Compression rate: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[1]); // Compression rate ~= 2.18
 */
 
 import {
@@ -52,6 +51,6 @@ export function doDecompression(
   const startNode = MakeTree(nodeTable);
   const bitRepresentationToValue = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[1];
   const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength);
-  const compressionRate = byteStream.length / message.length;
+  const compressionRate = (byteStream.length + 9 * frequencyTable.length) / message.length; // 1 byte for the character, 8 bytes for the count
   return [message, compressionRate];
 }

@@ -5,6 +5,7 @@ import { User } from './user.mjs';
 import { Message, TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
 import type { DatabaseInterface } from './database-interface.mjs';
+import { CronJob } from 'cron';
 
 export class Database implements DatabaseInterface {
   #users: Map<string, User>;
@@ -12,6 +13,7 @@ export class Database implements DatabaseInterface {
   #channels: Map<number, Channel>;
   #folderPath: string;
   #nextMessageIndex: number;
+  #cronjob: CronJob;
 
   constructor() {
     this.#users = new Map();
@@ -19,6 +21,7 @@ export class Database implements DatabaseInterface {
     this.#channels = new Map();
     this.#folderPath = '';
     this.#nextMessageIndex = 0;
+    this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
   }
 
   getUsersArray(): Promise<User[]> {
@@ -109,8 +112,8 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
-    await this.removeEmptyChannels();
     await this.removeExpiredUsers();
+    await this.removeEmptyChannels();
   }
 
   /**
@@ -484,7 +487,7 @@ export class Database implements DatabaseInterface {
     const result = new Set<string>();
 
     for (const user of this.#users.values()) {
-      if (user.SelfDestructAtUtcTimestamp.valueOf() < new Date(Date.now()).valueOf()) {
+      if (user.selfDestructAtUtcTimestamp.valueOf() < new Date(Date.now()).valueOf()) {
         // The Users SelfDestructTime has passed. It should be removed
         const success = await this.removeUser(user.email, false);
         if (!success) {

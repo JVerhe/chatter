@@ -32,7 +32,6 @@ export const ChannelJoinRequest = BaseClientRequest.extend({
 });
 export const ChannelLeaveRequest = BaseClientRequest.extend({
   method: z.literal('channelLeave'),
-  channel_id: z.number(),
   email: z.string(),
 });
 export const ChannelSwitchRequest = BaseClientRequest.extend({
@@ -40,9 +39,8 @@ export const ChannelSwitchRequest = BaseClientRequest.extend({
   channel_id: z.number(),
   email: z.string(),
 });
-export const ChannelCheckRequest = BaseClientRequest.extend({
-  method: z.literal('channelCheck'),
-  channel_id: z.number(),
+export const ChannelActiveRequest = BaseClientRequest.extend({
+  method: z.literal('channelActive'),
   email: z.string(),
 });
 export const ChannelAliveRequest = BaseClientRequest.extend({
@@ -62,10 +60,18 @@ export const SignUpRequest = BaseClientRequest.extend({
 });
 export const SentFileRequest = BaseClientRequest.extend({
   method: z.literal('sentFile'),
+  filename: z.string(),
   channel_id: z.number(),
   bitsToNumbers: z.array(z.number()),
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
+  email: z.string(),
+});
+
+export const AskFileRequest = BaseClientRequest.extend({
+  method: z.literal('askFile'),
+  channel_id: z.number(),
+  message_id: z.number(),
   email: z.string(),
 });
 export const DeleteUserRequest = BaseClientRequest.extend({
@@ -80,11 +86,12 @@ export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
 export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
 export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
-export type ChannelCheckRequest = z.infer<typeof ChannelCheckRequest>;
+export type ChannelActiveRequest = z.infer<typeof ChannelActiveRequest>;
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 export type LookupRequest = z.infer<typeof LookupRequest>;
 export type SignUpRequest = z.infer<typeof SignUpRequest>;
 export type SentFileRequest = z.infer<typeof SentFileRequest>;
+export type AskFileRequest = z.infer<typeof AskFileRequest>;
 export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
 
 export const ClientRequest = z.discriminatedUnion('method', [
@@ -94,11 +101,12 @@ export const ClientRequest = z.discriminatedUnion('method', [
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
-  ChannelCheckRequest,
+  ChannelActiveRequest,
   ChannelAliveRequest,
   LookupRequest,
   SignUpRequest,
   SentFileRequest,
+  AskFileRequest,
   DeleteUserRequest,
 ]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
@@ -110,11 +118,12 @@ export interface IClientRequests {
   channelJoin: ChannelJoinRequest;
   channelLeave: ChannelLeaveRequest;
   channelSwitch: ChannelSwitchRequest;
-  channelCheck: ChannelCheckRequest;
+  channelActive: ChannelActiveRequest;
   channelAlive: ChannelAliveRequest;
   lookupMessage: LookupRequest;
   signUp: SignUpRequest;
   sentFile: SentFileRequest;
+  askFile: AskFileRequest;
   deleteUser: DeleteUserRequest;
 }
 
@@ -126,6 +135,9 @@ export const ServerResultCode = z.enum([
   'login required',
   'email already registered',
   'already logged in',
+  'failure',
+  'users do not match',
+  'invalid_channel_id',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 
@@ -138,6 +150,28 @@ export const ServerResponse = z.object({
   result: z.unknown().optional(),
 });
 export type ServerResponse = z.infer<typeof ServerResponse>;
+
+export const FileMessage = z.object({
+  id: z.number(),
+  senderID: z.string(),
+  channelID: z.number(),
+  sendAtUtcTimestamp: z.date(),
+  path: z.string(),
+  message_type: z.literal('FileMessage'),
+});
+export const TextMessage = z.object({
+  id: z.number(),
+  senderID: z.string(),
+  channelID: z.number(),
+  sendAtUtcTimestamp: z.date(),
+  text: z.string(),
+  message_type: z.literal('TextMessage'),
+});
+export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMessage]);
+
+export const LookupMessageResult = z.array(Message);
+
+export type LookupMessageResult = z.infer<typeof LookupMessageResult>;
 
 export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),

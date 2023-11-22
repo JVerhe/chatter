@@ -1,0 +1,14 @@
+
+            List of Possible Commands:
+
+\signup <email> <nickname> <password>       Create an account with the given credentials
+\login <email> <password>                   Login to the server
+\logout                                     Logout from the server
+\deleteuser                                 Delete this account
+\join <channelID>                           Join the chat channel with the given channelID
+\leave                                      Leave your current active channel
+\switch <channelID>                         Switch your current active channel
+\active                                     View your current active channel
+\alive <channelID>                          Check if there are still users in a channel
+\sendfile <?>                               Send an encoded file
+\help                                       View the list of commands
