@@ -40,6 +40,13 @@ describe('TextMessage', () => {
     expect(message_v2.timestamp).toEqual(new Date(15));
     expect(message_v2.text).toEqual('bananen');
   });
+  it('anonymizes correctly', () => {
+    const date = new Date(15);
+    const message = new TextMessage('bananen', 1, 'userA@kul.be', 3, date);
+    expect(message.senderID).toEqual('userA@kul.be');
+    message.anonymizeSender();
+    expect(message.senderID).toEqual('deleted-user');
+  });
 });
 
 describe('FileMessage', () => {
