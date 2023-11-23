@@ -103,7 +103,7 @@ export class ServerConnection {
       };
       const rc = (await this.sendRequest('logout', req)).result_code;
       if (rc === 'success') {
-        this.currentEmail = req.email;
+        this.currentEmail = null;
       }
     } else {
       console.log('Not logged in!');
