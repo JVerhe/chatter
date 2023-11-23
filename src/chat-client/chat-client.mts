@@ -9,6 +9,9 @@ import { readFileSync } from 'node:fs';
 import { doCompression } from '../compression/compression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
 
+import Debug from 'debug';
+export const debug = Debug('chatter:ChatClient');
+
 /**
  * Gets the current channel name
  *
@@ -113,6 +116,9 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 // DEBUG: Initial login and sendMessage call
 await conn.signUp('joe@mail', 'joeyAK', '123');
 await conn.login('joe@mail', '123');
+// // await conn.signUp('joe@mail', 'jb', '123');
+// // await conn.logout();
+// // await conn.signUp('joe@mail', 'jb', '123');
 
 const rl = readline.createInterface({
   input: process.stdin,

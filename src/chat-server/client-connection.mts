@@ -3,7 +3,7 @@
 
 import type { RawData } from 'ws';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
-import { type ChatServer, debug } from './chat-server.mjs';
+import { ChatServer, debug } from './chat-server.mjs';
 import {
   ClientRequest,
   MessageSendRequest,
@@ -26,6 +26,7 @@ import {
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
 import { number } from 'zod';
+import { measureMemory } from 'vm';
 
 export class ClientConnection {
   ws: IWebSocket;
@@ -117,6 +118,8 @@ export class ClientConnection {
       return;
     }
     // message opslaan in database, email, time,... invullen
+    // This implementation must be updated when working with multiple clients.
+
     this.sendResponse(req.id, 'success');
   }
 
@@ -149,7 +152,8 @@ export class ClientConnection {
       this.currentEmail = req.email; // op deze manier heeft inloggen een effect
       await this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
       this.server.connectedClients.add(this);
-      this.sendResponse(req.id, 'success');
+      const username = await this.server.db.getUsername(req.email);
+      this.sendResponse(req.id, 'login_success', username);
     }
   }
 
@@ -164,14 +168,17 @@ export class ClientConnection {
     this.server.connectedClients.delete(this);
     // communiceren met database over laatst actieve tijdstip?
 
-    this.sendResponse(req.id, 'success');
+    this.sendResponse(req.id, 'logout_success');
   }
 
   /**
    * Make a new channel with a given ID and name. Also make it the user's new active channel
    */
   async onClientCreateChannelRequest(_ws: IWebSocket, req: CreateChannelRequest): Promise<void> {
-    if (req.channel_id < 0) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
     } else if (await this.server.db.channelExists(req.channel_id)) {
       this.sendResponse(req.id, 'invalid_channel_id', 'ExistingChannel');
@@ -180,7 +187,7 @@ export class ClientConnection {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'create_success', req.channel_id);
     }
   }
 
@@ -189,7 +196,10 @@ export class ClientConnection {
    */
   async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
     // debug('Received channeljoin request: %o', req);
-    if (typeof req.email !== 'string') {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    } else if (typeof req.email !== 'string') {
       this.sendResponse(req.id, 'login required');
     } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
@@ -200,9 +210,9 @@ export class ClientConnection {
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'join_success', req.channel_id);
     } else {
-      this.sendResponse(req.id, 'failure', 'alreadyInChannel');
+      this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
     }
   }
 
@@ -212,15 +222,19 @@ export class ClientConnection {
    */
   async onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest) {
     // debug('Received channelleave request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
     const ac = (await this.server.db.getUser(req.email))?.activeChannel;
     if (ac !== (null && undefined)) {
       await this.server.db.removeUserFromChannel(req.email, ac!);
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
       await this.server.db.setActiveChannel(req.email, null);
-      this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'leave_success');
     } else {
-      this.sendResponse(req.id, 'failure', 'notInChannel');
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
     }
   }
 
@@ -229,11 +243,17 @@ export class ClientConnection {
    */
   async onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
     // debug('Received channelswitch request: %o', req);
-    if (req.channel_id < 0 || !(await this.server.db.channelExists(req.channel_id))) {
-      this.sendResponse(req.id, 'invalid_channel_id');
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (req.channel_id < 0) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'switch_success', req.channel_id);
     } else {
       this.sendResponse(req.id, 'failure');
     }
@@ -245,14 +265,18 @@ export class ClientConnection {
    */
   async onClientActiveChannelRequest(_ws: IWebSocket, req: ChannelActiveRequest) {
     // debug('Received channelactive request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
     if (
       typeof (await this.server.db.getActiveChannel(req.email)) === 'number' &&
       (await this.server.db.userExists(req.email))
     ) {
-      this.sendResponse(req.id, 'success', await this.server.db.getActiveChannel(req.email));
+      this.sendResponse(req.id, 'active_success', await this.server.db.getActiveChannel(req.email));
       return await this.server.db.getActiveChannel(req.email);
     } else {
-      this.sendResponse(req.id, 'success', null);
+      this.sendResponse(req.id, 'active_success', null);
       return null;
     }
   }
@@ -262,22 +286,26 @@ export class ClientConnection {
    */
   async onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest) {
     // debug('Received channelalive request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
     if (req.channel_id < 0) {
-      this.sendResponse(req.id, 'invalid_channel_id');
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
       return false;
     }
     const result = await this.server.db.channelExists(req.channel_id);
     switch (result) {
       case true: {
-        this.sendResponse(req.id, 'success', true);
+        this.sendResponse(req.id, 'alive_success', true);
         return true;
       }
       case false: {
-        this.sendResponse(req.id, 'success', false);
+        this.sendResponse(req.id, 'alive_success', false);
         return false;
       }
       default: {
-        this.sendResponse(req.id, 'invalid_channel_id');
+        this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
         return false;
       }
     }
@@ -297,7 +325,7 @@ export class ClientConnection {
     }
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
     const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, req.channel_id);
-    this.sendResponse(req.id, 'success', looked_up_message);
+    this.sendResponse(req.id, 'lookup_success', looked_up_message);
 
     // aan database vragen om rond datum bericht terug te geven
   }
@@ -309,16 +337,18 @@ export class ClientConnection {
    */
   async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest) {
     // debug('Received sign up request %o', req);
-    if ((await this.server.db.userExists(req.email)) === true) {
+    if (this.currentEmail !== null) {
+      this.sendResponse(req.id, 'already logged in');
+      return;
+    } else if ((await this.server.db.userExists(req.email)) === true) {
       this.sendResponse(req.id, 'email already registered');
       return;
-    }
-    if ((await this.server.db.userExists(req.email)) === false) {
+    } else if ((await this.server.db.userExists(req.email)) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
       const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
       await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
-      this.sendResponse(req.id, 'success');
+      this.sendResponse(req.id, 'signup_success');
       return;
     }
   }
@@ -338,6 +368,10 @@ export class ClientConnection {
     // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile\'' + id)
   }
   onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
     debug('Received ask file request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
@@ -359,12 +393,14 @@ export class ClientConnection {
       return;
     }
 
+    // When trying to delete twice in a row
     if (this.currentEmail !== req.email) {
       this.sendResponse(req.id, 'users do not match');
       return;
     }
     await this.server.db.removeUser(req.email);
-    this.sendResponse(req.id, 'success');
+    this.currentEmail = null;
+    this.sendResponse(req.id, 'delete_success');
     return;
   }
 

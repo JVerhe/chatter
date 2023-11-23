@@ -136,6 +136,7 @@ export interface IClientRequests {
 }
 
 export const ServerResultCode = z.enum([
+  // Default success is for messages
   'success',
   'unknown_user',
   'invalid_password',
@@ -146,6 +147,17 @@ export const ServerResultCode = z.enum([
   'failure',
   'users do not match',
   'invalid_channel_id',
+  'login_success',
+  'logout_success',
+  'create_success',
+  'join_success',
+  'leave_success',
+  'switch_success',
+  'active_success',
+  'alive_success',
+  'lookup_success',
+  'signup_success',
+  'delete_success',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

@@ -9,8 +9,12 @@ import {
   ServerMessage,
   ServerResultCode,
   LookupMessageResult,
+  ChannelActiveRequest,
 } from '../protocol/proto.mjs';
 import WebSocket, { type RawData } from 'ws';
+import { debug } from './chat-client.mjs';
+import { number, string } from 'zod';
+import assert from 'assert';
 
 export class ServerConnection {
   static connect(addr: string): Promise<ServerConnection> {
@@ -30,9 +34,9 @@ export class ServerConnection {
   constructor(ws: WebSocket) {
     this.ws = ws;
 
-    console.log('> Type \\help for a List of Commands');
+    debug('> Type \\help for a List of Commands');
     ws.on('message', (data) => {
-      console.log('received: %s', data);
+      // console.log('received: %s', data);
       this.handleServerMessage(data);
     });
   }
@@ -58,58 +62,42 @@ export class ServerConnection {
   }
 
   async login(email: string, password: string) {
-    if (this.currentEmail === null) {
-      const req = {
-        email,
-        password,
-      };
-      const rc = (await this.sendRequest('login', req)).result_code;
-      if (rc === 'success') {
-        this.currentEmail = req.email;
-      }
-    } else {
-      console.log('Already logged in.');
+    const req = {
+      email,
+      password,
+    };
+    const rc = (await this.sendRequest('login', req)).result_code;
+    if (rc === 'login_success') {
+      this.currentEmail = req.email;
     }
   }
 
   async signUp(email: string, nickname: string, password: string) {
-    if (this.currentEmail === null) {
-      const req = {
-        email,
-        password,
-        nickname,
-      };
-      await this.sendRequest('signUp', req);
-    } else {
-      console.log('Already logged in.');
-    }
+    const req = {
+      email,
+      password,
+      nickname,
+    };
+    await this.sendRequest('signUp', req);
   }
 
   async deleteUser() {
-    if (this.currentEmail !== null) {
-      const req = {
-        email: this.currentEmail,
-      };
-      const rc = (await this.sendRequest('deleteUser', req)).result_code;
-      if (rc === 'success') {
-        this.currentEmail = null;
-      }
-    } else {
-      console.log('Not logged in!');
+    const req = {
+      email: String(this.currentEmail),
+    };
+    const rc = (await this.sendRequest('deleteUser', req)).result_code;
+    if (rc === 'delete_success') {
+      this.currentEmail = null;
     }
   }
 
   async logout() {
-    if (this.currentEmail !== null) {
-      const req = {
-        email: this.currentEmail,
-      };
-      const rc = (await this.sendRequest('logout', req)).result_code;
-      if (rc === 'success') {
-        this.currentEmail = null;
-      }
-    } else {
-      console.log('Not logged in!');
+    const req = {
+      email: String(this.currentEmail),
+    };
+    const rc = (await this.sendRequest('logout', req)).result_code;
+    if (rc === 'logout_success') {
+      this.currentEmail = null;
     }
   }
 
@@ -147,63 +135,43 @@ export class ServerConnection {
   }
 
   async sendMessage(channel_id: number, message: string) {
-    if (this.currentEmail !== null) {
-      const req = {
-        channel_id,
-        message,
-      };
-      await this.sendRequest('sendMessage', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      channel_id,
+      message,
+    };
+    await this.sendRequest('sendMessage', req);
   }
 
   async createChannel(channel_id: number, displayname: string) {
-    if (this.currentEmail !== null) {
-      const req = {
-        channel_id,
-        displayname,
-        email: this.currentEmail,
-      };
-      await this.sendRequest('createChannel', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      channel_id,
+      displayname,
+      email: String(this.currentEmail),
+    };
+    await this.sendRequest('createChannel', req);
   }
 
   async channelJoin(channel_id: number) {
-    if (this.currentEmail !== null) {
-      const req = {
-        channel_id,
-        email: this.currentEmail,
-      };
-      await this.sendRequest('channelJoin', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      channel_id,
+      email: String(this.currentEmail),
+    };
+    await this.sendRequest('channelJoin', req);
   }
 
   async channelLeave() {
-    if (this.currentEmail !== null) {
-      const req = {
-        email: this.currentEmail,
-      };
-      await this.sendRequest('channelLeave', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      email: String(this.currentEmail),
+    };
+    await this.sendRequest('channelLeave', req);
   }
 
   async channelSwitch(channel_id: number) {
-    if (this.currentEmail !== null) {
-      const req = {
-        channel_id,
-        email: this.currentEmail,
-      };
-      await this.sendRequest('channelSwitch', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      channel_id,
+      email: String(this.currentEmail),
+    };
+    await this.sendRequest('channelSwitch', req);
   }
 
   async sendText(
@@ -225,38 +193,26 @@ export class ServerConnection {
     await this.sendRequest('sentFile', req);
   }
   async askText(channel_id: number, message_id: number, email: string) {
-    if (this.currentEmail !== null) {
-      const req = {
-        channel_id,
-        message_id,
-        email,
-      };
-      await this.sendRequest('askFile', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      channel_id,
+      message_id,
+      email,
+    };
+    await this.sendRequest('askFile', req);
   }
 
   async channelActive() {
-    if (this.currentEmail !== null) {
-      const req = {
-        email: this.currentEmail,
-      };
-      await this.sendRequest('channelActive', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      email: String(this.currentEmail),
+    };
+    await this.sendRequest('channelActive', req);
   }
 
   async channelAlive(channel_id: number) {
-    if (this.currentEmail !== null) {
-      const req = {
-        channel_id,
-      };
-      await this.sendRequest('channelAlive', req);
-    } else {
-      console.log('Login Required!');
-    }
+    const req = {
+      channel_id,
+    };
+    await this.sendRequest('channelAlive', req);
   }
 
   handleServerMessage(data: RawData) {
@@ -270,6 +226,118 @@ export class ServerConnection {
             const resolve = this.pendingResponses.get(resp.id);
             if (typeof resolve !== 'undefined') {
               resolve(resp);
+            }
+            switch (resp.result_code) {
+              case 'login required': {
+                debug('Login required');
+                break;
+              }
+              case 'already logged in': {
+                debug('Already logged in');
+                break;
+              }
+              case 'email already registered': {
+                debug('This email is already in use');
+                break;
+              }
+              case 'unknown_user': {
+                debug("User doesn't exist");
+                break;
+              }
+              case 'invalid_password': {
+                debug('Incorrect password');
+                break;
+              }
+              case 'users do not match': {
+                debug('Users do not match');
+                break;
+              }
+              case 'invalid_channel_id': {
+                if (resp.result === 'channel<0') {
+                  debug('Channels have an ID greater than 0');
+                  break;
+                } else if (resp.result === 'ExistingChannel') {
+                  debug('ChannelID already corresponds to an existing channel');
+                  break;
+                } else if (resp.result === 'nonExistingChannel') {
+                  debug("Cannot join this channel because it doesn't exist");
+                  break;
+                } else if (resp.result === 'notJoined') {
+                  debug("You haven't joined this channel yet");
+                  break;
+                } else if (resp.result === 'alreadyInChannel') {
+                  debug('You already joined this channel');
+                  break;
+                } else if (resp.result === 'notInChannel') {
+                  debug('You are currently not in a channel');
+                  break;
+                } else {
+                  debug('Request failed');
+                  break;
+                }
+              }
+              case 'success': {
+                // send message
+                break;
+              }
+              case 'signup_success': {
+                debug('Successfully signed up');
+                break;
+              }
+              case 'login_success': {
+                assert(typeof resp.result === 'string');
+                debug(`Successfully logged in, hello ${resp.result}!`);
+                break;
+              }
+              case 'logout_success': {
+                debug('Successfully logged out');
+                break;
+              }
+              case 'delete_success': {
+                debug('Successfully deleted this account');
+                break;
+              }
+              case 'create_success': {
+                assert(typeof resp.result === 'number');
+                debug(`Created and joined a new channel with channelID ${resp.result}`);
+                break;
+              }
+              case 'join_success': {
+                assert(typeof resp.result === 'number');
+                debug(`Joined the channel with channelID ${resp.result}`);
+                break;
+              }
+              case 'leave_success': {
+                debug('Successfully left this channel');
+                break;
+              }
+              case 'switch_success': {
+                assert(typeof resp.result === 'number');
+                debug(`Switched to channel ${resp.result}`);
+                break;
+              }
+              case 'active_success': {
+                if (typeof resp.result === 'number') {
+                  debug(`User is currently active in channel ${resp.result}`);
+                  break;
+                } else {
+                  debug('User is currently not active in a channel');
+                  break;
+                }
+              }
+              case 'alive_success': {
+                if (resp.result === true) {
+                  debug('This channel is still alive');
+                  break;
+                } else {
+                  debug('There is no channel with this channelID');
+                  break;
+                }
+              }
+              case 'lookup_success': {
+                debug(resp.result);
+                break;
+              }
             }
           }
           break;
