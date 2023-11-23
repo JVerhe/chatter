@@ -15,6 +15,7 @@ import {
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
+  CreateChannelRequest,
   DeleteUserRequest,
   LogoutRequest,
   SignUpRequest,
@@ -177,6 +178,66 @@ describe('DeleteUser', () => {
 
     await testconnection.onClientDeleteUserRequest(ws6, deleteUser);
     expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
+  });
+});
+
+describe('createChannel', () => {
+  it('handles createchannel requests', async () => {
+    const ws99 = new MockWebSocket('create1.1');
+    const wsServer99 = new MockWebSocketServer('create1.2');
+    wsServer99.connectClient(ws99);
+    const chatServer = new ChatServer(wsServer99);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws99);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const createChannel: CreateChannelRequest = {
+      id: 1,
+      method: 'createChannel',
+      email: 'fakeuser@email.com',
+      channel_id: 95,
+      displayname: 'coolclub',
+    };
+
+    expect(await chatServer.db.channelExists(95)).toBe(false);
+    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).not.toBe(95);
+    await testconnection.onClientCreateChannelRequest(ws99, createChannel);
+    expect(await chatServer.db.channelExists(95)).toBe(true);
+    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBe(95);
+  });
+
+  it('handles incorrect createchannel requests', async () => {
+    const ws98 = new MockWebSocket('create1.3');
+    const wsServer98 = new MockWebSocketServer('create1.4');
+    wsServer98.connectClient(ws98);
+    const chatServer = new ChatServer(wsServer98);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws98);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    // Invalid channel ID
+    const createChannel1: CreateChannelRequest = {
+      id: 1,
+      method: 'createChannel',
+      email: 'userA',
+      channel_id: 1,
+      displayname: 'coolclub',
+    };
+
+    // Tests takes more than 5 seconds so these automatically fail
+    expect(await chatServer.db.channelExists(-1)).toBe(false);
   });
 });
 

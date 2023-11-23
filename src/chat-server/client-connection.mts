@@ -21,6 +21,7 @@ import {
   SentFileRequest,
   ChannelSwitchRequest,
   AskFileRequest,
+  CreateChannelRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
@@ -58,6 +59,10 @@ export class ClientConnection {
           break;
         case 'sendMessage': {
           this.onClientMessage(ws, req);
+          break;
+        }
+        case 'createChannel': {
+          await this.onClientCreateChannelRequest(ws, req);
           break;
         }
         case 'channelJoin': {
@@ -128,7 +133,7 @@ export class ClientConnection {
       this.sendResponse(req.id, 'already logged in');
       return;
     }
-    if (this.server.db.getHashedPass(req.email) === undefined) {
+    if ((await this.server.db.getHashedPass(req.email)) === undefined) {
       this.sendResponse(req.id, 'unknown_user');
       return;
     } // afspreken of we meegeven dat email niet bestaat
@@ -163,14 +168,30 @@ export class ClientConnection {
   }
 
   /**
+   * Make a new channel with a given ID and name. Also make it the user's new active channel
+   */
+  async onClientCreateChannelRequest(_ws: IWebSocket, req: CreateChannelRequest): Promise<void> {
+    if (req.channel_id < 0) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+    } else if (await this.server.db.channelExists(req.channel_id)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'ExistingChannel');
+      return new Promise(() => false);
+    } else {
+      await this.server.db.addChannel(req.channel_id, req.displayname);
+      await this.server.db.addUserToChannel(req.email, req.channel_id);
+      await this.server.db.setActiveChannel(req.email, req.channel_id);
+      this.sendResponse(req.id, 'success');
+    }
+  }
+
+  /**
    * if this is the client's first joinedChannel, make this the active channel
    */
   async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
     // debug('Received channeljoin request: %o', req);
     if (typeof req.email !== 'string') {
       this.sendResponse(req.id, 'login required');
-    }
-    if (req.channel_id < 0) {
+    } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
     }
     // The target channel must exist. The user is also not in the channel
@@ -208,7 +229,7 @@ export class ClientConnection {
    */
   async onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest) {
     // debug('Received channelswitch request: %o', req);
-    if (req.channel_id < 0 || !(await this.server.db.channelExists(req.id))) {
+    if (req.channel_id < 0 || !(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id');
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
@@ -228,8 +249,8 @@ export class ClientConnection {
       typeof (await this.server.db.getActiveChannel(req.email)) === 'number' &&
       (await this.server.db.userExists(req.email))
     ) {
-      this.sendResponse(req.id, 'success', this.server.db.getActiveChannel(req.email));
-      return this.server.db.getActiveChannel(req.email);
+      this.sendResponse(req.id, 'success', await this.server.db.getActiveChannel(req.email));
+      return await this.server.db.getActiveChannel(req.email);
     } else {
       this.sendResponse(req.id, 'success', null);
       return null;

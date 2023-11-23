@@ -57,7 +57,7 @@ export class ServerConnection {
     });
   }
 
-  async login(email: string, password: string): Promise<ServerResultCode> {
+  async login(email: string, password: string) {
     const req = {
       email,
       password,
@@ -66,30 +66,33 @@ export class ServerConnection {
     if (rc === 'success') {
       this.currentEmail = req.email;
     }
-    return rc;
   }
 
-  async signUp(email: string, nickname: string, password: string): Promise<ServerResultCode> {
-    const req = {
-      email,
-      password,
-      nickname,
-    };
-    return (await this.sendRequest('signUp', req)).result_code;
+  async signUp(email: string, nickname: string, password: string) {
+    if (this.currentEmail === null) {
+      const req = {
+        email,
+        password,
+        nickname,
+      };
+      await this.sendRequest('signUp', req);
+    } else {
+      console.log('Already logged in.');
+    }
   }
 
-  async deleteUser(): Promise<ServerResultCode> {
+  async deleteUser() {
     if (this.currentEmail !== null) {
       const req = {
         email: this.currentEmail,
       };
-      return (await this.sendRequest('deleteUser', req)).result_code;
+      await this.sendRequest('deleteUser', req);
     } else {
-      return 'not_logged_in';
+      console.log('Not logged in!');
     }
   }
 
-  async logout(): Promise<ServerResultCode> {
+  async logout() {
     if (this.currentEmail !== null) {
       const req = {
         email: this.currentEmail,
@@ -98,9 +101,8 @@ export class ServerConnection {
       if (rc === 'success') {
         this.currentEmail = req.email;
       }
-      return rc;
     } else {
-      return 'not_logged_in';
+      console.log('Not logged in!');
     }
   }
 
@@ -137,12 +139,29 @@ export class ServerConnection {
     };
   }
 
-  async sendMessage(channel_id: number, message: string): Promise<ServerResultCode> {
-    const req = {
-      channel_id,
-      message,
-    };
-    return (await this.sendRequest('sendMessage', req)).result_code;
+  async sendMessage(channel_id: number, message: string) {
+    if (this.currentEmail !== null) {
+      const req = {
+        channel_id,
+        message,
+      };
+      await this.sendRequest('sendMessage', req);
+    } else {
+      console.log('Login Required!');
+    }
+  }
+
+  async createChannel(channel_id: number, displayname: string) {
+    if (this.currentEmail !== null) {
+      const req = {
+        channel_id,
+        displayname,
+        email: this.currentEmail,
+      };
+      await this.sendRequest('createChannel', req);
+    } else {
+      console.log('Login Required!');
+    }
   }
 
   async channelJoin(channel_id: number) {
@@ -163,9 +182,8 @@ export class ServerConnection {
         email: this.currentEmail,
       };
       await this.sendRequest('channelLeave', req);
-      return 'success';
     } else {
-      return 'not_logged_in';
+      console.log('Login Required!');
     }
   }
 
@@ -200,12 +218,16 @@ export class ServerConnection {
     await this.sendRequest('sentFile', req);
   }
   async askText(channel_id: number, message_id: number, email: string) {
-    const req = {
-      channel_id,
-      message_id,
-      email,
-    };
-    await this.sendRequest('askFile', req);
+    if (this.currentEmail !== null) {
+      const req = {
+        channel_id,
+        message_id,
+        email,
+      };
+      await this.sendRequest('askFile', req);
+    } else {
+      console.log('Login Required!');
+    }
   }
 
   async channelActive() {
@@ -220,10 +242,14 @@ export class ServerConnection {
   }
 
   async channelAlive(channel_id: number) {
-    const req = {
-      channel_id,
-    };
-    await this.sendRequest('channelAlive', req);
+    if (this.currentEmail !== null) {
+      const req = {
+        channel_id,
+      };
+      await this.sendRequest('channelAlive', req);
+    } else {
+      console.log('Login Required!');
+    }
   }
 
   handleServerMessage(data: RawData) {
@@ -238,20 +264,6 @@ export class ServerConnection {
             if (typeof resolve !== 'undefined') {
               resolve(resp);
             }
-            // switch (resp.result) {
-            //   case undefined: {
-            //     console.log('Successfully executed the command');
-            //     break;
-            //   }
-            //   case 'invalid_channel_id': {
-            //     console.log('The given channelID is invalid');
-            //     break;
-            //   }
-            //   default: {
-            //     console.log(`Result code: `, resp.result);
-            //     break;
-            //   }
-            // }
           }
           break;
         case 'notification':
