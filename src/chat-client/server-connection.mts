@@ -58,13 +58,17 @@ export class ServerConnection {
   }
 
   async login(email: string, password: string) {
-    const req = {
-      email,
-      password,
-    };
-    const rc = (await this.sendRequest('login', req)).result_code;
-    if (rc === 'success') {
-      this.currentEmail = req.email;
+    if (this.currentEmail === null) {
+      const req = {
+        email,
+        password,
+      };
+      const rc = (await this.sendRequest('login', req)).result_code;
+      if (rc === 'success') {
+        this.currentEmail = req.email;
+      }
+    } else {
+      console.log('Already logged in.');
     }
   }
 
