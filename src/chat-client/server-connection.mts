@@ -90,7 +90,10 @@ export class ServerConnection {
       const req = {
         email: this.currentEmail,
       };
-      await this.sendRequest('deleteUser', req);
+      const rc = (await this.sendRequest('deleteUser', req)).result_code;
+      if (rc === 'success') {
+        this.currentEmail = null;
+      }
     } else {
       console.log('Not logged in!');
     }
