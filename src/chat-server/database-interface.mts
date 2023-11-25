@@ -358,7 +358,7 @@ export interface DatabaseInterface {
    * @param senderID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
    * @param content The content of the File in an Uint8Array
-   * @param arrayLength The length of the int8-array, used for the encoding
+   * @param arrayLength The bit-length of the encrypted File, used for decoding
    * @param freqtable The frequency table used for the Huffman encoding
    * @param fileName The original name of the file, given by the User
    * @param path [OPTIONAL] The location where to save the file
