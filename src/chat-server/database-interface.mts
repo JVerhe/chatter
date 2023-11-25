@@ -369,7 +369,7 @@ export interface DatabaseInterface {
     channelID: number,
     content: Uint8Array,
     arrayLength: number,
-    freqtable: Map<string, number>,
+    freqtable: [string, number][],
     fileName: string,
     path?: string,
   ): Promise<number | undefined>;
@@ -395,5 +395,5 @@ export interface DatabaseInterface {
    * @param messageID The Message ID of the File Message
    * @returns An Array with the int8-encoded-content, the bit-array-length, the used frequency-table and the file name, or UNDEFINED is messageID is not a File Message
    */
-  getFileFromDatabase(messageID: number): Promise<[Uint8Array, number, Map<string, number>, string] | undefined>;
+  getFileFromDatabase(messageID: number): Promise<[Uint8Array, number, [string, number][], string] | undefined>;
 }

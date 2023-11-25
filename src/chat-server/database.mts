@@ -707,7 +707,7 @@ export class Database implements DatabaseInterface {
     channelID: number,
     content: Uint8Array,
     arrayLength: number,
-    freqtable: Map<string, number>,
+    freqtable: [string, number][],
     fileName: string,
     path?: string,
   ): Promise<number | undefined> {
@@ -745,7 +745,7 @@ export class Database implements DatabaseInterface {
       JSON.stringify({
         file_name: fileName,
         data_length: arrayLength,
-        frequency_table: Array.from(freqtable.entries()),
+        frequency_table: freqtable,
         data: Array.from(content.values()),
       }),
     );
@@ -790,7 +790,7 @@ export class Database implements DatabaseInterface {
     );
   }
 
-  async getFileFromDatabase(messageID: number): Promise<[Uint8Array, number, Map<string, number>, string] | undefined> {
+  async getFileFromDatabase(messageID: number): Promise<[Uint8Array, number, [string, number][], string] | undefined> {
     if (!this.#messages.has(messageID)) return undefined;
     const message: Message = this.#messages.get(messageID)!;
     if (!(message instanceof FileMessage)) return undefined;
@@ -802,14 +802,14 @@ export class Database implements DatabaseInterface {
     } catch {
       console.error('LOAD-ERROR: readFile of getFileFromDatabase failed for Message ' + String(messageID));
       // Het bestand kan niet gelezen worden, return LEGE ARRAY
-      return [new Uint8Array(), 0, new Map(), ''];
+      return [new Uint8Array(), 0, [], ''];
     }
     let contentsJSON: unknown = {};
     try {
       contentsJSON = JSON.parse(contents);
     } catch {
       console.error('LOAD-ERROR: JSON Parsing of getFileFromDatabase failed for Message ' + String(messageID));
-      return [new Uint8Array(), 0, new Map(), ''];
+      return [new Uint8Array(), 0, [], ''];
     }
 
     // Convert the parsed document into the valid Frequency Table and UInt8Array
@@ -823,16 +823,13 @@ export class Database implements DatabaseInterface {
       .safeParse(contentsJSON);
     if (!parsed.success) {
       console.error('LOAD-ERROR: ZOD SafeParsing of getFileFromDatabase failed for Message ' + String(messageID));
-      return [new Uint8Array(), 0, new Map(), ''];
+      return [new Uint8Array(), 0, [], ''];
     }
 
     const file_name = parsed.data.file_name;
     const data_length = parsed.data.data_length;
     const data = new Uint8Array(parsed.data.data);
-    const frequency_table = new Map<string, number>();
-    for (const entry of parsed.data.frequency_table) {
-      frequency_table.set(entry[0]!, entry[1]!);
-    }
+    const frequency_table = parsed.data.frequency_table;
 
     return [data, data_length, frequency_table, file_name];
   }

@@ -297,11 +297,7 @@ describe('The Database', () => {
     const file_name = 'funny_text.txt';
     const length = 7;
     const int8_array = new Uint8Array([1, 2, 2, 1, 3, 1, 2]);
-    const freq_table = new Map<string, number>([
-      ['a', 1],
-      ['b', 2],
-      ['c', 3],
-    ]);
+    const freq_table = new Array<[string, number]>(['a', 1], ['b', 2], ['c', 3]);
 
     expect(
       await DB.sendFileMessage('userB', 1, int8_array, length, freq_table, file_name, 'assets/test/savedump/5.json'),
@@ -310,7 +306,7 @@ describe('The Database', () => {
     expect(await DB.getFileFromDatabase(369)).toBeUndefined();
     expect(await DB.getFileFromDatabase(0)).toBeUndefined();
     expect(await DB.getFileFromDatabase(5)).not.toBeUndefined();
-    const result: [Uint8Array, number, Map<string, number>, string] = (await DB.getFileFromDatabase(5))!;
+    const result: [Uint8Array, number, [string, number][], string] = (await DB.getFileFromDatabase(5))!;
 
     expect(result[0]).toEqual(int8_array);
     expect(result[1]).toEqual(length);
