@@ -294,6 +294,8 @@ describe('The Database', () => {
     expect(await DB.sendTextMessage('userA', 1, 'Ik ben er weer!')).toEqual(3);
     expect(await DB.sendTextMessage('userB', 1, 'Welkom terug :D')).toEqual(4);
 
+    const file_name = 'funny_text.txt';
+    const length = 7;
     const int8_array = new Uint8Array([1, 2, 2, 1, 3, 1, 2]);
     const freq_table = new Map<string, number>([
       ['a', 1],
@@ -301,15 +303,19 @@ describe('The Database', () => {
       ['c', 3],
     ]);
 
-    expect(await DB.sendFileMessage('userB', 1, int8_array, freq_table, 'assets/test/savedump/5.json')).toEqual(5);
+    expect(
+      await DB.sendFileMessage('userB', 1, int8_array, length, freq_table, file_name, 'assets/test/savedump/5.json'),
+    ).toEqual(5);
 
     expect(await DB.getFileFromDatabase(369)).toBeUndefined();
     expect(await DB.getFileFromDatabase(0)).toBeUndefined();
     expect(await DB.getFileFromDatabase(5)).not.toBeUndefined();
-    const result: [Uint8Array, Map<string, number>] = (await DB.getFileFromDatabase(5))!;
+    const result: [Uint8Array, number, Map<string, number>, string] = (await DB.getFileFromDatabase(5))!;
 
     expect(result[0]).toEqual(int8_array);
-    expect(result[1]).toEqual(freq_table);
+    expect(result[1]).toEqual(length);
+    expect(result[2]).toEqual(freq_table);
+    expect(result[3]).toEqual(file_name);
   });
 
   it('returns the correct Messages with MessageLookup', async () => {
