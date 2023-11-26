@@ -52,6 +52,7 @@ export function doDecompression(
   const startNode = MakeTree(nodeTable);
   const bitRepresentationToValue = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[1];
   const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength);
-  const compressionRate = (byteStream.length + 9 * frequencyTable.length) / message.length; // 1 byte for the character, 8 bytes for the count
+  const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
+  const compressionRate = totalBytes / message.length;
   return [message, compressionRate];
 }
