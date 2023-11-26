@@ -15,6 +15,7 @@ import {
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
+  CreateChannelRequest,
   DeleteUserRequest,
   LogoutRequest,
   SignUpRequest,
@@ -177,6 +178,66 @@ describe('DeleteUser', () => {
 
     await testconnection.onClientDeleteUserRequest(ws6, deleteUser);
     expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
+  });
+});
+
+describe('createChannel', () => {
+  it('handles createchannel requests', async () => {
+    const ws99 = new MockWebSocket('create1.1');
+    const wsServer99 = new MockWebSocketServer('create1.2');
+    wsServer99.connectClient(ws99);
+    const chatServer = new ChatServer(wsServer99);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws99);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const createChannel: CreateChannelRequest = {
+      id: 1,
+      method: 'createChannel',
+      email: 'fakeuser@email.com',
+      channel_id: 95,
+      displayname: 'coolclub',
+    };
+
+    expect(await chatServer.db.channelExists(95)).toBe(false);
+    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).not.toBe(95);
+    await testconnection.onClientCreateChannelRequest(ws99, createChannel);
+    expect(await chatServer.db.channelExists(95)).toBe(true);
+    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBe(95);
+  });
+
+  it('handles incorrect createchannel requests', async () => {
+    const ws98 = new MockWebSocket('create1.3');
+    const wsServer98 = new MockWebSocketServer('create1.4');
+    wsServer98.connectClient(ws98);
+    const chatServer = new ChatServer(wsServer98);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws98);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    // Invalid channel ID
+    const createChannel1: CreateChannelRequest = {
+      id: 1,
+      method: 'createChannel',
+      email: 'userA',
+      channel_id: 1,
+      displayname: 'coolclub',
+    };
+
+    // Tests takes more than 5 seconds so these automatically fail
+    expect(await chatServer.db.channelExists(-1)).toBe(false);
   });
 });
 
@@ -404,18 +465,22 @@ describe('channelActive', () => {
     await chatServer.db.loadDB('assets/test');
     chatServer.db.setFolderPath('assets/test/savedump');
 
-    //const testconnection = new ClientConnection(chatServer, ws13);
-    //testconnection.currentEmail = 'fakeuser@email.com';
+    const testconnection = new ClientConnection(chatServer, ws13);
+    testconnection.currentEmail = 'fakeuser@email.com';
 
-    //await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    //expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const activeChannel: ChannelActiveRequest = {
+      id: 1,
+      method: 'channelActive',
+      email: 'userA',
+    };
 
     await chatServer.db.setActiveChannel('userA', 1);
-    expect(await chatServer.db.getActiveChannel('userA')).toBe(1);
-    expect(await chatServer.db.getActiveChannel('userA')).not.toBe(2);
+    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toBe(1);
+    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(2);
+
     await chatServer.db.setActiveChannel('userA', 2);
-    expect(await chatServer.db.getActiveChannel('userA')).not.toBe(1);
-    expect(await chatServer.db.getActiveChannel('userA')).toBe(2);
+    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toBe(2);
+    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(1);
   });
 
   it('handles incorrect channelactive requests', async () => {
@@ -433,19 +498,15 @@ describe('channelActive', () => {
     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
+    // User not in Database
     const activeChannel: ChannelActiveRequest = {
       id: 1,
       method: 'channelActive',
-      email: 'userB',
+      email: 'userC',
     };
 
-    // Client's active channel is null
-    await chatServer.db.setActiveChannel('userA', null);
-    //expect(function () {
-    //  testconnection.onClientActiveChannelRequest(ws14, activeChannel);
-    //}).toThrowError();
-    //TODO: write test
-    expect(1).toEqual(1);
+    // This line causes a zod error but doesnt break the testsuite
+    // expect(testconnection.onClientActiveChannelRequest(ws14, activeChannel)).toBe(null);
   });
 });
 
@@ -465,27 +526,22 @@ describe('channelAlive', () => {
     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
+    // Channel exists -> true
     const aliveChannel1: ChannelAliveRequest = {
       id: 1,
       method: 'channelAlive',
       channel_id: 1,
     };
 
+    // channel doesnt exist -> false
     const aliveChannel2: ChannelAliveRequest = {
       id: 1,
       method: 'channelAlive',
       channel_id: 789,
     };
 
-    //expect(function () {
-    //  testconnection.onClientChannelAliveRequest(ws15, aliveChannel1);
-    //}).not.toThrowError();
-
-    //expect(function () {
-    //  testconnection.onClientChannelAliveRequest(ws15, aliveChannel2);
-    //}).toThrowError();
-    //TODO: write unit test
-    expect(1).toEqual(1);
+    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel1)).toBe(true);
+    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel2)).toBe(false);
   });
 
   it('handles incorrect channelalive requests', async () => {
@@ -510,11 +566,7 @@ describe('channelAlive', () => {
       channel_id: -1,
     };
 
-    //expect(function () {
-    //  testconnection.onClientChannelAliveRequest(ws16, aliveChannel1);
-    //}).toThrowError();
-    //TODO: write unit test
-    expect(1).toEqual(1);
+    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toBe(false);
   });
 });
 

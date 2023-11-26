@@ -9,6 +9,9 @@ import { readFileSync } from 'node:fs';
 import { doCompression } from '../compression/compression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
 
+import Debug from 'debug';
+export const debug = Debug('chatter:ChatClient');
+
 /**
  * Gets the current channel name
  *
@@ -64,6 +67,9 @@ async function sortRequest(inputRequest: string) {
     case '\\deleteuser':
       await conn.deleteUser();
       break;
+    case '\\create':
+      await conn.createChannel(Number(inputRequest.split(' ')[1]) || -1, String(inputRequest.split(' ')[2]) || '');
+      break;
     case '\\join':
       await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1);
       break;
@@ -100,7 +106,6 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     default:
-      // console.log('default case');
       await conn.sendMessage(getCurChannel(), inputRequest);
   }
 }
@@ -109,12 +114,11 @@ async function sortRequest(inputRequest: string) {
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
 
 // DEBUG: Initial login and sendMessage call
-await conn.login('test@test.test', 'fancy password');
-await conn.sendMessage(0, 'Hello World!');
-await conn.channelJoin(1);
-await conn.channelLeave();
-await conn.channelActive();
-await conn.channelAlive(4);
+await conn.signUp('joe@mail', 'joeyAK', '123');
+await conn.login('joe@mail', '123');
+// // await conn.signUp('joe@mail', 'jb', '123');
+// // await conn.logout();
+// // await conn.signUp('joe@mail', 'jb', '123');
 
 const rl = readline.createInterface({
   input: process.stdin,

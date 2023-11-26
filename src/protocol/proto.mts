@@ -67,7 +67,12 @@ export const SentFileRequest = BaseClientRequest.extend({
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
   email: z.string(),
 });
-
+export const CreateChannelRequest = BaseClientRequest.extend({
+  method: z.literal('createChannel'),
+  channel_id: z.number(),
+  displayname: z.string(),
+  email: z.string(),
+});
 export const AskFileRequest = BaseClientRequest.extend({
   method: z.literal('askFile'),
   channel_id: z.number(),
@@ -93,6 +98,7 @@ export type SignUpRequest = z.infer<typeof SignUpRequest>;
 export type SentFileRequest = z.infer<typeof SentFileRequest>;
 export type AskFileRequest = z.infer<typeof AskFileRequest>;
 export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
+export type CreateChannelRequest = z.infer<typeof CreateChannelRequest>;
 
 export const ClientRequest = z.discriminatedUnion('method', [
   LoginRequest,
@@ -108,6 +114,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   SentFileRequest,
   AskFileRequest,
   DeleteUserRequest,
+  CreateChannelRequest,
 ]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
 
@@ -125,9 +132,11 @@ export interface IClientRequests {
   sentFile: SentFileRequest;
   askFile: AskFileRequest;
   deleteUser: DeleteUserRequest;
+  createChannel: CreateChannelRequest;
 }
 
 export const ServerResultCode = z.enum([
+  // Default success is for messages
   'success',
   'unknown_user',
   'invalid_password',
@@ -138,6 +147,17 @@ export const ServerResultCode = z.enum([
   'failure',
   'users do not match',
   'invalid_channel_id',
+  'login_success',
+  'logout_success',
+  'create_success',
+  'join_success',
+  'leave_success',
+  'switch_success',
+  'active_success',
+  'alive_success',
+  'lookup_success',
+  'signup_success',
+  'delete_success',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 
