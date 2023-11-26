@@ -180,7 +180,6 @@ export class ServerConnection {
     bitsToNumbers: number[],
     bitLength: number,
     frequencyTable: [string, number][],
-    email: string,
   ) {
     const req = {
       channel_id,
@@ -188,15 +187,15 @@ export class ServerConnection {
       bitsToNumbers,
       bitLength,
       frequencyTable,
-      email,
+      email: String(this.currentEmail),
     };
     await this.sendRequest('sentFile', req);
   }
-  async askText(channel_id: number, message_id: number, email: string) {
+  async askText(channel_id: number, message_id: number) {
     const req = {
       channel_id,
       message_id,
-      email,
+      email: String(this.currentEmail),
     };
     await this.sendRequest('askFile', req);
   }

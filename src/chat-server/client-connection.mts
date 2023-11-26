@@ -355,7 +355,7 @@ export class ClientConnection {
 
   /**
    * Verwerkt sentFileRequest:
-   * -slaagt de file op in de database en installeert dit .txt file bij de andere users van dit channel.
+   * -slaagt de file op in de database en stuurt een melding met de id om dit .txt file op te vragen naar de andere users van dit channel.
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
   onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
@@ -364,8 +364,15 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // const id = database.sendFileMessage(req.email, req.id, req.bitsToNumbers, req.bitLength, req.frequencyTable);
-    // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile\'' + id)
+    const id = this.server.db.sendFileMessage(
+      req.email,
+      req.id,
+      Uint8Array.from(req.bitsToNumbers),
+      req.bitLength,
+      req.frequencyTable,
+      req.filename,
+    );
+    // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile ' + id + '\'')
   }
   onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {

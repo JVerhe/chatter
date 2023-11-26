@@ -13,5 +13,5 @@
 \active                                     View your current active channel
 \alive <channelID>                          Check if there are still users in a channel
 
-\sendfile <?>                               Send an encoded file
+\sendfile <filepath>                               Send an encoded file
 \help                                       View the list of commands

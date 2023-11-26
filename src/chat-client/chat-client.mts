@@ -97,7 +97,7 @@ async function sortRequest(inputRequest: string) {
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
       const bitLength = compressed[1];
       const frequencyTable = compressed[2];
-      await conn.sendText(getCurChannel(), filename, bitsToNumbers, bitLength, frequencyTable, getUserEmail());
+      await conn.sendText(getCurChannel(), filename, bitsToNumbers, bitLength, frequencyTable);
       break;
     }
     case '\\askfile': {
