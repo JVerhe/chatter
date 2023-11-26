@@ -358,7 +358,9 @@ export interface DatabaseInterface {
    * @param senderID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
    * @param content The content of the File in an Uint8Array
+   * @param arrayLength The bit-length of the encrypted File, used for decoding
    * @param freqtable The frequency table used for the Huffman encoding
+   * @param fileName The original name of the file, given by the User
    * @param path [OPTIONAL] The location where to save the file
    * @returns Returns the ID of the new message, or UNDEFINED if User or Channel did not exist
    */
@@ -366,7 +368,9 @@ export interface DatabaseInterface {
     senderID: string,
     channelID: number,
     content: Uint8Array,
-    freqtable: Map<string, number>,
+    arrayLength: number,
+    freqtable: [string, number][],
+    fileName: string,
     path?: string,
   ): Promise<number | undefined>;
 
@@ -389,7 +393,7 @@ export interface DatabaseInterface {
   /**
    * Returns the Encoded File-content en the Frequency Table used in the Huffman Encoding
    * @param messageID The Message ID of the File Message
-   * @returns An Array with the int8-encoded-content and the used frequency-table, or UNDEFINED is messageID is not a File Message
+   * @returns An Array with the int8-encoded-content, the bit-array-length, the used frequency-table and the file name, or UNDEFINED is messageID is not a File Message
    */
-  getFileFromDatabase(messageID: number): Promise<[Uint8Array, Map<string, number>] | undefined>;
+  getFileFromDatabase(messageID: number): Promise<[Uint8Array, number, [string, number][], string] | undefined>;
 }
