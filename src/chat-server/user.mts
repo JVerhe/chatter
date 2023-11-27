@@ -1,4 +1,4 @@
-//author: Florian De Smedt
+//author: Florian De Smedt, Schraepen Tom
 //date: 30/10/2023
 
 export class User {
@@ -8,8 +8,8 @@ export class User {
   #hashedPass: string;
   #channelIDs: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
+  #notified: boolean;
   #activeChannel: number | null;
-  #notified: boolean | null;
 
   /**
    * Creates a USER object
@@ -19,6 +19,7 @@ export class User {
    * @param hashedPass The hashed password
    * @param channelIDs The IDs of the channels where the user has access to
    * @param selfDestructAtUtcTimestamp The timestamp when the user should be deleted from the database
+   * @param notified If the nearly-expired user got notified, default FALSE
    * @param activeChannel [OPTIONAL] The currently active channel of the User. If not set, or if activeChannel is not in channelIDs, it is NULL by default
    */
   constructor(
@@ -28,8 +29,8 @@ export class User {
     hashedPass: string,
     channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
+    notified: boolean,
     activeChannel?: number | null,
-    notified?: boolean | undefined,
   ) {
     this.#username = username;
     this.#email = email;
@@ -37,11 +38,7 @@ export class User {
     this.#hashedPass = hashedPass;
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
-    if (notified !== undefined && notified !== null) {
-      this.#notified = notified;
-    } else {
-      this.#notified = false;
-    }
+    this.#notified = notified;
     if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
       this.#activeChannel = activeChannel;
     } else {
@@ -115,11 +112,9 @@ export class User {
 
   /**
    * Changes the notified status of the user.
-   * It changed the activeChannel to NULL if it is missing from the new Set
-   * @param notified if the user has been warned about account deletion or not
+   * @param notified If the user has been warned (TRUE) about account deletion or not (FALSE)
    */
   setNotified(notified: boolean) {
-    console.log('test');
     this.#notified = notified;
   }
 
@@ -127,7 +122,7 @@ export class User {
    * Returns the notification status of the user
    */
   get notified(): boolean {
-    return this.#notified || false;
+    return this.#notified;
   }
 
   /**
@@ -189,8 +184,8 @@ export class User {
       hashedPass: this.#hashedPass,
       channelIDs: Array.from(this.#channelIDs),
       selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
-      activeChannel: this.#activeChannel,
       notified: this.#notified,
+      activeChannel: this.#activeChannel,
     };
   }
 
@@ -207,8 +202,8 @@ export class User {
         this.#hashedPass,
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
-        null,
         this.#notified,
+        null,
       );
     } else {
       return new User(
@@ -218,8 +213,8 @@ export class User {
         this.#hashedPass,
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
-        this.#activeChannel,
         this.#notified,
+        this.#activeChannel,
       );
     }
   }

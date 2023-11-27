@@ -1,3 +1,5 @@
+//author: Tom Schraepen, Robbe Titeca
+
 import { User } from './user.mjs';
 import { FileMessage, Message, TextMessage } from './message.mjs';
 import { Channel } from './channel.mjs';

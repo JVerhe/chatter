@@ -4,7 +4,6 @@
 import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
-import { userInfo } from 'node:os';
 
 await Database.createTestDatabase();
 
@@ -354,7 +353,6 @@ describe('The Database', () => {
     expect(await DB.userExists('userB')).toEqual(false);
     expect(await DB.userExists('userC')).toEqual(true);
     const userC2 = await DB.getUser('userC');
-    console.log(userC2);
     expect(userC2!.notified).toEqual(true);
   });
 
