@@ -371,4 +371,10 @@ describe('The Database', () => {
     expect(await DB.userExists('userB')).toEqual(false);
     expect(await DB.userExists('userC')).toEqual(true);
   });
+
+  it('sends mails', async () => {
+    const DB = new Database();
+
+    expect(await DB.sendTestMail()).toEqual(true);
+  });
 });
