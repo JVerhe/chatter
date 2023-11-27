@@ -61,7 +61,6 @@ export const SignUpRequest = BaseClientRequest.extend({
 export const SentFileRequest = BaseClientRequest.extend({
   method: z.literal('sentFile'),
   filename: z.string(),
-  channel_id: z.number(),
   bitsToNumbers: z.array(z.number()),
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
@@ -75,7 +74,6 @@ export const CreateChannelRequest = BaseClientRequest.extend({
 });
 export const AskFileRequest = BaseClientRequest.extend({
   method: z.literal('askFile'),
-  channel_id: z.number(),
   message_id: z.number(),
   email: z.string(),
 });

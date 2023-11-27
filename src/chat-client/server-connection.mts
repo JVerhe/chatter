@@ -176,15 +176,8 @@ export class ServerConnection {
     await this.sendRequest('channelSwitch', req);
   }
 
-  async sendText(
-    channel_id: number,
-    filename: string,
-    bitsToNumbers: number[],
-    bitLength: number,
-    frequencyTable: [string, number][],
-  ) {
+  async sendText(filename: string, bitsToNumbers: number[], bitLength: number, frequencyTable: [string, number][]) {
     const req = {
-      channel_id,
       filename,
       bitsToNumbers,
       bitLength,
@@ -193,9 +186,8 @@ export class ServerConnection {
     };
     await this.sendRequest('sentFile', req);
   }
-  async askText(channel_id: number, message_id: number) {
+  async askText(message_id: number) {
     const req = {
-      channel_id,
       message_id,
       email: String(this.currentEmail),
     };

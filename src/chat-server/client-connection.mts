@@ -364,9 +364,19 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
+    const currentChannel = await this.server.db.getActiveChannel(req.email);
+    if (currentChannel === undefined) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (currentChannel === null) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
+    }
+
     const id = await this.server.db.sendFileMessage(
       req.email,
-      req.channel_id,
+      currentChannel,
       Uint8Array.from(req.bitsToNumbers),
       req.bitLength,
       req.frequencyTable,

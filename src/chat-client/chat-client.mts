@@ -97,12 +97,12 @@ async function sortRequest(inputRequest: string) {
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
       const bitLength = compressed[1];
       const frequencyTable = compressed[2];
-      await conn.sendText(getCurChannel(), filename, bitsToNumbers, bitLength, frequencyTable);
+      await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
       break;
     }
     case '\\askfile': {
       const id = Number(inputRequest.split(' ')[1]);
-      await conn.askText(getCurChannel(), id);
+      await conn.askText(id);
       break;
     }
     default:
