@@ -385,11 +385,7 @@ export class ClientConnection {
       return;
     }
     // debug('Received ask file request: %o', req);
-    if (this.currentEmail === null) {
-      this.sendResponse(req.id, 'login required');
-      return;
-    }
-    const message = await this.server.db.getFileFromDatabase(req.id);
+    const message = await this.server.db.getFileFromDatabase(req.message_id);
     if (message === undefined) {
       this.sendResponse(req.id, 'askfile_fail');
       return;

@@ -340,7 +340,7 @@ export class ServerConnection {
                 break;
               }
               case 'sendfile_succes': {
-                assert(typeof resp.result === 'string');
+                assert(typeof resp.result === 'number');
                 debug(`Successfully sent your file. It can now be requested with ID ${resp.result}`);
                 break;
               }
@@ -358,11 +358,9 @@ export class ServerConnection {
                     [string, number][],
                     string,
                   ];
-                  const text: string = doDecompression(
-                    Uint8Array.from(bytestream),
-                    Number(bitstreamlength),
-                    frequencytable,
-                  )[0];
+                  debug(Uint8Array.from(bytestream));
+                  const text: string = doDecompression(bytestream, bitstreamlength, frequencytable)[0];
+                  debug(text);
                   writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
                   debug(`Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
                 }
