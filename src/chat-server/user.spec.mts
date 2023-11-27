@@ -129,4 +129,50 @@ describe('User', () => {
     expect(user_v2.activeChannel).toEqual(null);
     expect(user_v2.selfDestructAtUtcTimestamp).toEqual(testDate2);
   });
+  it('Changes the activeChannel to NULL if it is missing from the new Set', () => {
+    const userName = 'Bart';
+    const email = 'bart.mertens@telenet.be';
+    const testDate1 = new Date(8.64e15);
+    const testDate2 = new Date(6.64e15);
+    const lastSeenUtcTimestamp = testDate1;
+    const hashedPass = 'abc';
+    const channelIds = new Set([2, 3]);
+    const selfDestructAtUtcTimestamp = testDate2;
+    const user: User = new User(
+      userName,
+      email,
+      lastSeenUtcTimestamp,
+      hashedPass,
+      channelIds,
+      selfDestructAtUtcTimestamp,
+    );
+
+    user.setActiveChannel(2);
+    expect(user.activeChannel).toEqual(2);
+    expect(user.channelIDs).toEqual(new Set([2, 3]));
+
+    user.setChannelIDs(new Set([1, 3]));
+
+    expect(user.channelIDs).toEqual(new Set([1, 3]));
+    expect(user.activeChannel).toEqual(null);
+  });
+  it('add user to channel that does not exist returns false', () => {
+    const userName = 'Bart';
+    const email = 'bart.mertens@telenet.be';
+    const testDate1 = new Date(8.64e15);
+    const testDate2 = new Date(6.64e15);
+    const lastSeenUtcTimestamp = testDate1;
+    const hashedPass = 'abc';
+    const channelIds = new Set([2, 3]);
+    const selfDestructAtUtcTimestamp = testDate2;
+    const user: User = new User(
+      userName,
+      email,
+      lastSeenUtcTimestamp,
+      hashedPass,
+      channelIds,
+      selfDestructAtUtcTimestamp,
+    );
+    expect(user.addChannelID(2)).toEqual(false);
+  });
 });
