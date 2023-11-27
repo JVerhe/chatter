@@ -53,8 +53,11 @@ export class Node {
     if (!(otherNode instanceof Node)) return false;
     if (!(this.value === otherNode.value)) return false;
     if (!(this.count === otherNode.count)) return false;
-    if (!(this.bitRepresentation === otherNode.bitRepresentation)) return false;
     if (!(this.ID === otherNode.ID)) return false;
+    if (!(this.bitRepresentation.length === otherNode.bitRepresentation.length)) return false; // Deep equal
+    for (let i = 0; i < this.bitRepresentation.length; i++) {
+      if (!(this.bitRepresentation[i] === otherNode.bitRepresentation[i])) return false;
+    }
     return true;
   }
 

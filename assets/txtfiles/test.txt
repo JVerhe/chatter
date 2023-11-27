@@ -1,1 +1,1 @@
-This is an example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.
+This is an example of text.
