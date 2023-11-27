@@ -138,7 +138,8 @@ describe('User', () => {
     expect(user_v2.notified).toEqual(true);
     expect(user_v2.selfDestructAtUtcTimestamp).toEqual(testDate2);
   });
-  it('Changes the activeChannel to NULL if it is missing from the new Set', () => {
+
+  it('changes the activeChannel to NULL if it is missing from the new Set', () => {
     const userName = 'Bart';
     const email = 'bart.mertens@telenet.be';
     const testDate1 = new Date(8.64e15);
@@ -154,6 +155,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      false,
     );
 
     user.setActiveChannel(2);
@@ -181,6 +183,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      false,
     );
     expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.addChannelID(2)).toEqual(false);
