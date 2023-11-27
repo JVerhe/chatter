@@ -358,7 +358,6 @@ export class ServerConnection {
                     [string, number][],
                     string,
                   ];
-                  assert(Array.isArray(bytestream) && bytestream.every((element) => typeof element === 'number'));
                   const text: string = doDecompression(
                     Uint8Array.from(bytestream),
                     Number(bitstreamlength),
