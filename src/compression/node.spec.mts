@@ -104,3 +104,38 @@ describe('Setters of node - ', () => {
     expect(newNode.getParent()).toEqual(testNode);
   });
 });
+
+describe('toString-method (working with left and right) - ', () => {
+  it('gives the right string', () => {
+    const value = 'testNode';
+    const count = 1;
+    const ID = 0;
+    const testNode = new Node(value, count, ID);
+    const leftNode = new Node(value, count, ID + 1);
+    const rightNode = new Node(value, count, ID + 1);
+    expect(testNode.toString()).toEqual(
+      `ID: ${testNode.getID()}, value:  ${testNode.getValue()}, count: ${testNode.getCount()}`,
+    );
+    testNode.setRight(leftNode);
+    testNode.setLeft(rightNode);
+    expect(testNode.toString()).toEqual(
+      `ID: ${testNode.getID()}, value:  ${testNode.getValue()}, count: ${testNode.getCount()}, \n - left: \n- ID: ${leftNode.getID()}, value:  ${leftNode.getValue()}, count: ${leftNode.getCount()}, \n - right: \n- ID: ${rightNode.getID()}, value:  ${rightNode.getValue()}, count: ${rightNode.getCount()}`,
+    );
+  });
+});
+
+describe('equals-method for 2 nodes - ', () => {
+  it('works correctly', () => {
+    const value1 = 'testNode';
+    const count1 = 1;
+    const ID1 = 0;
+    const node1 = new Node(value1, count1, ID1);
+    const value2 = 'testNode';
+    const count2 = 1;
+    const ID2 = 0;
+    const node2 = new Node(value2, count2, ID2);
+    expect(node1.equals(node2)).toBe(true);
+    node2.setID(2);
+    expect(node1.equals(node2)).toBe(false);
+  });
+});
