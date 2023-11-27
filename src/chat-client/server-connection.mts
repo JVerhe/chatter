@@ -340,6 +340,7 @@ export class ServerConnection {
                 break;
               }
               case 'sendfile_succes': {
+                assert(typeof resp.result === 'string');
                 debug(`Successfully sent your file. It can now be requested with ID ${resp.result}`);
                 break;
               }
@@ -350,8 +351,9 @@ export class ServerConnection {
               case 'askfile_succes': {
                 // resp.result is of type [Uint8Array, number, [string, number][], string]
                 // I have to do this weird if statement or typescript gives weird errors about possibly not having an iterator
-                if (Array.isArray(resp.result)) {
+                if (Array.isArray(resp.result) && resp.result.length === 4) {
                   const [bytestream, bitstreamlength, frequencytable, filename] = resp.result;
+                  assert(Array.isArray(bytestream) && bytestream.every((element: any) => typeof element === 'number'));
                   const text: string = doDecompression(
                     Uint8Array.from(bytestream),
                     Number(bitstreamlength),

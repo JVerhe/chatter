@@ -87,11 +87,11 @@ export class ClientConnection {
           break;
         }
         case 'sentFile': {
-          this.onClientSentFileRequest(ws, req);
+          await this.onClientSentFileRequest(ws, req);
           break;
         }
         case 'askFile': {
-          this.onClientAskFileRequest(ws, req);
+          await this.onClientAskFileRequest(ws, req);
           break;
         }
         case 'signUp': {
