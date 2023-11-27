@@ -123,6 +123,11 @@ export class ClientConnection {
       return;
     }
 
+    if (req.channel_id < 0) {
+      debug('Client has no active channel');
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
+    }
     const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
 
     if (typeof channelParticipants === 'undefined') {
@@ -359,7 +364,7 @@ export class ClientConnection {
     }
     const active_channel = await this.server.db.getActiveChannel(this.currentEmail);
     if (typeof active_channel !== 'number') {
-      this.sendResponse(req.id, 'failure');
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
     }
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
     assert(typeof active_channel === 'number');
