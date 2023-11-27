@@ -5,7 +5,7 @@ import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
 
-// await Database.createTestDatabase();
+await Database.createTestDatabase();
 
 describe('The Database', () => {
   it('loads and parses the JSON-files correctly', async () => {
@@ -123,7 +123,7 @@ describe('The Database', () => {
   it('adds and mutates Users correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
-    DB.setFolderPath('assets/test/savedump');
+    DB.setFolderPath('assets/test/savedump2');
 
     expect(await DB.addUser('userC', 'userC', 'hashedPassC', 2)).toEqual(true);
     expect(await DB.addUser('DezelfdeUserC', 'userC', 'hashedPassC', 2)).toEqual(false);
@@ -342,13 +342,18 @@ describe('The Database', () => {
     expect(await DB.addChannel(3, 'server')).toEqual(true);
     expect(await DB.addUser('userC', 'userC', 'hashedPassC', 2)).toEqual(true);
 
+    const userC1 = await DB.getUser('userC');
+    expect(userC1!.notified).toEqual(false);
+
     expect(await DB.removeEmptyChannels()).toEqual(new Set([3]));
-    expect(await DB.removeExpiredUsers()).toEqual(new Set(['userB']));
+    expect(await DB.verifyUsers()).toEqual(new Set(['userB']));
 
     expect(await DB.channelExists(1)).toEqual(true);
     expect(await DB.channelExists(3)).toEqual(false);
     expect(await DB.userExists('userB')).toEqual(false);
     expect(await DB.userExists('userC')).toEqual(true);
+    const userC2 = await DB.getUser('userC');
+    expect(userC2!.notified).toEqual(true);
   });
 
   it('updates correctly with tick()', async () => {

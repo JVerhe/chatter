@@ -1,3 +1,5 @@
+//author: Tom Schraepen, Robbe Titeca
+
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
@@ -112,7 +114,7 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
-    await this.removeExpiredUsers();
+    await this.verifyUsers();
     await this.removeEmptyChannels();
   }
 
@@ -126,6 +128,7 @@ export class Database implements DatabaseInterface {
     hashedPass: z.string(),
     channelIDs: z.number().array(),
     selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    notified: z.boolean(),
     activeChannel: z.number().or(z.null()),
   });
 
@@ -199,6 +202,7 @@ export class Database implements DatabaseInterface {
           i.hashedPass,
           new Set(i.channelIDs),
           i.selfDestructAtUtcTimestamp,
+          i.notified,
           i.activeChannel,
         ),
       );
@@ -327,6 +331,7 @@ export class Database implements DatabaseInterface {
         hashedPass,
         new Set(),
         new Date(Date.now() + expirationTime * 24 * 60 * 60 * 1000),
+        false,
         null,
       ),
     );
@@ -464,6 +469,16 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
+  async setNotification(email: string, notificationStatus: boolean): Promise<boolean> {
+    // If the User does not exist, return FALSE
+    if (!this.#users.has(email)) return false;
+
+    // Change the Notification status and Save the changes of this.#users, return TRUE
+    this.#users.get(email)!.setNotified(notificationStatus);
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
+  }
+
   getActiveChannel(email: string): Promise<number | null | undefined> {
     if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.activeChannel);
     return Promise.resolve(undefined);
@@ -483,18 +498,24 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  async removeExpiredUsers(): Promise<Set<string>> {
+  async verifyUsers(): Promise<Set<string>> {
     const result = new Set<string>();
+    const userWarningms = 1000 * 60 * 60 * 24 * 5; // Currenly 5 days
 
     for (const user of this.#users.values()) {
-      if (user.selfDestructAtUtcTimestamp.valueOf() < new Date(Date.now()).valueOf()) {
+      if (user.selfDestructAtUtcTimestamp.valueOf() < Date.now()) {
         // The Users SelfDestructTime has passed. It should be removed
         const success = await this.removeUser(user.email, false);
         if (!success) {
           // Case INCONSISTENCY: The User is in the database, but could not be deleted?
-          console.error('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
+          console.error('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in verifyUsers');
         }
         result.add(user.email);
+      } else if (user.selfDestructAtUtcTimestamp.valueOf() - userWarningms < Date.now() && user.notified === false) {
+        // The User is nearing its SelfDestructTime, send a Notification
+        // await this.sendEmail(user.email); TODO
+        console.log('TODO SendEmail');
+        await this.setNotification(user.email, true);
       }
     }
 
