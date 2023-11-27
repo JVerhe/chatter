@@ -23,8 +23,8 @@ export const LogoutRequest = BaseClientRequest.extend({
 });
 export const MessageSendRequest = BaseClientRequest.extend({
   method: z.literal('sendMessage'),
-  channel_id: z.number(),
   message: z.string(),
+  email: z.string(),
 });
 export const ChannelJoinRequest = BaseClientRequest.extend({
   method: z.literal('channelJoin'),

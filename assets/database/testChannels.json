@@ -1,6 +1,0 @@
-{
-  "channels": [
-    { "id": 1, "userIDs": ["userA", "userB"], "messageIDs": [5001, 5002] },
-    { "id": 2, "userIDs": ["userA"], "messageIDs": [5003] }
-  ]
-}

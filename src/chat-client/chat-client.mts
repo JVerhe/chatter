@@ -101,6 +101,15 @@ async function sortRequest(inputRequest: string) {
       printHelpMessage();
       break;
     }
+    case '\\lookup': {
+      const date = inputRequest.split(' ')[1];
+      if (typeof date === 'undefined') {
+        console.error('You did not pass a date argument.');
+      } else {
+        await conn.lookupMessages(new Date(date));
+      }
+      break;
+    }
     case '\\sendfile': {
       const filepath = inputRequest.split(' ')[1];
       const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
@@ -285,10 +294,10 @@ function sortResponse(resp: ServerResponse): void {
 
 // Connect to the server
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
-  const authorNick = ''; // somehow lookup author nickname
   switch (notif.notification_kind) {
     case 'newMessage':
-      console.log('New message from %s: %s', authorNick, notif.contents);
+      // New message
+      console.log('%s: %s', notif.author, notif.contents);
       break;
     case 'newFileMessage':
       console.log('File shared by %s. ID = %o', notif.author, notif.file_id);
@@ -297,8 +306,8 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
 });
 
 // DEBUG: Initial login and sendMessage call
-await conn.signUp('joe@mail', 'joeyAK', '123');
-await conn.login('joe@mail', '123');
+// await conn.signUp('joe@mail', 'joeyAK', '123');
+// await conn.login('joe@mail', '123');
 // // await conn.signUp('joe@mail', 'jb', '123');
 // // await conn.logout();
 // // await conn.signUp('joe@mail', 'jb', '123');

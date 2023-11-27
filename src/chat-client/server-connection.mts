@@ -41,7 +41,6 @@ export class ServerConnection {
 
   constructor(ws: WebSocket, notificationHandler: NotificationHandler) {
     this.ws = ws;
-
     console.log('> Type \\help for a List of Commands');
     this.notificationHandler = notificationHandler;
     ws.on('message', (data) => {
@@ -110,12 +109,10 @@ export class ServerConnection {
     const resp = await this.sendRequest('logout', req);
     if (resp.result_code === 'logout_success') {
       this.currentEmail = null;
-      this.activeChannel = null;
     }
     return resp;
   }
 
-  // TO FIX
   async lookupMessages(date: Date): Promise<{ result_code: ServerResultCode; messages: Message[] }> {
     const req = { date };
     const result = await this.sendRequest('lookupMessage', req);
@@ -145,18 +142,18 @@ export class ServerConnection {
       }),
     };
   }
-  // TO FIX
+
   async sendMessage(message: string): Promise<ServerResponse> {
-    if (this.activeChannel !== null) {
+    if (this.currentEmail !== null) {
       const req = {
-        channel_id: this.activeChannel,
+        email: this.currentEmail,
         message,
       };
       return await this.sendRequest('sendMessage', req);
     } else {
-      // Only way I could make this work, since number || null gives problems with channel_id
+      // Only way I could make this work, since sendRequest doenst allow null;
       const req = {
-        channel_id: -1,
+        email: '@@@@',
         message,
       };
       return await this.sendRequest('sendMessage', req);
@@ -210,7 +207,7 @@ export class ServerConnection {
     }
     return resp;
   }
-  // TOFIX
+
   async sendText(filename: string, bitsToNumbers: number[], bitLength: number, frequencyTable: [string, number][]) {
     const req = {
       filename,
