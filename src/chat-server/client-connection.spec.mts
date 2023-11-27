@@ -17,6 +17,7 @@ import {
   ChannelSwitchRequest,
   CreateChannelRequest,
   DeleteUserRequest,
+  LoginRequest,
   LogoutRequest,
   SignUpRequest,
 } from '../protocol/proto.mjs';
@@ -630,3 +631,43 @@ describe('channelAlive', () => {
 //     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
 //   });
 // });
+
+describe('Login', () => {
+  it('Server handels login request', async () => {
+    const ws17 = new MockWebSocket('login1.1');
+    const wsServer17 = new MockWebSocketServer('login1.2');
+    wsServer17.connectClient(ws17);
+
+    const chatServer17 = new ChatServer(wsServer17);
+
+    await chatServer17.db.loadDB('assets/test');
+    chatServer17.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer17, ws17);
+    //TODO make changes when userExists becomes async
+    expect(await chatServer17.db.userExists('fakeuser@email.com')).toEqual(false);
+
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws17, signup);
+    expect(await chatServer17.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const login: LoginRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'login',
+      password: 'newpass',
+    };
+
+    await testconnection.onClientLoginRequest(ws17, login);
+    //TODO make changes when userExists becomes async
+    expect(chatServer17.connectedClients.has(testconnection));
+    expect(testconnection.currentEmail === 'fakeuser@email.com');
+  });
+});
