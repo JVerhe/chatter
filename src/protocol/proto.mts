@@ -61,7 +61,6 @@ export const SignUpRequest = BaseClientRequest.extend({
 export const SentFileRequest = BaseClientRequest.extend({
   method: z.literal('sentFile'),
   filename: z.string(),
-  channel_id: z.number(),
   bitsToNumbers: z.array(z.number()),
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
@@ -75,7 +74,6 @@ export const CreateChannelRequest = BaseClientRequest.extend({
 });
 export const AskFileRequest = BaseClientRequest.extend({
   method: z.literal('askFile'),
-  channel_id: z.number(),
   message_id: z.number(),
   email: z.string(),
 });
@@ -158,6 +156,10 @@ export const ServerResultCode = z.enum([
   'lookup_success',
   'signup_success',
   'delete_success',
+  'sendfile_succes',
+  'sendfile_fail',
+  'askfile_succes',
+  'askfile_fail',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 
@@ -199,13 +201,34 @@ export const NewMessageNotification = z.object({
   author: z.string(),
   contents: z.string(),
 });
+export type NewMessageNotification = z.infer<typeof NewMessageNotification>;
 
-export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [NewMessageNotification]);
+export const NewFileMessageNotification = z.object({
+  notification_kind: z.literal('newFileMessage'),
+  channel_id: z.number(),
+  author: z.string(),
+  filename: z.string(),
+});
+export type NewFileMessageNotification = z.infer<typeof NewFileMessageNotification>;
+
+export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [
+  NewMessageNotification,
+  NewFileMessageNotification,
+]);
+export type ServerNotificationObject = z.infer<typeof ServerNotificationObject>;
 
 export const ServerNotification = z.object({
   message_type: z.literal('notification'),
   notification: ServerNotificationObject,
 });
+export type ServerNotification = z.infer<typeof ServerNotification>;
+
+// mapping of notification kinds to their types
+// used in ClientConnection.sendNotification
+export interface IServerNotifications {
+  newMessage: NewMessageNotification;
+  newFileMessage: NewFileMessageNotification;
+}
 
 export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);
 export type ServerMessage = z.infer<typeof ServerMessage>;

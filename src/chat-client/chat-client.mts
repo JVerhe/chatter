@@ -97,12 +97,12 @@ async function sortRequest(inputRequest: string) {
       const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
       const bitLength = compressed[1];
       const frequencyTable = compressed[2];
-      await conn.sendText(getCurChannel(), filename, bitsToNumbers, bitLength, frequencyTable, getUserEmail());
+      await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
       break;
     }
     case '\\askfile': {
       const id = Number(inputRequest.split(' ')[1]);
-      await conn.askText(getCurChannel(), id, getUserEmail());
+      await conn.askText(id);
       break;
     }
     default:
@@ -111,11 +111,13 @@ async function sortRequest(inputRequest: string) {
 }
 
 // Connect to the server
-const conn = await ServerConnection.connect('ws://127.0.0.1:8080/');
+const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
+  console.log('Notification received: %o', notif);
+});
 
 // DEBUG: Initial login and sendMessage call
-await conn.signUp('joe@mail', 'joeyAK', '123');
-await conn.login('joe@mail', '123');
+// await conn.signUp('joe@mail', 'joeyAK', '123');
+// await conn.login('joe@mail', '123');
 // // await conn.signUp('joe@mail', 'jb', '123');
 // // await conn.logout();
 // // await conn.signUp('joe@mail', 'jb', '123');

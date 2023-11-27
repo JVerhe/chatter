@@ -92,4 +92,38 @@ describe('Channel', () => {
     expect(channel.userIDs.has('e@be')).toEqual(false);
     expect(channel_v2.userIDs.has('e@be')).toEqual(true);
   });
+  it('addUser returns false if userID is already in channel', () => {
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
+    const message_id: number[] = new Array<number>(1, 2, 3);
+    const id: number = 500;
+    const display_name: string = 'main';
+
+    const channel = new Channel(id, user_id, message_id, display_name);
+    expect(channel.userIDs).toEqual(new Set(['a@be', 'b@be', 'c@be']));
+    expect(channel.addUser('a@be')).toEqual(false);
+    expect(channel.addUser('d@be')).toEqual(true);
+  });
+  it('addMessage returns false if messageID is already in channel', () => {
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
+    const message_id: number[] = new Array<number>(1, 2, 3);
+    const id: number = 500;
+    const display_name: string = 'main';
+
+    const channel = new Channel(id, user_id, message_id, display_name);
+    expect(channel.messagesIDs).toEqual([1, 2, 3]);
+    expect(channel.addMessage(2)).toEqual(false);
+    expect(channel.addMessage(4)).toEqual(true);
+  });
+
+  it('delete message, when message does not exist returns false', () => {
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
+    const message_id: number[] = new Array<number>(1, 2, 3);
+    const id: number = 500;
+    const display_name: string = 'main';
+
+    const channel = new Channel(id, user_id, message_id, display_name);
+    expect(channel.messagesIDs).toEqual([1, 2, 3]);
+    expect(channel.removeMessage(4)).toEqual(false);
+    expect(channel.removeMessage(2)).toEqual(true);
+  });
 });
