@@ -29,17 +29,6 @@ export class Database implements DatabaseInterface {
     // Cron
     this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
 
-    // Mail
-    //     this.#mailTransporter = nodemailer.createTransport({
-    //       host: 'smtp.gmail.com',
-    //       port: 587,
-    //       secure: true,
-    //       auth: {
-    //         user: 'chatter.team8@gmail.com',
-    //         pass: 'tlgj bxfp mvmd rfns',
-    //       },
-    //     });
-    //
     this.#mailTransporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
@@ -54,6 +43,21 @@ export class Database implements DatabaseInterface {
       await this.#mailTransporter.sendMail({
         from: 'Chatter',
         to: 'chatter.team8@gmail.com',
+        subject: 'Test',
+        text: 'This is a test.',
+      });
+    } catch {
+      return false;
+    }
+
+    return true;
+  }
+
+  async sendMail(email: string): Promise<boolean> {
+    try {
+      await this.#mailTransporter.sendMail({
+        from: 'Chatter',
+        to: email,
         subject: 'Test',
         text: 'This is a test.',
       });
@@ -551,7 +555,7 @@ export class Database implements DatabaseInterface {
         result.add(user.email);
       } else if (user.selfDestructAtUtcTimestamp.valueOf() - userWarningms < Date.now() && user.notified === false) {
         // The User is nearing its SelfDestructTime, send a Notification
-        // await this.sendEmail(user.email); TODO
+        await this.sendEmail(user.email);
         console.log('TODO SendEmail');
         await this.setNotification(user.email, true);
       }
