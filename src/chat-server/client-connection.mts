@@ -434,7 +434,7 @@ export class ClientConnection {
       this.sendResponse(req.id, 'invalid_channel_id');
       return;
     }
-
+    const nickname = await this.server.db.getUsername(this.currentEmail);
     for (const client of this.server.connectedClients) {
       if (
         client.currentEmail !== null &&
@@ -444,7 +444,7 @@ export class ClientConnection {
         client.sendNotification('newFileMessage', {
           author: this.currentEmail,
           channel_id: currentChannel,
-          filename: req.filename,
+          file_id: id,
         });
       }
     }

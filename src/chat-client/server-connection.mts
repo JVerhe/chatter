@@ -11,12 +11,14 @@ import {
   LookupMessageResult,
   ChannelActiveRequest,
   ServerNotificationObject,
+  encodedFile,
 } from '../protocol/proto.mjs';
 import WebSocket, { type RawData } from 'ws';
 import { debug } from './chat-client.mjs';
 import assert from 'assert';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { doDecompression } from '../compression/compression-use.mjs';
+import { z } from 'zod';
 
 export type NotificationHandler = (notification: ServerNotificationObject) => void;
 

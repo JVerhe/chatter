@@ -121,7 +121,15 @@ async function sortRequest(inputRequest: string) {
 
 // Connect to the server
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
-  console.log('Notification received: %o', notif);
+  const authorNick = ''; // somehow lookup author nickname
+  switch (notif.notification_kind) {
+    case 'newMessage':
+      console.log('New message from %s: %s', authorNick, notif.contents);
+      break;
+    case 'newFileMessage':
+      console.log('File shared by %s. ID = %o', notif.author, notif.file_id);
+      break;
+  }
 });
 
 // DEBUG: Initial login and sendMessage call
