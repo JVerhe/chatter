@@ -30,7 +30,6 @@ import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
 
 import Debug from 'debug';
-import { assertType } from 'vitest';
 import assert from 'assert';
 
 const debug = Debug('chatter:ClientConnection');
