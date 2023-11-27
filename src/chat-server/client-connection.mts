@@ -3,7 +3,7 @@
 
 import type { RawData } from 'ws';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
-import { ChatServer, debug } from './chat-server.mjs';
+import { ChatServer } from './chat-server.mjs';
 import {
   ClientRequest,
   MessageSendRequest,
@@ -22,11 +22,16 @@ import {
   ChannelSwitchRequest,
   AskFileRequest,
   CreateChannelRequest,
+  type IServerNotifications,
+  ServerNotification,
+  ServerNotificationObject,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
-import { number } from 'zod';
-import { measureMemory } from 'vm';
+
+import Debug from 'debug';
+
+const debug = Debug('chatter:ClientConnection');
 
 export class ClientConnection {
   ws: IWebSocket;
@@ -59,7 +64,7 @@ export class ClientConnection {
           this.onClientLogoutRequest(ws, req);
           break;
         case 'sendMessage': {
-          this.onClientMessage(ws, req);
+          await this.onClientMessage(ws, req);
           break;
         }
         case 'createChannel': {
@@ -95,13 +100,11 @@ export class ClientConnection {
           break;
         }
         case 'signUp': {
-          //TODO make async
-          void this.onClientSignUpRequest(ws, req);
+          await this.onClientSignUpRequest(ws, req);
           break;
         }
         case 'deleteUser': {
-          //TODO make async
-          void this.onClientDeleteUserRequest(ws, req);
+          await this.onClientDeleteUserRequest(ws, req);
           break;
         }
       }
@@ -111,15 +114,44 @@ export class ClientConnection {
     }
   }
 
-  onClientMessage(_ws: IWebSocket, req: MessageSendRequest) {
-    // debug('Received message send request %o', req);
+  async onClientMessage(_ws: IWebSocket, req: MessageSendRequest) {
+    debug('Received message send request %o', req);
     if (this.currentEmail === null) {
+      debug('Client not logged in');
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // message opslaan in database, email, time,... invullen
-    // This implementation must be updated when working with multiple clients.
 
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+
+    if (typeof channelParticipants === 'undefined') {
+      debug('Client sent invalid channel in message send request');
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, req.channel_id, req.message);
+
+    if (typeof msg_id === 'undefined') {
+      debug('Client email or channel id is invalid somehow?');
+      this.sendResponse(req.id, 'unknown_user');
+      return;
+    }
+
+    for (const client of this.server.connectedClients) {
+      if (
+        client.currentEmail !== null &&
+        client.currentEmail !== this.currentEmail &&
+        channelParticipants.has(client.currentEmail)
+      ) {
+        debug('Notified %o of new message', client.currentEmail);
+        client.sendNotification('newMessage', {
+          author: this.currentEmail,
+          channel_id: req.channel_id,
+          contents: req.message,
+        });
+      }
+    }
     this.sendResponse(req.id, 'success');
   }
 
@@ -359,11 +391,12 @@ export class ClientConnection {
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
   async onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
-    debug('Received sent file request: %o', req);
+    // debug('Received sent file request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
+
     const currentChannel = await this.server.db.getActiveChannel(req.email);
     if (currentChannel === undefined) {
       this.sendResponse(req.id, 'login required');
@@ -386,8 +419,27 @@ export class ClientConnection {
       this.sendResponse(req.id, 'sendfile_fail');
       return;
     }
-    // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile ' + id + '\'')
     this.sendResponse(req.id, 'sendfile_succes', id);
+    const channelParticipants = await this.server.db.getChannelParticipants(currentChannel);
+
+    if (typeof channelParticipants === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    for (const client of this.server.connectedClients) {
+      if (
+        client.currentEmail !== null &&
+        client.currentEmail !== this.currentEmail &&
+        channelParticipants.has(client.currentEmail)
+      ) {
+        client.sendNotification('newFileMessage', {
+          author: this.currentEmail,
+          channel_id: currentChannel,
+          filename: req.filename,
+        });
+      }
+    }
   }
   async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {
@@ -442,5 +494,17 @@ export class ClientConnection {
   sendResponse(id: number, result_code: ServerResultCode, result?: unknown) {
     const response: ServerResponse = { message_type: 'response', id, result_code, result };
     this.ws.send(JSON.stringify(response));
+  }
+
+  sendNotification<K extends keyof IServerNotifications>(
+    notification_kind: K,
+    obj: Omit<IServerNotifications[K], 'notification_kind'>,
+  ) {
+    const notification: ServerNotificationObject = { notification_kind, ...obj } as IServerNotifications[K];
+    const notif: ServerNotification = {
+      message_type: 'notification',
+      notification,
+    };
+    this.ws.send(JSON.stringify(notif));
   }
 }

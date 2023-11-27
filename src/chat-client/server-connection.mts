@@ -10,20 +10,22 @@ import {
   ServerResultCode,
   LookupMessageResult,
   ChannelActiveRequest,
+  ServerNotificationObject,
 } from '../protocol/proto.mjs';
 import WebSocket, { type RawData } from 'ws';
 import { debug } from './chat-client.mjs';
-import { number, string } from 'zod';
 import assert from 'assert';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { doDecompression } from '../compression/compression-use.mjs';
 
+export type NotificationHandler = (notification: ServerNotificationObject) => void;
+
 export class ServerConnection {
-  static connect(addr: string): Promise<ServerConnection> {
+  static connect(addr: string, notificationHandler: NotificationHandler): Promise<ServerConnection> {
     return new Promise((resolve, _reject) => {
       const ws = new WebSocket(addr);
       ws.on('open', () => {
-        resolve(new ServerConnection(ws));
+        resolve(new ServerConnection(ws, notificationHandler));
       });
     });
   }
@@ -32,11 +34,13 @@ export class ServerConnection {
   currentEmail: string | null = null;
   messageId = 0;
   pendingResponses = new Map<number, (result: ServerResponse) => void>();
+  notificationHandler: NotificationHandler;
 
-  constructor(ws: WebSocket) {
+  constructor(ws: WebSocket, notificationHandler: NotificationHandler) {
     this.ws = ws;
 
     debug('> Type \\help for a List of Commands');
+    this.notificationHandler = notificationHandler;
     ws.on('message', (data) => {
       // console.log('received: %s', data);
       this.handleServerMessage(data);
@@ -372,6 +376,7 @@ export class ServerConnection {
           }
           break;
         case 'notification':
+          this.notificationHandler(resp.notification);
           break;
       }
     } catch (e) {

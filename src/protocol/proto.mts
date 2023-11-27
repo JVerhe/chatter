@@ -201,13 +201,34 @@ export const NewMessageNotification = z.object({
   author: z.string(),
   contents: z.string(),
 });
+export type NewMessageNotification = z.infer<typeof NewMessageNotification>;
 
-export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [NewMessageNotification]);
+export const NewFileMessageNotification = z.object({
+  notification_kind: z.literal('newFileMessage'),
+  channel_id: z.number(),
+  author: z.string(),
+  filename: z.string(),
+});
+export type NewFileMessageNotification = z.infer<typeof NewFileMessageNotification>;
+
+export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [
+  NewMessageNotification,
+  NewFileMessageNotification,
+]);
+export type ServerNotificationObject = z.infer<typeof ServerNotificationObject>;
 
 export const ServerNotification = z.object({
   message_type: z.literal('notification'),
   notification: ServerNotificationObject,
 });
+export type ServerNotification = z.infer<typeof ServerNotification>;
+
+// mapping of notification kinds to their types
+// used in ClientConnection.sendNotification
+export interface IServerNotifications {
+  newMessage: NewMessageNotification;
+  newFileMessage: NewFileMessageNotification;
+}
 
 export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
