@@ -156,7 +156,7 @@ describe('User', () => {
     expect(user.channelIDs).toEqual(new Set([1, 3]));
     expect(user.activeChannel).toEqual(null);
   });
-  it('add user to channel that does not exist returns false', () => {
+  it('add user to channel that he is already a part of returns false', () => {
     const userName = 'Bart';
     const email = 'bart.mertens@telenet.be';
     const testDate1 = new Date(8.64e15);
@@ -173,6 +173,8 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
     );
+    expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.addChannelID(2)).toEqual(false);
+    expect(user.addChannelID(4)).toEqual(true);
   });
 });
