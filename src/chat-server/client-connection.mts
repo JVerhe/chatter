@@ -30,6 +30,8 @@ import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
 
 import Debug from 'debug';
+import { assertType } from 'vitest';
+import assert from 'assert';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -356,8 +358,13 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
+    const active_channel = await this.server.db.getActiveChannel(this.currentEmail);
+    if (typeof active_channel !== 'number') {
+      this.sendResponse(req.id, 'failure');
+    }
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
-    const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, req.channel_id);
+    assert(typeof active_channel === 'number');
+    const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, active_channel);
     this.sendResponse(req.id, 'lookup_success', looked_up_message);
 
     // aan database vragen om rond datum bericht terug te geven

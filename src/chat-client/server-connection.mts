@@ -107,11 +107,8 @@ export class ServerConnection {
     }
   }
 
-  async lookupMessages(
-    channel_id: number,
-    date: Date,
-  ): Promise<{ result_code: ServerResultCode; messages: Message[] }> {
-    const req = { channel_id, date };
+  async lookupMessages(date: Date): Promise<{ result_code: ServerResultCode; messages: Message[] }> {
+    const req = { date };
     const result = await this.sendRequest('lookupMessage', req);
     const messages = LookupMessageResult.parse(result.result);
     //text: string, id: number, senderID: string, channelID: number, timestamp: Date
