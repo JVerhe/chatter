@@ -361,7 +361,7 @@ export class ServerConnection {
                   const text: string = doDecompression(
                     Uint8Array.from(bytestream),
                     Number(bitstreamlength),
-                    frequencytable as [string, number][],
+                    frequencytable,
                   )[0];
                   writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
                   debug(`Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
