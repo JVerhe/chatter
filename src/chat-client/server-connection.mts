@@ -353,7 +353,7 @@ export class ServerConnection {
                 // I have to do this weird if statement or typescript gives weird errors about possibly not having an iterator
                 if (Array.isArray(resp.result) && resp.result.length === 4) {
                   const [bytestream, bitstreamlength, frequencytable, filename] = resp.result;
-                  assert(Array.isArray(bytestream) && bytestream.every((element: any) => typeof element === 'number'));
+                  assert(Array.isArray(bytestream) && bytestream.every((element) => typeof element === 'number'));
                   const text: string = doDecompression(
                     Uint8Array.from(bytestream),
                     Number(bitstreamlength),
