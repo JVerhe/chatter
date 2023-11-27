@@ -9,6 +9,7 @@ export class User {
   #channelIDs: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
   #activeChannel: number | null;
+  #notified: boolean | null;
 
   /**
    * Creates a USER object
@@ -28,6 +29,7 @@ export class User {
     channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
     activeChannel?: number | null,
+    notified?: boolean | undefined,
   ) {
     this.#username = username;
     this.#email = email;
@@ -35,6 +37,11 @@ export class User {
     this.#hashedPass = hashedPass;
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
+    if (notified !== undefined && notified !== null) {
+      this.#notified = notified;
+    } else {
+      this.#notified = false;
+    }
     if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
       this.#activeChannel = activeChannel;
     } else {
@@ -107,6 +114,23 @@ export class User {
   }
 
   /**
+   * Changes the notified status of the user.
+   * It changed the activeChannel to NULL if it is missing from the new Set
+   * @param notified if the user has been warned about account deletion or not
+   */
+  setNotified(notified: boolean) {
+    console.log('test');
+    this.#notified = notified;
+  }
+
+  /**
+   * Returns the notification status of the user
+   */
+  get notified(): boolean {
+    return this.#notified || false;
+  }
+
+  /**
    * Grants the user access to the new channel
    * @param channelID The ID of the channel
    * @returns TRUE if added succesfully, else FALSE
@@ -166,6 +190,7 @@ export class User {
       channelIDs: Array.from(this.#channelIDs),
       selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
       activeChannel: this.#activeChannel,
+      notified: this.#notified,
     };
   }
 
@@ -182,6 +207,8 @@ export class User {
         this.#hashedPass,
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
+        null,
+        this.#notified,
       );
     } else {
       return new User(
@@ -192,6 +219,7 @@ export class User {
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
         this.#activeChannel,
+        this.#notified,
       );
     }
   }

@@ -244,7 +244,7 @@ export interface DatabaseInterface {
    * Deletes all Users whose Termination Date has passed.
    * @returns The set of all the emails [KEY] of all the deleted Users
    */
-  removeExpiredUsers(): Promise<Set<string>>;
+  verifyUsers(): Promise<Set<string>>;
 
   //   ██████ ██   ██  █████  ███    ██ ███    ██ ███████ ██
   //  ██      ██   ██ ██   ██ ████   ██ ████   ██ ██      ██

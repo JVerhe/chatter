@@ -151,6 +151,7 @@ export class ClientConnection {
     if (password_correct) {
       this.currentEmail = req.email; // op deze manier heeft inloggen een effect
       await this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
+      await this.server.db.setNotification(req.email, false); //resets the warning of the user
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
       this.sendResponse(req.id, 'login_success', username);
