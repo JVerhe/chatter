@@ -669,5 +669,52 @@ describe('Login', () => {
     //TODO make changes when userExists becomes async
     expect(chatServer17.connectedClients.has(testconnection));
     expect(testconnection.currentEmail === 'fakeuser@email.com');
+
+    const logout: LogoutRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'logout',
+    };
+    testconnection.onClientLogoutRequest(ws17, logout);
+    expect(!chatServer17.connectedClients.has(testconnection));
+    expect(testconnection.currentEmail === null);
+  });
+
+  it('Server handels incorrect login request', async () => {
+    const ws18 = new MockWebSocket('login2.1');
+    const wsServer18 = new MockWebSocketServer('login2.2');
+    wsServer18.connectClient(ws18);
+
+    const chatServer18 = new ChatServer(wsServer18);
+
+    await chatServer18.db.loadDB('assets/test');
+    chatServer18.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer18, ws18);
+    //TODO make changes when userExists becomes async
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(false);
+
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws18, signup);
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const login: LoginRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'login',
+      password: 'false_password',
+    };
+
+    await testconnection.onClientLoginRequest(ws18, login);
+
+    expect(testconnection.currentEmail === null);
+    expect(!chatServer18.connectedClients.has(testconnection));
   });
 });
