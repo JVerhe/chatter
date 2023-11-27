@@ -96,7 +96,7 @@ export class ClientConnection {
           break;
         }
         case 'askFile': {
-          this.onClientAskFileRequest(ws, req);
+          await this.onClientAskFileRequest(ws, req);
           break;
         }
         case 'signUp': {
@@ -387,7 +387,7 @@ export class ClientConnection {
 
   /**
    * Verwerkt sentFileRequest:
-   * -slaagt de file op in de database en installeert dit .txt file bij de andere users van dit channel.
+   * -slaagt de file op in de database en stuurt een melding met de id om dit .txt file op te vragen naar de andere users van dit channel.
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
   async onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
@@ -396,14 +396,31 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // const id = await this.server.db.sendFileMessage(
-    //   this.currentEmail,
-    //   req.channel_id,
-    //   req.,
-    //   req.bitLength,
-    //   req.frequencyTable,
-    // );
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+
+    const currentChannel = await this.server.db.getActiveChannel(req.email);
+    if (currentChannel === undefined) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (currentChannel === null) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
+    }
+
+    const id = await this.server.db.sendFileMessage(
+      req.email,
+      currentChannel,
+      Uint8Array.from(req.bitsToNumbers),
+      req.bitLength,
+      req.frequencyTable,
+      req.filename,
+    );
+    if (id === undefined) {
+      this.sendResponse(req.id, 'sendfile_fail');
+      return;
+    }
+    this.sendResponse(req.id, 'sendfile_succes', id);
+    const channelParticipants = await this.server.db.getChannelParticipants(currentChannel);
 
     if (typeof channelParticipants === 'undefined') {
       this.sendResponse(req.id, 'invalid_channel_id');
@@ -418,25 +435,36 @@ export class ClientConnection {
       ) {
         client.sendNotification('newFileMessage', {
           author: this.currentEmail,
-          channel_id: req.channel_id,
+          channel_id: currentChannel,
           filename: req.filename,
         });
       }
     }
-    // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile\'' + id)
   }
-  onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
+  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    debug('Received ask file request: %o', req);
-    if (this.currentEmail === null) {
-      this.sendResponse(req.id, 'login required');
+    // debug('Received ask file request: %o', req);
+    const message = await this.server.db.getFileFromDatabase(req.message_id);
+    if (message === undefined) {
+      this.sendResponse(req.id, 'askfile_fail', 'non-existent');
       return;
     }
-    // message = database.getMessage(req.id)
-    // TODO!!!!!
+    const fileAsMessage = await this.server.db.getMessage(req.message_id);
+    if (fileAsMessage === undefined) {
+      this.sendResponse(req.id, 'askfile_fail', 'non-existent');
+      return;
+    }
+    const fileChannelNr = fileAsMessage._channelID;
+    const userChannelId = await this.server.db.getActiveChannel(req.email);
+    if (userChannelId !== fileChannelNr) {
+      this.sendResponse(req.id, 'askfile_fail', 'no permission');
+      return;
+    }
+
+    this.sendResponse(req.id, 'askfile_succes', message);
   }
   /**
    * Verwerkt DeleteRequest:

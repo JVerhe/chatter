@@ -15,6 +15,8 @@ import {
 import WebSocket, { type RawData } from 'ws';
 import { debug } from './chat-client.mjs';
 import assert from 'assert';
+import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { doDecompression } from '../compression/compression-use.mjs';
 
 export type NotificationHandler = (notification: ServerNotificationObject) => void;
 
@@ -178,29 +180,20 @@ export class ServerConnection {
     await this.sendRequest('channelSwitch', req);
   }
 
-  async sendText(
-    channel_id: number,
-    filename: string,
-    bitsToNumbers: number[],
-    bitLength: number,
-    frequencyTable: [string, number][],
-    email: string,
-  ) {
+  async sendText(filename: string, bitsToNumbers: number[], bitLength: number, frequencyTable: [string, number][]) {
     const req = {
-      channel_id,
       filename,
       bitsToNumbers,
       bitLength,
       frequencyTable,
-      email,
+      email: String(this.currentEmail),
     };
     await this.sendRequest('sentFile', req);
   }
-  async askText(channel_id: number, message_id: number, email: string) {
+  async askText(message_id: number) {
     const req = {
-      channel_id,
       message_id,
-      email,
+      email: String(this.currentEmail),
     };
     await this.sendRequest('askFile', req);
   }
@@ -341,6 +334,43 @@ export class ServerConnection {
               case 'lookup_success': {
                 debug(resp.result);
                 break;
+              }
+              case 'sendfile_succes': {
+                assert(typeof resp.result === 'number');
+                debug(`Successfully sent your file. It can now be requested with ID ${resp.result}`);
+                break;
+              }
+              case 'sendfile_fail': {
+                debug('Failed to send your file.');
+                break;
+              }
+              case 'askfile_succes': {
+                // resp.result is of type [Uint8Array, number, [string, number][], string]
+                // I have to do this weird if statement or typescript gives weird errors about possibly not having an iterator
+                if (Array.isArray(resp.result) && resp.result.length === 4) {
+                  const [bytestream, bitstreamlength, frequencytable, filename] = resp.result as [
+                    Uint8Array,
+                    number,
+                    [string, number][],
+                    string,
+                  ];
+                  const text: string = doDecompression(bytestream, bitstreamlength, frequencytable)[0];
+                  writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+                  debug(`Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
+                }
+                break;
+              }
+              case 'askfile_fail': {
+                if (resp.result === 'non-existent') {
+                  debug('There is no file with this ID.');
+                  break;
+                } else if (resp.result === 'no permission') {
+                  debug("You don't have the authority to download this file");
+                  break;
+                } else {
+                  debug('Request failed');
+                  break;
+                }
               }
             }
           }
