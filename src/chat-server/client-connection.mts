@@ -248,7 +248,11 @@ export class ClientConnection {
     }
 
     // Show Last Channel Messages
-    const messages: Message[] = (await this.server.db.getChannelMessages(req.channel_id, 10))!;
+    const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
+    if (messages === undefined) {
+      debug('Failed to get messages from channel.');
+      return;
+    }
 
     for (const i of messages) {
       if (i instanceof TextMessage) {
