@@ -555,8 +555,7 @@ export class Database implements DatabaseInterface {
         result.add(user.email);
       } else if (user.selfDestructAtUtcTimestamp.valueOf() - userWarningms < Date.now() && user.notified === false) {
         // The User is nearing its SelfDestructTime, send a Notification
-        await this.sendEmail(user.email);
-        console.log('TODO SendEmail');
+        await this.sendMail(user.email);
         await this.setNotification(user.email, true);
       }
     }
