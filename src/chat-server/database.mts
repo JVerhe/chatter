@@ -1,3 +1,6 @@
+//author: Tom Schrapen, Robbe Titeca
+//date: 27/11/2023
+
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 

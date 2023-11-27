@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca
 // @date 2023-11-01
 
 import type { RawData } from 'ws';
@@ -27,7 +27,7 @@ import {
   ServerNotificationObject,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-import type { Message } from './message.mjs';
+import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 
@@ -245,6 +245,27 @@ export class ClientConnection {
       this.sendResponse(req.id, 'join_success', req.channel_id);
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
+    }
+
+    // Show Last Channel Messages
+    const messages: Message[] = (await this.server.db.getChannelMessages(req.channel_id, 10))!;
+
+    for (const i of messages) {
+      if (i instanceof TextMessage) {
+        // Text Message
+        this.sendNotification('newMessage', {
+          author: i.senderID,
+          channel_id: req.channel_id,
+          contents: i.text,
+        });
+      } else if (i instanceof FileMessage) {
+        // File Message
+        this.sendNotification('newFileMessage', {
+          author: i.senderID,
+          channel_id: req.channel_id,
+          filename: i.path,
+        });
+      } else debug('Invalid message type!');
     }
   }
 
