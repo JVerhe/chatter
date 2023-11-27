@@ -407,6 +407,7 @@ export class Database implements DatabaseInterface {
 
       // Remove the User from all Channels
       // Remove the Removed Messages from the corresponding Channel
+      // Remove the Channel if it is empty
       for (const channel of this.#channels.values()) {
         channel.removeUser(email);
 
@@ -414,6 +415,10 @@ export class Database implements DatabaseInterface {
           if (removedMessageIDs.has(messageID)) {
             channel.removeMessage(messageID);
           }
+        }
+
+        if (channel.userIDs.size === 0) {
+          await this.removeChannel(channel.id, false);
         }
       }
     } else {
@@ -427,8 +432,12 @@ export class Database implements DatabaseInterface {
       }
 
       // Remove the User from all Channels
+      // Remove the Channel if it is empty
       for (const channel of this.#channels.values()) {
         channel.removeUser(email);
+        if (channel.userIDs.size === 0) {
+          await this.removeChannel(channel.id, false);
+        }
       }
     }
 
@@ -661,9 +670,12 @@ export class Database implements DatabaseInterface {
       console.error('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
     }
 
-    // Save the changes of this.#users and this.#channels, return TRUE
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    if (this.#channels.get(id)!.userIDs.size === 0) {
+      await this.removeChannel(id, false);
+    }
+
+    // Save all the changes of this.#users, this.#channels and possibly this.#messages, return TRUE
+    await this.saveDB(this.#folderPath);
 
     return true;
   }
