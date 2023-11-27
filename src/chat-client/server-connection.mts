@@ -15,6 +15,8 @@ import WebSocket, { type RawData } from 'ws';
 import { debug } from './chat-client.mjs';
 import { number, string } from 'zod';
 import assert from 'assert';
+import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { doDecompression } from '../compression/compression-use.mjs';
 
 export class ServerConnection {
   static connect(addr: string): Promise<ServerConnection> {
@@ -335,6 +337,33 @@ export class ServerConnection {
               }
               case 'lookup_success': {
                 debug(resp.result);
+                break;
+              }
+              case 'sendfile_succes': {
+                debug(`Successfully sent your file. It can now be requested with ID ${resp.result}`);
+                break;
+              }
+              case 'sendfile_fail': {
+                debug('Failed to send your file.');
+                break;
+              }
+              case 'askfile_succes': {
+                // resp.result is of type [Uint8Array, number, [string, number][], string]
+                // I have to do this weird if statement or typescript gives weird errors about possibly not having an iterator
+                if (Array.isArray(resp.result)) {
+                  const [bytestream, bitstreamlength, frequencytable, filename] = resp.result;
+                  const text: string = doDecompression(
+                    Uint8Array.from(bytestream),
+                    Number(bitstreamlength),
+                    frequencytable as [string, number][],
+                  )[0];
+                  writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+                  debug(`Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
+                }
+                break;
+              }
+              case 'askfile_fail': {
+                debug('There is no file with this ID.');
                 break;
               }
             }

@@ -358,34 +358,43 @@ export class ClientConnection {
    * -slaagt de file op in de database en stuurt een melding met de id om dit .txt file op te vragen naar de andere users van dit channel.
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
-  onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
-    // debug('Received sent file request: %o', req);
+  async onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
+    debug('Received sent file request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    const id = this.server.db.sendFileMessage(
+    const id = await this.server.db.sendFileMessage(
       req.email,
-      req.id,
+      req.channel_id,
       Uint8Array.from(req.bitsToNumbers),
       req.bitLength,
       req.frequencyTable,
       req.filename,
     );
+    if (id === undefined) {
+      this.sendResponse(req.id, 'sendfile_fail');
+      return;
+    }
     // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile ' + id + '\'')
+    this.sendResponse(req.id, 'sendfile_succes', id);
   }
-  onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
+  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    debug('Received ask file request: %o', req);
+    // debug('Received ask file request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // message = database.getMessage(req.id)
-    // TODO!!!!!
+    const message = await this.server.db.getFileFromDatabase(req.id);
+    if (message === undefined) {
+      this.sendResponse(req.id, 'askfile_fail');
+      return;
+    }
+    this.sendResponse(req.id, 'askfile_succes', message);
   }
   /**
    * Verwerkt DeleteRequest:

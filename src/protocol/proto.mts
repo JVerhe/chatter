@@ -158,6 +158,10 @@ export const ServerResultCode = z.enum([
   'lookup_success',
   'signup_success',
   'delete_success',
+  'sendfile_succes',
+  'sendfile_fail',
+  'askfile_succes',
+  'askfile_fail',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

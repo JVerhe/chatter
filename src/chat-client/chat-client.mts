@@ -102,7 +102,7 @@ async function sortRequest(inputRequest: string) {
     }
     case '\\askfile': {
       const id = Number(inputRequest.split(' ')[1]);
-      await conn.askText(getCurChannel(), id, getUserEmail());
+      await conn.askText(getCurChannel(), id);
       break;
     }
     default:
