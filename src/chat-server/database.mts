@@ -8,6 +8,7 @@ import { Message, TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
 import type { DatabaseInterface } from './database-interface.mjs';
 import { CronJob } from 'cron';
+import nodemailer from 'nodemailer';
 
 export class Database implements DatabaseInterface {
   #users: Map<string, User>;
@@ -16,6 +17,7 @@ export class Database implements DatabaseInterface {
   #folderPath: string;
   #nextMessageIndex: number;
   #cronjob: CronJob;
+  #mailTransporter: nodemailer.Transporter;
 
   constructor() {
     this.#users = new Map();
@@ -23,7 +25,43 @@ export class Database implements DatabaseInterface {
     this.#channels = new Map();
     this.#folderPath = '';
     this.#nextMessageIndex = 0;
+
+    // Cron
     this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
+
+    // Mail
+    //     this.#mailTransporter = nodemailer.createTransport({
+    //       host: 'smtp.gmail.com',
+    //       port: 587,
+    //       secure: true,
+    //       auth: {
+    //         user: 'chatter.team8@gmail.com',
+    //         pass: 'tlgj bxfp mvmd rfns',
+    //       },
+    //     });
+    //
+    this.#mailTransporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: 'chatter.team8@gmail.com',
+        pass: 'tlgj bxfp mvmd rfns',
+      },
+    });
+  }
+
+  async sendTestMail(): Promise<boolean> {
+    try {
+      await this.#mailTransporter.sendMail({
+        from: 'Chatter',
+        to: 'chatter.team8@gmail.com',
+        subject: 'Test',
+        text: 'This is a test.',
+      });
+    } catch {
+      return false;
+    }
+
+    return true;
   }
 
   getUsersArray(): Promise<User[]> {
