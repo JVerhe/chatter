@@ -10,6 +10,9 @@ import { type PathOrFileDescriptor, writeFile, existsSync } from 'fs';
  * @param text the data you want to write to your file
  */
 export function writeToNewFile(directory: PathOrFileDescriptor, filename: string, text: string) {
+  if (!existsSync(directory.toString())) {
+    throw new Error('Directory doesnt exist');
+  }
   let newFilePath = directory.toString() + filename + '.txt';
   while (existsSync(newFilePath)) {
     const withoutTxt = newFilePath.slice(0, newFilePath.length - 4);
