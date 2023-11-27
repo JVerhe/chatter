@@ -49,7 +49,6 @@ export const ChannelAliveRequest = BaseClientRequest.extend({
 });
 export const LookupRequest = BaseClientRequest.extend({
   method: z.literal('lookupMessage'),
-  channel_id: z.number(),
   date: z.date(),
 });
 export const SignUpRequest = BaseClientRequest.extend({

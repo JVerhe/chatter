@@ -15,3 +15,4 @@
 
 \sendfile <?>                               Send an encoded file
 \help                                       View the list of commands
+\lookup <date>                              Get messages that were sent around the given date

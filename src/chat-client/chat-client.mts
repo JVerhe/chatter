@@ -105,6 +105,15 @@ async function sortRequest(inputRequest: string) {
       await conn.askText(getCurChannel(), id, getUserEmail());
       break;
     }
+    case '\\lookup': {
+      const date = inputRequest.split(' ')[1];
+      if (typeof date === 'undefined') {
+        console.error('You did not pass a date argument.');
+      } else {
+        await conn.lookupMessages(new Date(date));
+      }
+      break;
+    }
     default:
       await conn.sendMessage(getCurChannel(), inputRequest);
   }
