@@ -350,17 +350,23 @@ export class ServerConnection {
                     [string, number][],
                     string,
                   ];
-                  debug(Uint8Array.from(bytestream));
                   const text: string = doDecompression(bytestream, bitstreamlength, frequencytable)[0];
-                  debug(text);
                   writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
                   debug(`Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
                 }
                 break;
               }
               case 'askfile_fail': {
-                debug('There is no file with this ID.');
-                break;
+                if (resp.result === 'non-existent') {
+                  debug('There is no file with this ID.');
+                  break;
+                } else if (resp.result === 'no permission') {
+                  debug("You don't have the authority to download this file");
+                  break;
+                } else {
+                  debug('Request failed');
+                  break;
+                }
               }
             }
           }

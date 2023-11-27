@@ -397,9 +397,21 @@ export class ClientConnection {
     // debug('Received ask file request: %o', req);
     const message = await this.server.db.getFileFromDatabase(req.message_id);
     if (message === undefined) {
-      this.sendResponse(req.id, 'askfile_fail');
+      this.sendResponse(req.id, 'askfile_fail', 'non-existent');
       return;
     }
+    const fileAsMessage = await this.server.db.getMessage(req.message_id);
+    if (fileAsMessage === undefined) {
+      this.sendResponse(req.id, 'askfile_fail', 'non-existent');
+      return;
+    }
+    const fileChannelNr = fileAsMessage._channelID;
+    const userChannelId = await this.server.db.getActiveChannel(req.email);
+    if (userChannelId !== fileChannelNr) {
+      this.sendResponse(req.id, 'askfile_fail', 'no permission');
+      return;
+    }
+
     this.sendResponse(req.id, 'askfile_succes', message);
   }
   /**
