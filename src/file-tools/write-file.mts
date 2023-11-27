@@ -13,11 +13,18 @@ export function writeToNewFile(directory: PathOrFileDescriptor, filename: string
   if (!existsSync(directory.toString())) {
     throw new Error('Directory doesnt exist');
   }
-  let newFilePath = directory.toString() + filename + '.txt';
-  while (existsSync(newFilePath)) {
-    const withoutTxt = newFilePath.slice(0, newFilePath.length - 4);
+  const FilePath = directory.toString() + filename + '.txt';
+  const withoutTxt = FilePath.slice(0, FilePath.length - 4);
+  let newFilePath = FilePath;
+  if (existsSync(newFilePath)) {
     newFilePath = withoutTxt + '(1)' + '.txt';
+    let i = 2;
+    while (existsSync(newFilePath)) {
+      newFilePath = withoutTxt + '(' + i.toString() + ')' + '.txt';
+      i++;
+    }
   }
+
   writeFile(newFilePath, text, (err) => {
     if (err) {
       throw err;
