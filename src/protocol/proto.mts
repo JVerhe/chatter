@@ -1,6 +1,7 @@
 // @author Briek Morel
 // @date 2023-11-01
 
+import type { decode } from 'node:punycode';
 import { z } from 'zod';
 
 export type UserId = string;
@@ -173,6 +174,13 @@ export const ServerResponse = z.object({
 });
 export type ServerResponse = z.infer<typeof ServerResponse>;
 
+export type encodedFile = z.infer<typeof encodedFile>;
+export const encodedFile = z.object({
+  file_name: z.string(),
+  data_length: z.number(),
+  frequency_table: z.array(z.tuple([z.string(), z.number()])),
+  data: z.number().array(),
+});
 export const FileMessage = z.object({
   id: z.number(),
   senderID: z.string(),
@@ -207,7 +215,7 @@ export const NewFileMessageNotification = z.object({
   notification_kind: z.literal('newFileMessage'),
   channel_id: z.number(),
   author: z.string(),
-  filename: z.string(),
+  file_id: z.number(),
 });
 export type NewFileMessageNotification = z.infer<typeof NewFileMessageNotification>;
 
