@@ -123,7 +123,7 @@ describe('The Database', () => {
   it('adds and mutates Users correctly', async () => {
     const DB = new Database();
     expect(await DB.loadDB('assets/test')).toEqual(true);
-    DB.setFolderPath('assets/test/savedump2');
+    DB.setFolderPath('assets/test/savedump');
 
     expect(await DB.addUser('userC', 'userC', 'hashedPassC', 2)).toEqual(true);
     expect(await DB.addUser('DezelfdeUserC', 'userC', 'hashedPassC', 2)).toEqual(false);
