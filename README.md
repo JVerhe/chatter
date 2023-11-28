@@ -1,17 +1,34 @@
 # Chatter
 
-## Testing the app
+The Chatter-server will store all Users, Messages and Channels in the Database
+The Database is stored in JSON-format in the assets/database folder
+The assets/database/attachments folder contains all the encoded files sent by \sendfile
 
-### Start the server in a terminal
+### Create an empty Database
+
+This will override any existing Database in assets/database/
+Use this command if you get a LOAD-ERROR: readFile
+
+```shell
+npm run reset-database
+```
+
+### Start the Server in the terminal
 
 ```shell
 npm run server
-DEBUG=* npx tsx src/chat-server/chat-server-script.mts
 ```
 
-### Start a client in another terminal (you can start multiple clients)
+This executes the command 'DEBUG=\* npx tsx src/chat-server/chat-server-script.mts'
+
+### Start a Client in another terminal
+
+(You can start multiple clients)
+
+Use '\help' to view all possible commands
 
 ```shell
 npm run client
-DEBUG=* npx tsx src/chat-client/chat-client.mts
 ```
+
+This executes the command 'DEBUG=\* npx tsx src/chat-client/chat-client.mts'
