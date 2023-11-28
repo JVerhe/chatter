@@ -28,9 +28,11 @@ import {
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
+import type { Channel } from './channel.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
+import { createChannelsOverview } from '../chat-client/visualization.mjs';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -199,6 +201,16 @@ export class ClientConnection {
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
       this.sendResponse(req.id, 'login_success', username);
+      /*
+      const user = await this.server.db.getUser(this.currentEmail);
+      const userChannelsIDs = Array.from(user!.channelIDs);
+      const userChannels = new Array<Channel>(userChannelsIDs.length);
+      for (let i = 0; i < userChannelsIDs.length; i++) {
+        const channel = await this.server.db.getChannel(userChannelsIDs[i]!);
+        userChannels[i] = channel!;
+      }
+      createChannelsOverview(userChannels);
+      */
     }
   }
 
