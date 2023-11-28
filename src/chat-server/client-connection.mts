@@ -123,7 +123,18 @@ export class ClientConnection {
       return;
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    // if (req.channel_id < 0) {
+    //   debug('Client has no active channel');
+    //   this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    //   return;
+    // }
+
+    const ac = await this.server.db.getActiveChannel(req.email);
+    if (typeof ac === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    }
+    assert(typeof ac === 'number');
+    const channelParticipants = await this.server.db.getChannelParticipants(ac);
 
     if (typeof channelParticipants === 'undefined') {
       debug('Client sent invalid channel in message send request');
@@ -131,7 +142,7 @@ export class ClientConnection {
       return;
     }
 
-    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, req.channel_id, req.message);
+    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, ac, req.message);
 
     if (typeof msg_id === 'undefined') {
       debug('Client email or channel id is invalid somehow?');
@@ -147,8 +158,8 @@ export class ClientConnection {
       ) {
         debug('Notified %o of new message', client.currentEmail);
         client.sendNotification('newMessage', {
-          author: this.currentEmail,
-          channel_id: req.channel_id,
+          author: String(await this.server.db.getUsername(this.currentEmail)),
+          channel_id: ac,
           contents: req.message,
         });
       }
@@ -359,7 +370,7 @@ export class ClientConnection {
     }
     const active_channel = await this.server.db.getActiveChannel(this.currentEmail);
     if (typeof active_channel !== 'number') {
-      this.sendResponse(req.id, 'failure');
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
     }
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
     assert(typeof active_channel === 'number');

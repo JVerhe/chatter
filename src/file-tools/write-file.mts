@@ -1,5 +1,5 @@
-// @author Alec Van Deuren
-// @date 2023-11-20
+// @author Alec Van Deuren, Thomas Borry
+// @date 2023-11-27
 
 import { type PathOrFileDescriptor, writeFile, existsSync } from 'fs';
 
