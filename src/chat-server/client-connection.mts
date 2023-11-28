@@ -30,6 +30,7 @@ import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
 
 import Debug from 'debug';
+import assert from 'assert';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -122,7 +123,18 @@ export class ClientConnection {
       return;
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    // if (req.channel_id < 0) {
+    //   debug('Client has no active channel');
+    //   this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    //   return;
+    // }
+
+    const ac = await this.server.db.getActiveChannel(req.email);
+    if (typeof ac === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    }
+    assert(typeof ac === 'number');
+    const channelParticipants = await this.server.db.getChannelParticipants(ac);
 
     if (typeof channelParticipants === 'undefined') {
       debug('Client sent invalid channel in message send request');
@@ -130,7 +142,7 @@ export class ClientConnection {
       return;
     }
 
-    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, req.channel_id, req.message);
+    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, ac, req.message);
 
     if (typeof msg_id === 'undefined') {
       debug('Client email or channel id is invalid somehow?');
@@ -146,8 +158,8 @@ export class ClientConnection {
       ) {
         debug('Notified %o of new message', client.currentEmail);
         client.sendNotification('newMessage', {
-          author: this.currentEmail,
-          channel_id: req.channel_id,
+          author: String(await this.server.db.getUsername(this.currentEmail)),
+          channel_id: ac,
           contents: req.message,
         });
       }
@@ -183,6 +195,7 @@ export class ClientConnection {
     if (password_correct) {
       this.currentEmail = req.email; // op deze manier heeft inloggen een effect
       await this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
+      await this.server.db.setNotification(req.email, false); //resets the warning of the user
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
       this.sendResponse(req.id, 'login_success', username);
@@ -355,8 +368,13 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
+    const active_channel = await this.server.db.getActiveChannel(this.currentEmail);
+    if (typeof active_channel !== 'number') {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    }
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
-    const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, req.channel_id);
+    assert(typeof active_channel === 'number');
+    const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, active_channel);
     this.sendResponse(req.id, 'lookup_success', looked_up_message);
 
     // aan database vragen om rond datum bericht terug te geven
@@ -426,7 +444,7 @@ export class ClientConnection {
       this.sendResponse(req.id, 'invalid_channel_id');
       return;
     }
-
+    const nickname = await this.server.db.getUsername(this.currentEmail);
     for (const client of this.server.connectedClients) {
       if (
         client.currentEmail !== null &&
@@ -436,7 +454,7 @@ export class ClientConnection {
         client.sendNotification('newFileMessage', {
           author: this.currentEmail,
           channel_id: currentChannel,
-          filename: req.filename,
+          file_id: id,
         });
       }
     }

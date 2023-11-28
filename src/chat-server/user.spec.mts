@@ -1,4 +1,4 @@
-//author: Florian De Smedt
+//author: Florian De Smedt, Schraepen Tom
 //date: 30/10/2023
 
 import { expect, describe, it } from 'vitest';
@@ -21,6 +21,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      true,
       5,
     );
     expect(user.username).toEqual('Bart');
@@ -30,6 +31,7 @@ describe('User', () => {
     expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.activeChannel).toEqual(null);
     expect(user.selfDestructAtUtcTimestamp).toEqual(testDate2);
+    expect(user.notified).toEqual(true);
 
     expect(user.setActiveChannel(2)).toEqual(true);
     expect(user.activeChannel).toEqual(2);
@@ -37,6 +39,9 @@ describe('User', () => {
     expect(user.activeChannel).toEqual(2);
     expect(user.setActiveChannel(null)).toEqual(true);
     expect(user.activeChannel).toEqual(null);
+
+    expect(user.setNotified(false));
+    expect(user.notified).toEqual(false);
 
     user.setUsername('xX_Bart_Xx');
     expect(user.username).toEqual('xX_Bart_Xx');
@@ -63,6 +68,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      false,
       3,
     );
     user.addChannelID(5);
@@ -91,14 +97,15 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      true,
       2,
     );
     expect(JSON.stringify(user)).toEqual(
-      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","activeChannel":2}',
+      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","notified":true,"activeChannel":2}',
     );
     user.setActiveChannel(null);
     expect(JSON.stringify(user)).toEqual(
-      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","activeChannel":null}',
+      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","notified":true,"activeChannel":null}',
     );
   });
   it('clones correctly', () => {
@@ -117,6 +124,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      true,
     );
 
     const user_v2: User = user.clone();
@@ -127,9 +135,11 @@ describe('User', () => {
     expect(user_v2.hashedPass).toEqual('abc');
     expect(user_v2.channelIDs).toEqual(new Set([2, 3]));
     expect(user_v2.activeChannel).toEqual(null);
+    expect(user_v2.notified).toEqual(true);
     expect(user_v2.selfDestructAtUtcTimestamp).toEqual(testDate2);
   });
-  it('Changes the activeChannel to NULL if it is missing from the new Set', () => {
+
+  it('changes the activeChannel to NULL if it is missing from the new Set', () => {
     const userName = 'Bart';
     const email = 'bart.mertens@telenet.be';
     const testDate1 = new Date(8.64e15);
@@ -145,6 +155,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      false,
     );
 
     user.setActiveChannel(2);
@@ -172,6 +183,7 @@ describe('User', () => {
       hashedPass,
       channelIds,
       selfDestructAtUtcTimestamp,
+      false,
     );
     expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.addChannelID(2)).toEqual(false);

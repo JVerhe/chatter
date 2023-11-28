@@ -1,3 +1,5 @@
+//author: Tom Schraepen, Robbe Titeca
+
 import { User } from './user.mjs';
 import { FileMessage, Message, TextMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
@@ -144,6 +146,7 @@ export interface DatabaseInterface {
   /**
    * Removes a User from the Database, and all traces of the User
    * This will remove the User from all Channels and all Messages
+   * If this creates an empty Channels, it will remove it !
    * @param email The email of the User [KEY]
    * @returns TRUE if the User got deleted succesfully, else FALSE
    */
@@ -244,7 +247,7 @@ export interface DatabaseInterface {
    * Deletes all Users whose Termination Date has passed.
    * @returns The set of all the emails [KEY] of all the deleted Users
    */
-  removeExpiredUsers(): Promise<Set<string>>;
+  verifyUsers(): Promise<Set<string>>;
 
   //   ██████ ██   ██  █████  ███    ██ ███    ██ ███████ ██
   //  ██      ██   ██ ██   ██ ████   ██ ████   ██ ██      ██
@@ -300,6 +303,7 @@ export interface DatabaseInterface {
    * Revokes access from a certain User to a Channel.
    * The email and the ID should exist, and the User should have access to the Channel
    * This can change the Active Channel of the User!
+   * If this creates an empty Channels, it will remove it !
    * @param email The email of the User [KEY]
    * @param id The Channel ID [KEY]
    * @returns TRUE is the access was succesfully revoked from the User, else FALSE

@@ -1,4 +1,4 @@
-//author: Florian De Smedt
+//author: Florian De Smedt, Schraepen Tom
 //date: 30/10/2023
 
 export class User {
@@ -8,6 +8,7 @@ export class User {
   #hashedPass: string;
   #channelIDs: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
+  #notified: boolean;
   #activeChannel: number | null;
 
   /**
@@ -18,6 +19,7 @@ export class User {
    * @param hashedPass The hashed password
    * @param channelIDs The IDs of the channels where the user has access to
    * @param selfDestructAtUtcTimestamp The timestamp when the user should be deleted from the database
+   * @param notified If the nearly-expired user got notified, default FALSE
    * @param activeChannel [OPTIONAL] The currently active channel of the User. If not set, or if activeChannel is not in channelIDs, it is NULL by default
    */
   constructor(
@@ -27,6 +29,7 @@ export class User {
     hashedPass: string,
     channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
+    notified: boolean,
     activeChannel?: number | null,
   ) {
     this.#username = username;
@@ -35,6 +38,7 @@ export class User {
     this.#hashedPass = hashedPass;
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
+    this.#notified = notified;
     if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
       this.#activeChannel = activeChannel;
     } else {
@@ -107,6 +111,21 @@ export class User {
   }
 
   /**
+   * Changes the notified status of the user.
+   * @param notified If the user has been warned (TRUE) about account deletion or not (FALSE)
+   */
+  setNotified(notified: boolean) {
+    this.#notified = notified;
+  }
+
+  /**
+   * Returns the notification status of the user
+   */
+  get notified(): boolean {
+    return this.#notified;
+  }
+
+  /**
    * Grants the user access to the new channel
    * @param channelID The ID of the channel
    * @returns TRUE if added succesfully, else FALSE
@@ -165,6 +184,7 @@ export class User {
       hashedPass: this.#hashedPass,
       channelIDs: Array.from(this.#channelIDs),
       selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
+      notified: this.#notified,
       activeChannel: this.#activeChannel,
     };
   }
@@ -182,6 +202,8 @@ export class User {
         this.#hashedPass,
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
+        this.#notified,
+        null,
       );
     } else {
       return new User(
@@ -191,6 +213,7 @@ export class User {
         this.#hashedPass,
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
+        this.#notified,
         this.#activeChannel,
       );
     }

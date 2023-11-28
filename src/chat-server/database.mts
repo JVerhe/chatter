@@ -1,3 +1,5 @@
+//author: Tom Schraepen, Robbe Titeca
+
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
@@ -6,6 +8,7 @@ import { Message, TextMessage, FileMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
 import type { DatabaseInterface } from './database-interface.mjs';
 import { CronJob } from 'cron';
+import nodemailer from 'nodemailer';
 
 export class Database implements DatabaseInterface {
   #users: Map<string, User>;
@@ -14,6 +17,7 @@ export class Database implements DatabaseInterface {
   #folderPath: string;
   #nextMessageIndex: number;
   #cronjob: CronJob;
+  #mailTransporter: nodemailer.Transporter;
 
   constructor() {
     this.#users = new Map();
@@ -21,7 +25,47 @@ export class Database implements DatabaseInterface {
     this.#channels = new Map();
     this.#folderPath = '';
     this.#nextMessageIndex = 0;
+
+    // Cron
     this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
+
+    this.#mailTransporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: 'chatter.team8@gmail.com',
+        pass: 'tlgj bxfp mvmd rfns',
+      },
+    });
+  }
+
+  async sendTestMail(): Promise<boolean> {
+    try {
+      await this.#mailTransporter.sendMail({
+        from: 'Chatter',
+        to: 'chatter.team8@gmail.com',
+        subject: 'Test',
+        text: 'This is a test.',
+      });
+    } catch {
+      return false;
+    }
+
+    return true;
+  }
+
+  async sendMail(email: string): Promise<boolean> {
+    try {
+      await this.#mailTransporter.sendMail({
+        from: 'Chatter',
+        to: email,
+        subject: 'Test',
+        text: 'This is a test.',
+      });
+    } catch {
+      return false;
+    }
+
+    return true;
   }
 
   getUsersArray(): Promise<User[]> {
@@ -112,7 +156,7 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
-    await this.removeExpiredUsers();
+    await this.verifyUsers();
     await this.removeEmptyChannels();
   }
 
@@ -126,6 +170,7 @@ export class Database implements DatabaseInterface {
     hashedPass: z.string(),
     channelIDs: z.number().array(),
     selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    notified: z.boolean(),
     activeChannel: z.number().or(z.null()),
   });
 
@@ -199,6 +244,7 @@ export class Database implements DatabaseInterface {
           i.hashedPass,
           new Set(i.channelIDs),
           i.selfDestructAtUtcTimestamp,
+          i.notified,
           i.activeChannel,
         ),
       );
@@ -327,6 +373,7 @@ export class Database implements DatabaseInterface {
         hashedPass,
         new Set(),
         new Date(Date.now() + expirationTime * 24 * 60 * 60 * 1000),
+        false,
         null,
       ),
     );
@@ -360,6 +407,7 @@ export class Database implements DatabaseInterface {
 
       // Remove the User from all Channels
       // Remove the Removed Messages from the corresponding Channel
+      // Remove the Channel if it is empty
       for (const channel of this.#channels.values()) {
         channel.removeUser(email);
 
@@ -367,6 +415,10 @@ export class Database implements DatabaseInterface {
           if (removedMessageIDs.has(messageID)) {
             channel.removeMessage(messageID);
           }
+        }
+
+        if (channel.userIDs.size === 0) {
+          await this.removeChannel(channel.id, false);
         }
       }
     } else {
@@ -380,8 +432,12 @@ export class Database implements DatabaseInterface {
       }
 
       // Remove the User from all Channels
+      // Remove the Channel if it is empty
       for (const channel of this.#channels.values()) {
         channel.removeUser(email);
+        if (channel.userIDs.size === 0) {
+          await this.removeChannel(channel.id, false);
+        }
       }
     }
 
@@ -464,6 +520,16 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
+  async setNotification(email: string, notificationStatus: boolean): Promise<boolean> {
+    // If the User does not exist, return FALSE
+    if (!this.#users.has(email)) return false;
+
+    // Change the Notification status and Save the changes of this.#users, return TRUE
+    this.#users.get(email)!.setNotified(notificationStatus);
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
+  }
+
   getActiveChannel(email: string): Promise<number | null | undefined> {
     if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.activeChannel);
     return Promise.resolve(undefined);
@@ -483,18 +549,23 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  async removeExpiredUsers(): Promise<Set<string>> {
+  async verifyUsers(): Promise<Set<string>> {
     const result = new Set<string>();
+    const userWarningms = 1000 * 60 * 60 * 24 * 5; // Currenly 5 days
 
     for (const user of this.#users.values()) {
-      if (user.selfDestructAtUtcTimestamp.valueOf() < new Date(Date.now()).valueOf()) {
+      if (user.selfDestructAtUtcTimestamp.valueOf() < Date.now()) {
         // The Users SelfDestructTime has passed. It should be removed
         const success = await this.removeUser(user.email, false);
         if (!success) {
           // Case INCONSISTENCY: The User is in the database, but could not be deleted?
-          console.error('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in removeExpiredUsers');
+          console.error('CON-ERROR: RemoveUser ' + user.email + ' returned FALSE in verifyUsers');
         }
         result.add(user.email);
+      } else if (user.selfDestructAtUtcTimestamp.valueOf() - userWarningms < Date.now() && user.notified === false) {
+        // The User is nearing its SelfDestructTime, send a Notification
+        await this.sendMail(user.email);
+        await this.setNotification(user.email, true);
       }
     }
 
@@ -599,9 +670,12 @@ export class Database implements DatabaseInterface {
       console.error('CON-ERROR: Expected User ' + email + ' in Channel ' + String(id) + ' or vice versa');
     }
 
-    // Save the changes of this.#users and this.#channels, return TRUE
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    if (this.#channels.get(id)!.userIDs.size === 0) {
+      await this.removeChannel(id, false);
+    }
+
+    // Save all the changes of this.#users, this.#channels and possibly this.#messages, return TRUE
+    await this.saveDB(this.#folderPath);
 
     return true;
   }
