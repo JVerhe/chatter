@@ -8,23 +8,12 @@ import { readFileSync } from 'node:fs';
 // import {readFile} from 'somewhere'
 import { doCompression } from '../compression/compression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
-
+import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { doDecompression } from '../compression/compression-use.mjs';
 import Debug from 'debug';
+import assert from 'assert';
+import type { ServerResponse } from '../protocol/proto.mjs';
 export const debug = Debug('chatter:ChatClient');
-
-/**
- * Gets the current channel name
- *
- * @param text User input string
- */
-
-function getCurChannel(): number {
-  return 777;
-}
-
-function getUserEmail(): string {
-  return 'foo@bar';
-}
 
 function printHelpMessage() {
   const message = readFileSync('src/chat-client/help.txt', 'utf-8');
@@ -51,63 +40,65 @@ function printHelpMessage() {
 async function sortRequest(inputRequest: string) {
   const requestType = inputRequest.split(' ')[0];
   switch (requestType) {
-    case '\\login':
-      await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
+    case '\\login': {
+      const resp = await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
+      sortResponse(resp);
       break;
-    case '\\logout':
-      await conn.logout();
+    }
+    case '\\logout': {
+      const resp = await conn.logout();
+      sortResponse(resp);
       break;
-    case '\\signup':
-      await conn.signUp(
+    }
+    case '\\signup': {
+      const resp = await conn.signUp(
         inputRequest.split(' ')[1] || '',
         inputRequest.split(' ')[2] || '',
         inputRequest.split(' ')[3] || '',
       );
-      break;
-    case '\\deleteuser':
-      await conn.deleteUser();
-      break;
-    case '\\create':
-      await conn.createChannel(Number(inputRequest.split(' ')[1]) || -1, String(inputRequest.split(' ')[2]) || '');
-      break;
-    case '\\join':
-      await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1);
-      break;
-    case '\\leave':
-      await conn.channelLeave();
-      break;
-    case '\\switch':
-      await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1);
-      break;
-    case '\\active':
-      await conn.channelActive();
-      break;
-    case '\\alive':
-      await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
-      break;
-    case '\\help':
-      printHelpMessage();
-      break;
-    case '\\sendfile': {
-      const filepath = inputRequest.split(' ')[1] ?? '';
-      const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
-      console.log(filepath + ' - ' + filename);
-      try {
-        const text = await fileToString(filepath ?? '');
-        const compressed = doCompression(text);
-        const bits = compressed[0];
-        const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
-        const bitLength = compressed[1];
-        const frequencyTable = compressed[2];
-        await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
-      } catch (error) {
-        console.log(error);
-      }
+      sortResponse(resp);
       break;
     }
-    case '\\askfile': {
-      const id = Number(inputRequest.split(' ')[1]);
-      await conn.askText(id);
+    case '\\deleteuser': {
+      const resp = await conn.deleteUser();
+      sortResponse(resp);
+      break;
+    }
+    case '\\create': {
+      const resp = await conn.createChannel(
+        Number(inputRequest.split(' ')[1]) || -1,
+        String(inputRequest.split(' ')[2]) || '',
+      );
+      sortResponse(resp);
+      break;
+    }
+    case '\\join': {
+      const resp = await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1);
+      sortResponse(resp);
+      break;
+    }
+    case '\\leave': {
+      const resp = await conn.channelLeave();
+      sortResponse(resp);
+      break;
+    }
+    case '\\switch': {
+      const resp = await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1);
+      sortResponse(resp);
+      break;
+    }
+    case '\\active': {
+      const resp = await conn.channelActive();
+      sortResponse(resp);
+      break;
+    }
+    case '\\alive': {
+      const resp = await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
+      sortResponse(resp);
+      break;
+    }
+    case '\\help': {
+      printHelpMessage();
       break;
     }
     case '\\lookup': {
@@ -119,17 +110,194 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    default:
-      await conn.sendMessage(getCurChannel(), inputRequest);
+    case '\\sendfile': {
+      const filepath = inputRequest.split(' ')[1];
+      const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
+      const text = await fileToString(filepath ?? '');
+      const compressed = doCompression(text);
+      const bits = compressed[0];
+      const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
+      const bitLength = compressed[1];
+      const frequencyTable = compressed[2];
+      const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
+      sortResponse(resp);
+      break;
+    }
+    case '\\askfile': {
+      const id = Number(inputRequest.split(' ')[1]);
+      const resp = await conn.askText(id);
+      sortResponse(resp);
+      break;
+    }
+    default: {
+      const resp = await conn.sendMessage(inputRequest);
+      sortResponse(resp);
+      break;
+    }
+  }
+}
+
+function sortResponse(resp: ServerResponse): void {
+  switch (resp.result_code) {
+    case 'login required': {
+      console.log('> Login required');
+      break;
+    }
+    case 'already logged in': {
+      console.log('> Already logged in');
+      break;
+    }
+    case 'email already registered': {
+      console.log('> This email is already in use');
+      break;
+    }
+    case 'unknown_user': {
+      console.log('> User does not exist');
+      break;
+    }
+    case 'invalid_password': {
+      console.log('> Incorrect password');
+      break;
+    }
+    case 'users do not match': {
+      console.log('> Users do not match');
+      break;
+    }
+    case 'invalid_channel_id': {
+      if (resp.result === 'channel<0') {
+        console.log('> Channels have an ID greater than 0');
+        break;
+      } else if (resp.result === 'ExistingChannel') {
+        console.log('> ChannelID already corresponds to an existing channel');
+        break;
+      } else if (resp.result === 'nonExistingChannel') {
+        console.log('Cannot join this channel because it does not exist');
+        break;
+      } else if (resp.result === 'notJoined') {
+        console.log('> You have not joined this channel yet');
+        break;
+      } else if (resp.result === 'alreadyInChannel') {
+        console.log('> You already joined this channel');
+        break;
+      } else if (resp.result === 'notInChannel') {
+        console.log('> You are currently not in a channel');
+        break;
+      } else if (resp.result === 'noActiveChannel') {
+        console.log('> You do not have an active channel');
+        break;
+      } else {
+        console.log('> Request failed');
+        break;
+      }
+    }
+    case 'success': {
+      // send message
+      break;
+    }
+    case 'signup_success': {
+      console.log('> Successfully signed up');
+      break;
+    }
+    case 'login_success': {
+      assert(typeof resp.result === 'string');
+      console.log(`> Successfully logged in, hello ${resp.result}!`);
+      break;
+    }
+    case 'logout_success': {
+      console.log('> Successfully logged out');
+      break;
+    }
+    case 'delete_success': {
+      console.log('> Successfully deleted this account');
+      break;
+    }
+    case 'create_success': {
+      assert(typeof resp.result === 'number');
+      console.log(`> Created and joined a new channel with channelID ${resp.result}`);
+      break;
+    }
+    case 'join_success': {
+      assert(typeof resp.result === 'number');
+      console.log(`> Joined the channel with channelID ${resp.result}`);
+      break;
+    }
+    case 'leave_success': {
+      console.log('> Successfully left this channel');
+      break;
+    }
+    case 'switch_success': {
+      assert(typeof resp.result === 'number');
+      console.log(`> Switched to channel ${resp.result}`);
+      break;
+    }
+    case 'active_success': {
+      if (typeof resp.result === 'number') {
+        console.log(`> User is currently active in channel ${resp.result}`);
+        break;
+      } else {
+        console.log('> User is currently not active in a channel');
+        break;
+      }
+    }
+    case 'alive_success': {
+      if (resp.result === true) {
+        console.log('> This channel is still alive');
+        break;
+      } else {
+        console.log('> There is no channel with this channelID');
+        break;
+      }
+    }
+    case 'lookup_success': {
+      console.log(resp.result);
+      break;
+    }
+    case 'sendfile_succes': {
+      assert(typeof resp.result === 'number');
+      console.log(`> Successfully sent your file. It can now be requested with ID ${resp.result}`);
+      break;
+    }
+    case 'sendfile_fail': {
+      console.log('> Failed to send your file.');
+      break;
+    }
+    case 'askfile_succes': {
+      // resp.result is of type [Uint8Array, number, [string, number][], string]
+      // I have to do this weird if statement or typescript gives weird errors about possibly not having an iterator
+      if (Array.isArray(resp.result) && resp.result.length === 4) {
+        const [bytestream, bitstreamlength, frequencytable, filename] = resp.result as [
+          Uint8Array,
+          number,
+          [string, number][],
+          string,
+        ];
+        const text: string = doDecompression(bytestream, bitstreamlength, frequencytable)[0];
+        writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
+      }
+      break;
+    }
+    case 'askfile_fail': {
+      if (resp.result === 'non-existent') {
+        console.log('> There is no file with this ID.');
+        break;
+      } else if (resp.result === 'no permission') {
+        console.log("> You don't have the authority to download this file");
+        break;
+      } else {
+        console.log('> Request failed');
+        break;
+      }
+    }
   }
 }
 
 // Connect to the server
 const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
-  const authorNick = ''; // somehow lookup author nickname
   switch (notif.notification_kind) {
     case 'newMessage':
-      console.log('New message from %s: %s', authorNick, notif.contents);
+      // New message
+      console.log('%s: %s', notif.author, notif.contents);
       break;
     case 'newFileMessage':
       console.log('File shared by %s. ID = %o', notif.author, notif.file_id);
