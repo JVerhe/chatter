@@ -1,5 +1,5 @@
 // @author Briek Morel, Alec Van Deuren, Kobus Michielsen, Thomas Borry
-// @date 2023-11-27
+// @date 2023-11-28
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
@@ -89,10 +89,9 @@ async function sortRequest(inputRequest: string) {
       printHelpMessage();
       break;
     case '\\sendfile': {
-      const directory = inputRequest.split(' ')[1] ?? '';
-      const filename = (directory ?? '').split('/')[(directory ?? '').split('/').length - 1] ?? '';
-      console.log(directory + ' - ' + filename.length);
-      const filepath = directory.substring(0, directory.length - filename.length);
+      const filepath = inputRequest.split(' ')[1] ?? '';
+      const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
+      console.log(filepath + ' - ' + filename);
       try {
         const text = await fileToString(filepath ?? '');
         const compressed = doCompression(text);
