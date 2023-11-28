@@ -50,7 +50,7 @@ export const ChannelAliveRequest = BaseClientRequest.extend({
 });
 export const LookupRequest = BaseClientRequest.extend({
   method: z.literal('lookupMessage'),
-  date: z.date(),
+  date: z.number(),
 });
 export const SignUpRequest = BaseClientRequest.extend({
   method: z.literal('signUp'),
@@ -184,18 +184,23 @@ export const FileMessage = z.object({
   id: z.number(),
   senderID: z.string(),
   channelID: z.number(),
-  sendAtUtcTimestamp: z.date(),
+  sendAtUtcTimestamp: z.number(),
   path: z.string(),
   message_type: z.literal('FileMessage'),
+  senderNick: z.string(),
 });
+export type FileMessage = z.infer<typeof FileMessage>;
 export const TextMessage = z.object({
   id: z.number(),
   senderID: z.string(),
   channelID: z.number(),
-  sendAtUtcTimestamp: z.date(),
+  sendAtUtcTimestamp: z.number(),
   text: z.string(),
   message_type: z.literal('TextMessage'),
+  senderNick: z.string(),
 });
+export type TextMessage = z.infer<typeof TextMessage>;
+
 export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMessage]);
 
 export const LookupMessageResult = z.array(Message);
