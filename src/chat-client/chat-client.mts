@@ -51,12 +51,19 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     case '\\signup': {
-      const resp = await conn.signUp(
-        inputRequest.split(' ')[1] || '',
-        inputRequest.split(' ')[2] || '',
-        inputRequest.split(' ')[3] || '',
-      );
-      sortResponse(resp);
+      const email = inputRequest.split(' ')[1] || '';
+      const nickname = inputRequest.split(' ')[2] || '';
+      const password = inputRequest.split(' ')[3] || '';
+      if (email === '') {
+        console.error('Give a valid email.');
+      } else if (!email.includes('@')) {
+        console.error('This is not a valid email.');
+      } else if (nickname === '') {
+        console.error('Give a valid nickname.');
+      } else {
+        const resp = await conn.signUp(email, nickname, password);
+        sortResponse(resp);
+      }
       break;
     }
     case '\\deleteuser': {
