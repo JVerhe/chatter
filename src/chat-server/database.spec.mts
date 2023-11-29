@@ -381,4 +381,8 @@ describe('The Database', () => {
 
     expect(await DB.sendTestMail()).toEqual(true);
   });
+  it('returns a username for deleted users', async () => {
+    const db = new Database();
+    expect(await db.getUsername('deleted-user')).not.toBeUndefined();
+  });
 });
