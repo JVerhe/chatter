@@ -121,7 +121,7 @@ async function sortRequest(inputRequest: string) {
                 'Message from %s at %o: %s',
                 msg.senderNick,
                 new Date(msg.sendAtUtcTimestamp).toString(),
-                msg.id,
+                msg.text,
               );
               break;
             case 'FileMessage':
@@ -129,7 +129,7 @@ async function sortRequest(inputRequest: string) {
                 'File from %s at %o with id: %s',
                 msg.senderNick,
                 new Date(msg.sendAtUtcTimestamp).toString(),
-                msg.path,
+                msg.id,
               );
               break;
           }
