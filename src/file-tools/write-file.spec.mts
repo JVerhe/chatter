@@ -19,7 +19,7 @@ describe('fileToString', () => {
 });
 
 describe('writeToNewFile', () => {
-  it('gives error for wrong directory', async () => {
+  it('gives error for wrong directory', () => {
     try {
       writeToNewFile('non-existing directory/right', 'test', 'some new text');
     } catch (err) {
