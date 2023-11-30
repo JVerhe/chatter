@@ -396,7 +396,7 @@ export class ClientConnection {
     } else if ((await this.server.db.userExists(req.email)) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
-      await this.server.db.addUser(nickname, req.email, hashedPassword, 60);
+      await this.server.db.addUser(nickname, req.email, hashedPassword, 30);
       this.sendResponse(req.id, 'signup_success');
       return;
     }
