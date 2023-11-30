@@ -1,10 +1,8 @@
 // @author Alec Van Deuren, Thomas Borry
 // @date 2023-11-27
 
-import { type PathOrFileDescriptor, existsSync, writeFileSync, createWriteStream, createReadStream } from 'fs';
-import readline from 'readline';
+import { type PathOrFileDescriptor, existsSync } from 'fs';
 import { writeFile } from 'fs/promises';
-import type { Writable } from 'stream';
 
 /**
  * creates a new file in the given directory with <filename>.txt as name, except when this file already exists. Then it will keep adding '(1)' to its name until it is non-existent.

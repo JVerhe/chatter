@@ -4,7 +4,7 @@
 import type { Readable } from 'stream';
 import readline from 'readline';
 import { createReadStream } from 'fs';
-import { type PathOrFileDescriptor, writeFile, existsSync } from 'fs';
+import { existsSync } from 'fs';
 
 export async function* loadTextFile(input: Readable): AsyncGenerator<string> {
   const inputReader = readline.createInterface({ input: input, crlfDelay: Infinity });
