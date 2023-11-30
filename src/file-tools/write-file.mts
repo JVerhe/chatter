@@ -2,7 +2,7 @@
 // @date 2023-11-27
 
 import { type PathOrFileDescriptor, existsSync } from 'fs';
-import { writeFile } from 'fs/promises';
+import { writeFileSync } from 'fs';
 
 /**
  * creates a new file in the given directory with <filename>.txt as name, except when this file already exists. Then it will keep adding '(1)' to its name until it is non-existent.
@@ -10,7 +10,7 @@ import { writeFile } from 'fs/promises';
  * @param filename  the name you want to give your file
  * @param text the data you want to write to your file
  */
-export async function writeToNewFile(directory: PathOrFileDescriptor, filename: string, text: string) {
+export function writeToNewFile(directory: PathOrFileDescriptor, filename: string, text: string) {
   const stringDirect: string = directory.toString();
   if (!existsSync(stringDirect)) {
     let stringBuilder = 'Directory: ';
@@ -31,5 +31,5 @@ export async function writeToNewFile(directory: PathOrFileDescriptor, filename: 
     }
   }
 
-  await writeFile(newFilePath, text);
+  writeFileSync(newFilePath, text);
 }

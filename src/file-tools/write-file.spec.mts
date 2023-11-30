@@ -10,7 +10,7 @@ describe('fileToString', () => {
       unlinkSync('assets/txtfiles/writetest.txt');
     }
     expect(existsSync('assets/txtfiles/writetest.txt')).toBeFalsy();
-    await writeToNewFile('assets/txtfiles/', 'writetest', 'some new text');
+    writeToNewFile('assets/txtfiles/', 'writetest', 'some new text');
     expect(existsSync('assets/txtfiles/writetest.txt'));
 
     const result = readFileSync('assets/txtfiles/writetest.txt', 'utf8').toString();
@@ -21,7 +21,7 @@ describe('fileToString', () => {
 describe('writeToNewFile', () => {
   it('gives error for wrong directory', async () => {
     try {
-      await writeToNewFile('non-existing directory/right', 'test', 'some new text');
+      writeToNewFile('non-existing directory/right', 'test', 'some new text');
     } catch (err) {
       // Code die wordt uitgevoerd als er een fout optreedt
       expect(err).toEqual(new Error('Directory: non-existing directory/right doesnt exist'));
