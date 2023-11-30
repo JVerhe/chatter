@@ -2,37 +2,26 @@
 // @date 2023-11-20
 import { expect, describe, it } from 'vitest';
 import { writeToNewFile } from './write-file.mjs';
-import { existsSync, unlinkSync, write } from 'fs';
-import { fileToString } from './read-file.mjs';
-
-function timeout(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-async function sleep() {
-  await timeout(50);
-  return;
-}
+import { existsSync, readFileSync, unlinkSync } from 'fs';
 
 describe('fileToString', () => {
   it('creates a new file with the correct string for test.txt', async () => {
-    if (existsSync('assets/txtfiles/test(1).txt')) {
-      unlinkSync('assets/txtfiles/test(1).txt');
+    if (existsSync('assets/txtfiles/writetest.txt')) {
+      unlinkSync('assets/txtfiles/writetest.txt');
     }
-    expect(existsSync('assets/txtfiles/test(1).txt')).toBeFalsy();
-    writeToNewFile('assets/txtfiles/', 'test', 'some new text');
+    expect(existsSync('assets/txtfiles/writetest.txt')).toBeFalsy();
+    await writeToNewFile('assets/txtfiles/', 'writetest', 'some new text');
+    expect(existsSync('assets/txtfiles/writetest.txt'));
 
-    expect(existsSync('assets/txtfiles/test(1).txt'));
-    await sleep();
-    const result = await fileToString('assets/txtfiles/test(1).txt');
-
+    const result = readFileSync('assets/txtfiles/writetest.txt', 'utf8').toString();
     expect(result).toEqual('some new text');
   });
 });
 
 describe('writeToNewFile', () => {
-  it('gives error for wrong directory', () => {
+  it('gives error for wrong directory', async () => {
     try {
-      writeToNewFile('non-existing directory/right', 'test', 'some new text');
+      await writeToNewFile('non-existing directory/right', 'test', 'some new text');
     } catch (err) {
       // Code die wordt uitgevoerd als er een fout optreedt
       expect(err).toEqual(new Error('Directory: non-existing directory/right doesnt exist'));
