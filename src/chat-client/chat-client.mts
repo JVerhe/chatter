@@ -282,7 +282,7 @@ function sortResponse(resp: ServerResponse): void {
           string,
         ];
         const text: string = doDecompression(bytestream, bitstreamlength, frequencytable)[0];
-        writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+        void writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
         console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
       }
       break;
