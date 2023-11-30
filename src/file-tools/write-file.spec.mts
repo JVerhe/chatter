@@ -5,7 +5,7 @@ import { writeToNewFile } from './write-file.mjs';
 import { existsSync, readFileSync, unlinkSync } from 'fs';
 
 describe('fileToString', () => {
-  it('creates a new file with the correct string for test.txt', async () => {
+  it('creates a new file with the correct string for test.txt', () => {
     if (existsSync('assets/txtfiles/writetest.txt')) {
       unlinkSync('assets/txtfiles/writetest.txt');
     }
