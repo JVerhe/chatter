@@ -62,7 +62,7 @@ export class ClientConnection {
       debug('JSON object: %o', json);
       switch (req.method) {
         case 'login':
-          void this.onClientLoginRequest(ws, req); // To DO: alles async maken
+          await this.onClientLoginRequest(ws, req); // To DO: alles async maken
           break;
         case 'logout':
           this.onClientLogoutRequest(ws, req);
@@ -232,9 +232,10 @@ export class ClientConnection {
       return;
     } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
     } else if (await this.server.db.channelExists(req.channel_id)) {
       this.sendResponse(req.id, 'invalid_channel_id', 'ExistingChannel');
-      return new Promise(() => false);
+      return;
     } else {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
@@ -251,8 +252,8 @@ export class ClientConnection {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
-    } else if (typeof req.email !== 'string') {
-      this.sendResponse(req.id, 'login required');
+      //} else if (typeof req.email !== 'string') {
+      //this.sendResponse(req.id, 'login required'); TODO: I have no idea why this code is even here, because this is always true
     } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
     }
@@ -498,6 +499,7 @@ export class ClientConnection {
       }
     }
   }
+
   async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
