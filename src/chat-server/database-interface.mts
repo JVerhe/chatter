@@ -167,9 +167,9 @@ export interface DatabaseInterface {
   getUser(email: string): Promise<User | undefined>;
 
   /**
-   * Returns the Username of a User, or UNDEFINED
+   * Returns the Username of a User, or UNDEFINED, or Deleted User
    * @param email The email of the User [KEY]
-   * @returns The username of the User, or UNDEFINED the User does not exist
+   * @returns The username of the User, or  Deleted User or UNDEFINED if the User does not exist
    */
   getUsername(email: string): Promise<string | undefined>;
 
@@ -292,7 +292,7 @@ export interface DatabaseInterface {
   getChannelDisplay(id: number): Promise<string | undefined>;
 
   /**
-   * Grants a certain User access to a Channel. The email and the ID should exist
+   * Grants a ce// deleted should not be selected, as the getUsername now returns Deleted Userrtain User access to a Channel. The email and the ID should exist
    * @param email The email of the User [KEY]
    * @param id The Channel ID [KEY]
    * @returns TRUE if the User was succesfully granted access to the Channel, else FALSE
