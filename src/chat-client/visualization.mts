@@ -9,18 +9,14 @@ import { User } from '../chat-server/user.mjs';
 /*
  *  This function creates an overview of all channels of a user in the console.
  */
-export function createChannelsOverview(channels: Channel[]) {
+export function createChannelsOverview(channelNames: string[], numberOfMessages: number[]) {
   // Nog aan te passen
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  for (let i = 0; i < channels.length; i++) {
-    const channel = channels[i]!;
+  for (let i = 0; i < channelNames.length; i++) {
+    const channelname = channelNames[i]!;
+    const numberOfMessageChannel = numberOfMessages[i]!;
     const j = i % possibleColors.length;
-    printChannelInColorStyle(
-      channel.displayName,
-      possibleColors[j]!,
-      'underline',
-      channel.messagesIDs.length.toString(),
-    );
+    printChannelInColorStyle(channelname, possibleColors[j]!, 'underline', numberOfMessageChannel.toString());
   }
 }
 

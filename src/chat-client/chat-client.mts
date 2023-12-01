@@ -13,6 +13,7 @@ import { doDecompression } from '../compression/compression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
+import { createChannelsOverview } from './visualization.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -209,8 +210,14 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'login_success': {
-      assert(typeof resp.result === 'string');
-      console.log(`> Successfully logged in, hello ${resp.result}!`);
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(typeof returnvalues[2] === 'string');
+      const [channels, numberOfMessages, username] = returnvalues as [string[], number[], string];
+      console.log(`> Successfully logged in, hello ${username}!`);
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'logout_success': {
@@ -222,17 +229,35 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'create_success': {
-      assert(typeof resp.result === 'number');
-      console.log(`> Created and joined a new channel with channelID ${resp.result}.`);
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(typeof returnvalues[2] === 'number');
+      const [channels, numberOfMessages, channelID] = returnvalues as [string[], number[], number];
+      console.log(`> Created and joined a new channel with channelID ${channelID}.`);
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'join_success': {
-      assert(typeof resp.result === 'number');
-      console.log(`> Joined the channel with channelID ${resp.result}.`);
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(typeof returnvalues[2] === 'number');
+      const [channels, numberOfMessages, channelID] = returnvalues as [string[], number[], number];
+      console.log(`> Joined the channel with channelID ${channelID}.`);
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'leave_success': {
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 2);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      const [channels, numberOfMessages] = returnvalues as [string[], number[]];
       console.log('> Successfully left this channel.');
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'switch_success': {
