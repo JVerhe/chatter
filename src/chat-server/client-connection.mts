@@ -270,15 +270,16 @@ export class ClientConnection {
     // Show Last Channel Messages
     const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
     if (messages === undefined) {
-      debug('Failed to get messages from channel.');
+      debug('Failed to get messages from channel with ID %d', req.channel_id);
       return;
     }
 
-    for (const i of messages) {
+    for (const i of messages.reverse()) {
       if (i instanceof TextMessage) {
         // Text Message
         this.sendNotification('newMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
           channel_id: req.channel_id,
           contents: i.text,
         });
@@ -286,8 +287,9 @@ export class ClientConnection {
         // File Message
         this.sendNotification('newFileMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
           channel_id: req.channel_id,
-          filename: i.path,
+          file_id: i._id,
         });
       } else debug('Invalid message type!');
     }
