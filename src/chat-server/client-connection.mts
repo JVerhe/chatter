@@ -34,6 +34,8 @@ import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
+import { User } from './user.mjs';
+import { getChannelInformationOfUser } from './user-channel-information.mjs';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -205,7 +207,12 @@ export class ClientConnection {
       await this.server.db.setNotification(req.email, false); //resets the warning of the user
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
-      this.sendResponse(req.id, 'login_success', username);
+
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
     }
   }
 
@@ -239,7 +246,11 @@ export class ClientConnection {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'create_success', req.channel_id);
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'create_success', UserChannelInformation.concat([req.channel_id]));
     }
   }
 
@@ -262,7 +273,11 @@ export class ClientConnection {
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'join_success', req.channel_id);
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'join_success', UserChannelInformation.concat([req.channel_id]));
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
     }
@@ -311,7 +326,11 @@ export class ClientConnection {
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
       await this.server.db.setActiveChannel(req.email, null);
-      this.sendResponse(req.id, 'leave_success');
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'leave_success', UserChannelInformation);
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
     }

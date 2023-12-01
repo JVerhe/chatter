@@ -1,5 +1,5 @@
 // @author Briek Morel, Alec Van Deuren, Kobus Michielsen, Thomas Borry
-// @date 2023-11-28
+// @date 2023-12-01
 
 import readline from 'node:readline';
 import { ServerConnection } from './server-connection.mjs';
@@ -13,6 +13,7 @@ import { doDecompression } from '../compression/compression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
+import { createChannelsOverview } from './visualization.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -55,11 +56,11 @@ async function sortRequest(inputRequest: string) {
       const nickname = inputRequest.split(' ')[2] || '';
       const password = inputRequest.split(' ')[3] || '';
       if (email === '') {
-        console.error('Give a valid email.');
+        console.error('> Give a valid email.');
       } else if (!email.includes('@')) {
-        console.error('This is not a valid email.');
+        console.error('> This is not a valid email.');
       } else if (nickname === '') {
-        console.error('Give a valid nickname.');
+        console.error('> Give a valid nickname.');
       } else {
         const resp = await conn.signUp(email, nickname, password);
         sortResponse(resp);
@@ -111,7 +112,7 @@ async function sortRequest(inputRequest: string) {
     case '\\lookup': {
       const date = inputRequest.split(' ')[1];
       if (typeof date === 'undefined') {
-        console.error('You did not pass a date argument.');
+        console.error('> You did not pass a date argument.');
       } else {
         const messages = await conn.lookupMessages(new Date(date));
         for (const msg of messages.messages) {
@@ -170,53 +171,53 @@ async function sortRequest(inputRequest: string) {
 function sortResponse(resp: ServerResponse): void {
   switch (resp.result_code) {
     case 'login required': {
-      console.log('> Login required');
+      console.log('> Login required.');
       break;
     }
     case 'already logged in': {
-      console.log('> Already logged in');
+      console.log('> Already logged in.');
       break;
     }
     case 'email already registered': {
-      console.log('> This email is already in use');
+      console.log('> This email is already in use.');
       break;
     }
     case 'unknown_user': {
-      console.log('> User does not exist');
+      console.log('> User does not exist.');
       break;
     }
     case 'invalid_password': {
-      console.log('> Incorrect password');
+      console.log('> Incorrect password.');
       break;
     }
     case 'users do not match': {
-      console.log('> Users do not match');
+      console.log('> Users do not match.');
       break;
     }
     case 'invalid_channel_id': {
       if (resp.result === 'channel<0') {
-        console.log('> Channels have an ID greater than 0');
+        console.log('> Channels have an ID greater than 0.');
         break;
       } else if (resp.result === 'ExistingChannel') {
-        console.log('> ChannelID already corresponds to an existing channel');
+        console.log('> ChannelID already corresponds to an existing channel.');
         break;
       } else if (resp.result === 'nonExistingChannel') {
-        console.log('Cannot join this channel because it does not exist');
+        console.log('> Cannot join this channel because it does not exist.');
         break;
       } else if (resp.result === 'notJoined') {
-        console.log('> You have not joined this channel yet');
+        console.log('> You have not joined this channel yet.');
         break;
       } else if (resp.result === 'alreadyInChannel') {
-        console.log('> You already joined this channel');
+        console.log('> You already joined this channel.');
         break;
       } else if (resp.result === 'notInChannel') {
-        console.log('> You are currently not in a channel');
+        console.log('> You are currently not in a channel.');
         break;
       } else if (resp.result === 'noActiveChannel') {
-        console.log('> You do not have an active channel');
+        console.log('> You do not have an active channel.');
         break;
       } else {
-        console.log('> Request failed');
+        console.log('> Request failed.');
         break;
       }
     }
@@ -225,56 +226,80 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'signup_success': {
-      console.log('> Successfully signed up');
+      console.log('> Successfully signed up.');
       break;
     }
     case 'login_success': {
-      assert(typeof resp.result === 'string');
-      console.log(`> Successfully logged in, hello ${resp.result}!`);
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(typeof returnvalues[2] === 'string');
+      const [channels, numberOfMessages, username] = returnvalues as [string[], number[], string];
+      console.log(`> Successfully logged in, hello ${username}!`);
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'logout_success': {
-      console.log('> Successfully logged out');
+      console.log('> Successfully logged out.');
       break;
     }
     case 'delete_success': {
-      console.log('> Successfully deleted this account');
+      console.log('> Successfully deleted this account.');
       break;
     }
     case 'create_success': {
-      assert(typeof resp.result === 'number');
-      console.log(`> Created and joined a new channel with channelID ${resp.result}`);
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(typeof returnvalues[2] === 'number');
+      const [channels, numberOfMessages, channelID] = returnvalues as [string[], number[], number];
+      console.log(`> Created and joined a new channel with channelID ${channelID}.`);
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'join_success': {
-      assert(typeof resp.result === 'number');
-      console.log(`> Joined the channel with channelID ${resp.result}`);
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(typeof returnvalues[2] === 'number');
+      const [channels, numberOfMessages, channelID] = returnvalues as [string[], number[], number];
+      console.log(`> Joined the channel with channelID ${channelID}.`);
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'leave_success': {
-      console.log('> Successfully left this channel');
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 2);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      const [channels, numberOfMessages] = returnvalues as [string[], number[]];
+      console.log('> Successfully left this channel.');
+      createChannelsOverview(channels, numberOfMessages);
       break;
     }
     case 'switch_success': {
       assert(typeof resp.result === 'number');
-      console.log(`> Switched to channel ${resp.result}`);
+      console.log(`> Switched to channel ${resp.result}.`);
       break;
     }
     case 'active_success': {
       if (typeof resp.result === 'number') {
-        console.log(`> User is currently active in channel ${resp.result}`);
+        console.log(`> User is currently active in channel ${resp.result}.`);
         break;
       } else {
-        console.log('> User is currently not active in a channel');
+        console.log('> User is currently not active in a channel.');
         break;
       }
     }
     case 'alive_success': {
       if (resp.result === true) {
-        console.log('> This channel is still alive');
+        console.log('> This channel is still alive.');
         break;
       } else {
-        console.log('> There is no channel with this channelID');
+        console.log('> There is no channel with this channelID.');
         break;
       }
     }
@@ -284,7 +309,7 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'sendfile_succes': {
       assert(typeof resp.result === 'number');
-      console.log(`> Successfully sent your file. It can now be requested with ID ${resp.result}`);
+      console.log(`> Successfully sent your file. It can now be requested with ID ${resp.result}.`);
       break;
     }
     case 'sendfile_fail': {

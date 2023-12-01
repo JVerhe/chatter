@@ -1,15 +1,15 @@
 // @author Thomas Borry
 // 2023-11-27
 
-import { Channel } from './channel.mjs';
+import { Channel } from '../chat-server/channel.mjs';
 import { createChannelsOverview, createMessagesOverview } from './visualization.mjs';
 import { it, expect, describe } from 'vitest';
-import { Message, TextMessage } from './message.mjs';
-import { User } from './user.mjs';
-import { posix } from 'node:path';
+import { Message, TextMessage } from '../chat-server/message.mjs';
+import { User } from '../chat-server/user.mjs';
 
 // Example that prints channels and their number of messages
 // + example that prints all messages in a channel
+
 /*
 const message1 = new TextMessage('message1', 0, '0', 0, new Date(101));
 const message2 = new TextMessage('message2', 1, '0', 0, new Date(102));
@@ -31,16 +31,29 @@ const channel5 = new Channel(2, UsersChannel2, [3, 4, 5, 6, 7, 8, 9, 10], 'chann
 const activeChannelsUser1 = new Set<number>();
 activeChannelsUser1.add(0);
 activeChannelsUser1.add(1);
-const user1 = new User('Thomas', '@gmail', new Date(107), '', activeChannelsUser1, new Date(200), null);
+const user1 = new User('Thomas', '@gmail', new Date(107), '', activeChannelsUser1, new Date(200), true);
 const activeChannelsUser2 = new Set<number>();
 activeChannelsUser2.add(0);
 activeChannelsUser2.add(1);
-const user2 = new User('John', '@gmail', new Date(108), '', activeChannelsUser2, new Date(200), null);
-const channels = [channel1, channel2, channel3, channel4, channel5];
+const user2 = new User('John', '@gmail', new Date(108), '', activeChannelsUser2, new Date(200), true);
+const channels = [
+  channel1.displayName,
+  channel2.displayName,
+  channel3.displayName,
+  channel4.displayName,
+  channel5.displayName,
+];
+const channelMessages = [
+  channel1.messagesIDs.length,
+  channel2.messagesIDs.length,
+  channel3.messagesIDs.length,
+  channel4.messagesIDs.length,
+  channel5.messagesIDs.length,
+];
 const users = [user1, user2];
 const messages = [message1, message2, message3, message4, message5, message6];
 const possibleColors = ['magenta', 'red', 'blue', 'green'];
-createChannelsOverview(channels, possibleColors);
+createChannelsOverview(channels, channelMessages);
 createMessagesOverview(channel1, messages, users, possibleColors, 'cyan');
 createMessagesOverview(channel2, messages, users, possibleColors, 'cyan');
 */
