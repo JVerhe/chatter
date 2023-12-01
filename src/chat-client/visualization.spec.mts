@@ -6,11 +6,11 @@ import { createChannelsOverview, createMessagesOverview } from './visualization.
 import { it, expect, describe } from 'vitest';
 import { Message, TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
-import { posix } from 'node:path';
 
 // Example that prints channels and their number of messages
 // + example that prints all messages in a channel
 
+/*
 const message1 = new TextMessage('message1', 0, '0', 0, new Date(101));
 const message2 = new TextMessage('message2', 1, '0', 0, new Date(102));
 const message3 = new TextMessage('message3', 2, '1', 0, new Date(103));
@@ -36,13 +36,27 @@ const activeChannelsUser2 = new Set<number>();
 activeChannelsUser2.add(0);
 activeChannelsUser2.add(1);
 const user2 = new User('John', '@gmail', new Date(108), '', activeChannelsUser2, new Date(200), true);
-const channels = [channel1, channel2, channel3, channel4, channel5];
+const channels = [
+  channel1.displayName,
+  channel2.displayName,
+  channel3.displayName,
+  channel4.displayName,
+  channel5.displayName,
+];
+const channelMessages = [
+  channel1.messagesIDs.length,
+  channel2.messagesIDs.length,
+  channel3.messagesIDs.length,
+  channel4.messagesIDs.length,
+  channel5.messagesIDs.length,
+];
 const users = [user1, user2];
 const messages = [message1, message2, message3, message4, message5, message6];
 const possibleColors = ['magenta', 'red', 'blue', 'green'];
-createChannelsOverview(channels);
+createChannelsOverview(channels, channelMessages);
 createMessagesOverview(channel1, messages, users, possibleColors, 'cyan');
 createMessagesOverview(channel2, messages, users, possibleColors, 'cyan');
+*/
 
 describe('dummy', () => {
   it('', () => {

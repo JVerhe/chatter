@@ -1,3 +1,5 @@
+// @author Thomas Borry
+// @date 2023-12-01
 import { ChatServer } from './chat-server.mjs';
 
 export async function getChannelInformationOfUser(server: ChatServer, email: string): Promise<[string[], number[]]> {

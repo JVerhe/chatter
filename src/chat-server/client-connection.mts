@@ -1,5 +1,5 @@
-// @author Briek Morel, Kobus Michielsen
-// @date 2023-11-01
+// @author Briek Morel, Kobus Michielsen, Thomas Borry
+// @date 2023-12-01
 
 import type { RawData } from 'ws';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
