@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca
 // @date 2023-11-01
 
 import type { RawData } from 'ws';
@@ -30,7 +30,7 @@ import {
   LookupMessageResult,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-import { TextMessage, type Message, FileMessage } from './message.mjs';
+import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
@@ -265,6 +265,33 @@ export class ClientConnection {
       this.sendResponse(req.id, 'join_success', req.channel_id);
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
+    }
+
+    // Show Last Channel Messages
+    const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
+    if (messages === undefined) {
+      debug('Failed to get messages from channel with ID %d', req.channel_id);
+      return;
+    }
+
+    for (const i of messages.reverse()) {
+      if (i instanceof TextMessage) {
+        // Text Message
+        this.sendNotification('newMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_id: req.channel_id,
+          contents: i.text,
+        });
+      } else if (i instanceof FileMessage) {
+        // File Message
+        this.sendNotification('newFileMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_id: req.channel_id,
+          file_id: i._id,
+        });
+      } else debug('Invalid message type!');
     }
   }
 
