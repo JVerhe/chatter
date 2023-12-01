@@ -292,7 +292,7 @@ export interface DatabaseInterface {
   getChannelDisplay(id: number): Promise<string | undefined>;
 
   /**
-   * Grants a ce// deleted should not be selected, as the getUsername now returns Deleted Userrtain User access to a Channel. The email and the ID should exist
+   * Grants a certain User access to a Channel. The email and the ID should exist
    * @param email The email of the User [KEY]
    * @param id The Channel ID [KEY]
    * @returns TRUE if the User was succesfully granted access to the Channel, else FALSE
