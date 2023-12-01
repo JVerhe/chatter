@@ -460,6 +460,7 @@ export class Database implements DatabaseInterface {
 
   getUsername(email: string): Promise<string | undefined> {
     if (this.#users.has(email)) return Promise.resolve(this.#users.get(email)!.username);
+    if (email === 'deleted-user') return Promise.resolve('Deleted User');
     return Promise.resolve(undefined);
   }
 

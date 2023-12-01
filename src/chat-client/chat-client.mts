@@ -114,7 +114,27 @@ async function sortRequest(inputRequest: string) {
       if (typeof date === 'undefined') {
         console.error('> You did not pass a date argument.');
       } else {
-        await conn.lookupMessages(new Date(date));
+        const messages = await conn.lookupMessages(new Date(date));
+        for (const msg of messages.messages) {
+          switch (msg.message_type) {
+            case 'TextMessage':
+              console.log(
+                'Message from %s at %o: %s',
+                msg.senderNick,
+                new Date(msg.sendAtUtcTimestamp).toString(),
+                msg.text,
+              );
+              break;
+            case 'FileMessage':
+              console.log(
+                'File from %s at %o with id: %s',
+                msg.senderNick,
+                new Date(msg.sendAtUtcTimestamp).toString(),
+                msg.id,
+              );
+              break;
+          }
+        }
       }
       break;
     }

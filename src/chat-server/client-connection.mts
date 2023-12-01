@@ -1,5 +1,5 @@
-// @author Briek Morel, Kobus Michielsen, Thomas Borry
-// @date 2023-12-01
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca
+// @date 2023-11-01
 
 import type { RawData } from 'ws';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
@@ -25,9 +25,12 @@ import {
   type IServerNotifications,
   ServerNotification,
   ServerNotificationObject,
+  type FileMessage as ProtoFileMessage,
+  type TextMessage as ProtoTextMessage,
+  LookupMessageResult,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-import type { Message } from './message.mjs';
+import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
@@ -108,6 +111,10 @@ export class ClientConnection {
         }
         case 'deleteUser': {
           await this.onClientDeleteUserRequest(ws, req);
+          break;
+        }
+        case 'lookupMessage': {
+          await this.onClientLookupRequest(ws, req);
           break;
         }
       }
@@ -274,6 +281,33 @@ export class ClientConnection {
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
     }
+
+    // Show Last Channel Messages
+    const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
+    if (messages === undefined) {
+      debug('Failed to get messages from channel with ID %d', req.channel_id);
+      return;
+    }
+
+    for (const i of messages.reverse()) {
+      if (i instanceof TextMessage) {
+        // Text Message
+        this.sendNotification('newMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_id: req.channel_id,
+          contents: i.text,
+        });
+      } else if (i instanceof FileMessage) {
+        // File Message
+        this.sendNotification('newFileMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_id: req.channel_id,
+          file_id: i._id,
+        });
+      } else debug('Invalid message type!');
+    }
   }
 
   /**
@@ -389,11 +423,44 @@ export class ClientConnection {
     }
     const active_channel = await this.server.db.getActiveChannel(this.currentEmail);
     if (typeof active_channel !== 'number') {
-      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
     }
+    const date = new Date(req.date);
+    debug('Looking up message in channel %i around date %o', active_channel, date);
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
-    assert(typeof active_channel === 'number');
-    const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, active_channel);
+    const messages: Message[] = await this.server.db.messageLookup(date, 10, active_channel);
+    const looked_up_message: LookupMessageResult = [];
+    for (const msg of messages) {
+      const nick = await this.server.db.getUsername(msg.senderID);
+      if (typeof nick === 'undefined') {
+        throw 'this should not happen!';
+      }
+      if (msg instanceof TextMessage) {
+        const pmsg: ProtoTextMessage = {
+          channelID: msg.channelID,
+          id: msg.id,
+          message_type: 'TextMessage',
+          sendAtUtcTimestamp: msg.timestamp.getTime(),
+          senderID: msg.senderID,
+          text: msg.text,
+          senderNick: nick,
+        };
+        looked_up_message.push(pmsg);
+      } else if (msg instanceof FileMessage) {
+        const pmsg: ProtoFileMessage = {
+          channelID: msg.channelID,
+          id: msg.id,
+          message_type: 'FileMessage',
+          sendAtUtcTimestamp: msg.timestamp.getTime(),
+          senderID: msg.senderID,
+          path: msg.path,
+          senderNick: nick,
+        };
+        looked_up_message.push(pmsg);
+      } else {
+        throw 'this should not happen!';
+      }
+    }
     this.sendResponse(req.id, 'lookup_success', looked_up_message);
 
     // aan database vragen om rond datum bericht terug te geven
@@ -415,8 +482,7 @@ export class ClientConnection {
     } else if ((await this.server.db.userExists(req.email)) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
-      const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-      await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+      await this.server.db.addUser(nickname, req.email, hashedPassword, 30);
       this.sendResponse(req.id, 'signup_success');
       return;
     }

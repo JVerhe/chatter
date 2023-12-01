@@ -31,4 +31,4 @@ Use _\help_ to view all possible commands
 npm run client
 ```
 
-This executes the command `DEBUG=\* npx tsx src/chat-client/chat-client.mts`
+This executes the command `npx tsx src/chat-client/chat-client.mts`
