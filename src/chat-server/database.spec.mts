@@ -5,7 +5,7 @@ import { Database } from './database.mjs';
 import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
 
-// await Database.createTestDatabase();
+await Database.createTestDatabase();
 
 describe('The Database', () => {
   it('loads and parses the JSON-files correctly', async () => {
@@ -161,8 +161,8 @@ describe('The Database', () => {
     expect(await DB.removeUser('userA')).toEqual(true);
 
     expect(await DB.getUsersArray()).toHaveLength(1);
-    expect(await DB.getMessagesArray()).toHaveLength(3);
-    expect(await DB.getChannelsArray()).toHaveLength(2);
+    expect(await DB.getMessagesArray()).toHaveLength(2);
+    expect(await DB.getChannelsArray()).toHaveLength(1);
 
     expect(await DB.userExists('userA')).toEqual(false);
     expect(await DB.getMessage(0)).not.toBeUndefined();
@@ -170,8 +170,8 @@ describe('The Database', () => {
     expect((await DB.getMessage(1))!._senderID).toEqual('userB');
     expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
     expect(await DB.getChannelMessages(1)).toHaveLength(2);
-    expect(await DB.getChannelParticipants(2)).toHaveLength(0);
-    expect(await DB.getChannelMessages(2)).toHaveLength(1);
+    expect(await DB.getChannelParticipants(2)).toBeUndefined();
+    expect(await DB.getChannelMessages(2)).toBeUndefined();
   });
 
   it('purges Users correctly while preserving consistency', async () => {
@@ -184,14 +184,14 @@ describe('The Database', () => {
 
     expect(await DB.getUsersArray()).toHaveLength(1);
     expect(await DB.getMessagesArray()).toHaveLength(1);
-    expect(await DB.getChannelsArray()).toHaveLength(2);
+    expect(await DB.getChannelsArray()).toHaveLength(1);
 
     expect(await DB.userExists('userA')).toEqual(false);
     expect(await DB.getMessage(0)).toBeUndefined();
     expect(await DB.getChannelParticipants(1)).toEqual(new Set(['userB']));
     expect(await DB.getChannelMessages(1)).toHaveLength(1);
-    expect(await DB.getChannelParticipants(2)).toHaveLength(0);
-    expect(await DB.getChannelMessages(2)).toHaveLength(0);
+    expect(await DB.getChannelParticipants(2)).toBeUndefined();
+    expect(await DB.getChannelMessages(2)).toBeUndefined();
   });
 
   it('gets Channel-attributes correctly', async () => {
@@ -260,6 +260,10 @@ describe('The Database', () => {
     expect(await DB.getChannelDisplay(2)).toEqual('database');
     expect(await DB.changeChannelDisplay(2, 'database v2')).toEqual(true);
     expect(await DB.getChannelDisplay(2)).toEqual('database v2');
+
+    expect(await DB.channelExists(1)).toEqual(true);
+    expect(await DB.removeUserFromChannel('userB', 1)).toEqual(true);
+    expect(await DB.channelExists(1)).toEqual(false);
   });
 
   it('removes Channels correctly while preserving consistency', async () => {
@@ -342,13 +346,18 @@ describe('The Database', () => {
     expect(await DB.addChannel(3, 'server')).toEqual(true);
     expect(await DB.addUser('userC', 'userC', 'hashedPassC', 2)).toEqual(true);
 
+    const userC1 = await DB.getUser('userC');
+    expect(userC1!.notified).toEqual(false);
+
     expect(await DB.removeEmptyChannels()).toEqual(new Set([3]));
-    expect(await DB.removeExpiredUsers()).toEqual(new Set(['userB']));
+    expect(await DB.verifyUsers()).toEqual(new Set(['userB']));
 
     expect(await DB.channelExists(1)).toEqual(true);
     expect(await DB.channelExists(3)).toEqual(false);
     expect(await DB.userExists('userB')).toEqual(false);
     expect(await DB.userExists('userC')).toEqual(true);
+    const userC2 = await DB.getUser('userC');
+    expect(userC2!.notified).toEqual(true);
   });
 
   it('updates correctly with tick()', async () => {
@@ -365,5 +374,15 @@ describe('The Database', () => {
     expect(await DB.channelExists(3)).toEqual(false);
     expect(await DB.userExists('userB')).toEqual(false);
     expect(await DB.userExists('userC')).toEqual(true);
+  });
+
+  it('sends mails', async () => {
+    const DB = new Database();
+
+    expect(await DB.sendTestMail()).toEqual(true);
+  });
+  it('returns a username for deleted users', async () => {
+    const db = new Database();
+    expect(await db.getUsername('deleted-user')).not.toBeUndefined();
   });
 });

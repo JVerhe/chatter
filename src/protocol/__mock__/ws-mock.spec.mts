@@ -4,6 +4,7 @@
 import { expect, describe, it } from 'vitest';
 
 import { MockWebSocket, MockWebSocketServer } from './ws-mock.mjs';
+import { throws } from 'assert';
 
 // async function flushPromises() {
 //   await new Promise((resolve) => setTimeout(resolve));
@@ -110,5 +111,14 @@ describe('MockWebSocketServer', () => {
     });
     await p2;
     expect(d).toEqual('from me as well');
+  });
+
+  it('Creating two MockWebSocketServers with the same fakeURL throws error', () => {
+    expect(() => {
+      new MockWebSocketServer(fakeURL);
+    }).toThrow(Error);
+    expect(() => {
+      new MockWebSocketServer(fakeURL);
+    }).toThrow(`You tried to create two MockWebSocketServers with the same fakeURL: ${fakeURL}`);
   });
 });

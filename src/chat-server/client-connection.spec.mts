@@ -17,6 +17,7 @@ import {
   ChannelSwitchRequest,
   CreateChannelRequest,
   DeleteUserRequest,
+  LoginRequest,
   LogoutRequest,
   SignUpRequest,
 } from '../protocol/proto.mjs';
@@ -58,21 +59,33 @@ describe('Signup', () => {
     chatServer.db.setFolderPath('assets/test/savedump');
 
     const testconnection = new ClientConnection(chatServer, ws2);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    //TODO make changes when userExists becomes async
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const signup: SignUpRequest = {
+    const signup1: SignUpRequest = {
       email: 'fakeuser@email.com',
       id: 5,
       method: 'signUp',
       password: 'newpass',
       nickname: 'fakeuser',
     };
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    await testconnection.onClientSignUpRequest(ws2, signup1);
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.hashedPass).toEqual('hashedpass');
 
-    await testconnection.onClientSignUpRequest(ws2, signup);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    //TODO make changes when userExists becomes async
+    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const signup2: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newerpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws2, signup2);
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
     expect((await chatServer.db.getUser('fakeuser@email.com'))?.hashedPass).toEqual('hashedpass');
   });
@@ -484,8 +497,8 @@ describe('channelActive', () => {
   });
 
   it('handles incorrect channelactive requests', async () => {
-    const ws14 = new MockWebSocket('active2');
-    const wsServer14 = new MockWebSocketServer('active2');
+    const ws14 = new MockWebSocket('active2.1');
+    const wsServer14 = new MockWebSocketServer('active2.2');
     wsServer14.connectClient(ws14);
     const chatServer = new ChatServer(wsServer14);
 
@@ -506,7 +519,7 @@ describe('channelActive', () => {
     };
 
     // This line causes a zod error but doesnt break the testsuite
-    // expect(testconnection.onClientActiveChannelRequest(ws14, activeChannel)).toBe(null);
+    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel)).toBe(null);
   });
 });
 
@@ -630,3 +643,111 @@ describe('channelAlive', () => {
 //     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
 //   });
 // });
+
+describe('Login', () => {
+  it('Server handels login request', async () => {
+    const ws17 = new MockWebSocket('login1.1');
+    const wsServer17 = new MockWebSocketServer('login1.2');
+    wsServer17.connectClient(ws17);
+
+    const chatServer17 = new ChatServer(wsServer17);
+
+    await chatServer17.db.loadDB('assets/test');
+    chatServer17.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer17, ws17);
+    //TODO make changes when userExists becomes async
+    expect(await chatServer17.db.userExists('fakeuser@email.com')).toEqual(false);
+
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws17, signup);
+    expect(await chatServer17.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const login: LoginRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'login',
+      password: 'newpass',
+    };
+
+    await testconnection.onClientLoginRequest(ws17, login);
+    //TODO make changes when userExists becomes async
+    expect(chatServer17.connectedClients.has(testconnection));
+    expect(testconnection.currentEmail === 'fakeuser@email.com');
+
+    const logout: LogoutRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'logout',
+    };
+    testconnection.onClientLogoutRequest(ws17, logout);
+    expect(!chatServer17.connectedClients.has(testconnection));
+    expect(testconnection.currentEmail === null);
+  });
+
+  it('Server handels incorrect login request', async () => {
+    const ws18 = new MockWebSocket('login2.1');
+    const wsServer18 = new MockWebSocketServer('login2.2');
+    wsServer18.connectClient(ws18);
+
+    const chatServer18 = new ChatServer(wsServer18);
+
+    await chatServer18.db.loadDB('assets/test');
+    chatServer18.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer18, ws18);
+    //TODO make changes when userExists becomes async
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(false);
+
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws18, signup);
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
+
+    const login: LoginRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'login',
+      password: 'false_password',
+    };
+
+    await testconnection.onClientLoginRequest(ws18, login);
+
+    expect(testconnection.currentEmail === null);
+    expect(!chatServer18.connectedClients.has(testconnection));
+  });
+});
+
+describe('Client close', () => {
+  it('Server handels client that closes', async () => {
+    const ws19 = new MockWebSocket('close1.1');
+    const wsServer19 = new MockWebSocketServer('close1.2');
+    wsServer19.connectClient(ws19);
+
+    const chatServer = new ChatServer(wsServer19);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws19);
+
+    testconnection.server.connectedClients.add(testconnection);
+    expect(testconnection.server.connectedClients).contains(testconnection);
+
+    testconnection.onClientClose(999, new Buffer('foo'));
+    expect(testconnection.server.connectedClients).not.contains(testconnection);
+  });
+});

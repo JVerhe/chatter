@@ -25,11 +25,15 @@ import {
   type IServerNotifications,
   ServerNotification,
   ServerNotificationObject,
+  type FileMessage as ProtoFileMessage,
+  type TextMessage as ProtoTextMessage,
+  LookupMessageResult,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
+import assert from 'assert';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -96,7 +100,7 @@ export class ClientConnection {
           break;
         }
         case 'askFile': {
-          this.onClientAskFileRequest(ws, req);
+          await this.onClientAskFileRequest(ws, req);
           break;
         }
         case 'signUp': {
@@ -105,6 +109,10 @@ export class ClientConnection {
         }
         case 'deleteUser': {
           await this.onClientDeleteUserRequest(ws, req);
+          break;
+        }
+        case 'lookupMessage': {
+          await this.onClientLookupRequest(ws, req);
           break;
         }
       }
@@ -122,7 +130,18 @@ export class ClientConnection {
       return;
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    // if (req.channel_id < 0) {
+    //   debug('Client has no active channel');
+    //   this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    //   return;
+    // }
+
+    const ac = await this.server.db.getActiveChannel(req.email);
+    if (typeof ac === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    }
+    assert(typeof ac === 'number');
+    const channelParticipants = await this.server.db.getChannelParticipants(ac);
 
     if (typeof channelParticipants === 'undefined') {
       debug('Client sent invalid channel in message send request');
@@ -130,7 +149,7 @@ export class ClientConnection {
       return;
     }
 
-    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, req.channel_id, req.message);
+    const msg_id = await this.server.db.sendTextMessage(this.currentEmail, ac, req.message);
 
     if (typeof msg_id === 'undefined') {
       debug('Client email or channel id is invalid somehow?');
@@ -146,8 +165,8 @@ export class ClientConnection {
       ) {
         debug('Notified %o of new message', client.currentEmail);
         client.sendNotification('newMessage', {
-          author: this.currentEmail,
-          channel_id: req.channel_id,
+          author: String(await this.server.db.getUsername(this.currentEmail)),
+          channel_id: ac,
           contents: req.message,
         });
       }
@@ -183,6 +202,7 @@ export class ClientConnection {
     if (password_correct) {
       this.currentEmail = req.email; // op deze manier heeft inloggen een effect
       await this.server.db.setTerminationDate(req.email, 30); //terminationdate wotdt verlengd
+      await this.server.db.setNotification(req.email, false); //resets the warning of the user
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
       this.sendResponse(req.id, 'login_success', username);
@@ -380,8 +400,46 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
+    const active_channel = await this.server.db.getActiveChannel(this.currentEmail);
+    if (typeof active_channel !== 'number') {
+      return this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+    }
+    const date = new Date(req.date);
+    debug('Looking up message in channel %i around date %o', active_channel, date);
     // RANDOM K = 10 GEKOZEN, INTERFACE WERD VERANDERD -. Tom
-    const looked_up_message: Message[] = await this.server.db.messageLookup(req.date, 10, req.channel_id);
+    const messages: Message[] = await this.server.db.messageLookup(date, 10, active_channel);
+    const looked_up_message: LookupMessageResult = [];
+    for (const msg of messages) {
+      const nick = await this.server.db.getUsername(msg.senderID);
+      if (typeof nick === 'undefined') {
+        throw 'this should not happen!';
+      }
+      if (msg instanceof TextMessage) {
+        const pmsg: ProtoTextMessage = {
+          channelID: msg.channelID,
+          id: msg.id,
+          message_type: 'TextMessage',
+          sendAtUtcTimestamp: msg.timestamp.getTime(),
+          senderID: msg.senderID,
+          text: msg.text,
+          senderNick: nick,
+        };
+        looked_up_message.push(pmsg);
+      } else if (msg instanceof FileMessage) {
+        const pmsg: ProtoFileMessage = {
+          channelID: msg.channelID,
+          id: msg.id,
+          message_type: 'FileMessage',
+          sendAtUtcTimestamp: msg.timestamp.getTime(),
+          senderID: msg.senderID,
+          path: msg.path,
+          senderNick: nick,
+        };
+        looked_up_message.push(pmsg);
+      } else {
+        throw 'this should not happen!';
+      }
+    }
     this.sendResponse(req.id, 'lookup_success', looked_up_message);
 
     // aan database vragen om rond datum bericht terug te geven
@@ -403,8 +461,7 @@ export class ClientConnection {
     } else if ((await this.server.db.userExists(req.email)) === false) {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
-      const terminationDate = new Date().getTime() + 24 * 60 * 60 * 1000 * 31;
-      await this.server.db.addUser(nickname, req.email, hashedPassword, terminationDate);
+      await this.server.db.addUser(nickname, req.email, hashedPassword, 30);
       this.sendResponse(req.id, 'signup_success');
       return;
     }
@@ -412,7 +469,7 @@ export class ClientConnection {
 
   /**
    * Verwerkt sentFileRequest:
-   * -slaagt de file op in de database en installeert dit .txt file bij de andere users van dit channel.
+   * -slaagt de file op in de database en stuurt een melding met de id om dit .txt file op te vragen naar de andere users van dit channel.
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
   async onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest) {
@@ -421,20 +478,37 @@ export class ClientConnection {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    // const id = await this.server.db.sendFileMessage(
-    //   this.currentEmail,
-    //   req.channel_id,
-    //   req.,
-    //   req.bitLength,
-    //   req.frequencyTable,
-    // );
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+
+    const currentChannel = await this.server.db.getActiveChannel(req.email);
+    if (currentChannel === undefined) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (currentChannel === null) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
+    }
+
+    const id = await this.server.db.sendFileMessage(
+      req.email,
+      currentChannel,
+      Uint8Array.from(req.bitsToNumbers),
+      req.bitLength,
+      req.frequencyTable,
+      req.filename,
+    );
+    if (id === undefined) {
+      this.sendResponse(req.id, 'sendfile_fail');
+      return;
+    }
+    this.sendResponse(req.id, 'sendfile_succes', id);
+    const channelParticipants = await this.server.db.getChannelParticipants(currentChannel);
 
     if (typeof channelParticipants === 'undefined') {
       this.sendResponse(req.id, 'invalid_channel_id');
       return;
     }
-
+    const nickname = await this.server.db.getUsername(this.currentEmail);
     for (const client of this.server.connectedClients) {
       if (
         client.currentEmail !== null &&
@@ -443,25 +517,36 @@ export class ClientConnection {
       ) {
         client.sendNotification('newFileMessage', {
           author: this.currentEmail,
-          channel_id: req.channel_id,
-          filename: req.filename,
+          channel_id: currentChannel,
+          file_id: id,
         });
       }
     }
-    // sendEveryoneInChannel(req.email + ' sent a .txt file in your channel. Download the file with \'\\askfile\'' + id)
   }
-  onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
+  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
     }
-    debug('Received ask file request: %o', req);
-    if (this.currentEmail === null) {
-      this.sendResponse(req.id, 'login required');
+    // debug('Received ask file request: %o', req);
+    const message = await this.server.db.getFileFromDatabase(req.message_id);
+    if (message === undefined) {
+      this.sendResponse(req.id, 'askfile_fail', 'non-existent');
       return;
     }
-    // message = database.getMessage(req.id)
-    // TODO!!!!!
+    const fileAsMessage = await this.server.db.getMessage(req.message_id);
+    if (fileAsMessage === undefined) {
+      this.sendResponse(req.id, 'askfile_fail', 'non-existent');
+      return;
+    }
+    const fileChannelNr = fileAsMessage._channelID;
+    const userChannelId = await this.server.db.getActiveChannel(req.email);
+    if (userChannelId !== fileChannelNr) {
+      this.sendResponse(req.id, 'askfile_fail', 'no permission');
+      return;
+    }
+
+    this.sendResponse(req.id, 'askfile_succes', message);
   }
   /**
    * Verwerkt DeleteRequest:

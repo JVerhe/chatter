@@ -13,5 +13,7 @@
 \active                                     View your current active channel
 \alive <channelID>                          Check if there are still users in a channel
 
-\sendfile <?>                               Send an encoded file
+\sendfile <filepath>                        Send an encoded file in your current active channel
+\askfile <fileID>                           Download a file from the current active channel with given ID
+\lookup <date>                              Get messages that were sent around the given date
 \help                                       View the list of commands

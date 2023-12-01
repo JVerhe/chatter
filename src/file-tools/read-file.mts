@@ -1,9 +1,10 @@
-// @author Alec Van Deuren
-// @date 2023-11-20
+// @author Alec Van Deuren, Thomas Borry
+// @date 2023-11-27
 
 import type { Readable } from 'stream';
 import readline from 'readline';
 import { createReadStream } from 'fs';
+import { type PathOrFileDescriptor, writeFile, existsSync } from 'fs';
 
 export async function* loadTextFile(input: Readable): AsyncGenerator<string> {
   const inputReader = readline.createInterface({ input: input, crlfDelay: Infinity });
@@ -25,6 +26,9 @@ export async function* loadTextFile(input: Readable): AsyncGenerator<string> {
 }
 
 export async function fileToString(filePath: string): Promise<string> {
+  if (!existsSync(filePath)) {
+    throw new Error('Directory doesnt exist');
+  }
   const dictReadable = createReadStream(filePath, 'utf-8');
   const iterable = loadTextFile(dictReadable);
   let result = '';

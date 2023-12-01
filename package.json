@@ -14,13 +14,15 @@
     "prettier-check": "prettier --check src/",
     "prettier": "prettier --write src/",
     "server": "DEBUG=* npx tsx src/chat-server/chat-server-script.mts",
-    "client": "DEBUG=* npx tsx src/chat-client/chat-client.mts"
+    "client": "npx tsx src/chat-client/chat-client.mts",
+    "reset-database": "npx tsx src/chat-server/reset.mts"
   },
   "author": "Dirk Nuyens, P&O CW 2023-2024",
   "license": "ISC",
   "devDependencies": {
     "@types/debug": "4.1.10",
     "@types/node": "20.8.9",
+    "@types/nodemailer": "6.4.14",
     "@types/ws": "8.5.8",
     "@typescript-eslint/eslint-plugin": "6.9.0",
     "@vitest/coverage-c8": "0.33.0",
@@ -37,6 +39,7 @@
     "argon2": "0.31.2",
     "cron": "3.1.6",
     "debug": "4.3.4",
+    "nodemailer": "6.9.7",
     "ws": "8.14.2",
     "zod": "3.22.4"
   },
