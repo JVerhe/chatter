@@ -28,12 +28,11 @@ import {
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import type { Message } from './message.mjs';
-import type { Channel } from './channel.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
-import { createChannelsOverview } from '../chat-client/visualization.mjs';
-import { getChannelInformationOfUser } from './channel-user-information.mjs';
+import { User } from './user.mjs';
+import { getChannelInformationOfUser } from './user-channel-information.mjs';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -202,16 +201,12 @@ export class ClientConnection {
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
 
-      const UserChannelInformation: (string[] | number[] | string)[] = await getChannelInformationOfUser(
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
         this.currentEmail,
       );
       this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
     }
-  }
-
-  channelUserInformation() {
-    return;
   }
 
   onClientLogoutRequest(_ws: IWebSocket, req: LogoutRequest) {
@@ -244,7 +239,7 @@ export class ClientConnection {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      const UserChannelInformation: (string[] | number[] | string)[] = await getChannelInformationOfUser(
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
         this.currentEmail,
       );
@@ -271,7 +266,7 @@ export class ClientConnection {
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      const UserChannelInformation: (string[] | number[] | string)[] = await getChannelInformationOfUser(
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
         this.currentEmail,
       );
@@ -297,7 +292,7 @@ export class ClientConnection {
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
       await this.server.db.setActiveChannel(req.email, null);
-      const UserChannelInformation: (string[] | number[] | string)[] = await getChannelInformationOfUser(
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
         this.currentEmail,
       );
