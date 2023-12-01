@@ -258,14 +258,14 @@ export class ClientConnection {
       if (i instanceof TextMessage) {
         // Text Message
         this.sendNotification('newMessage', {
-          author: i.senderID,
+          author: this.server.db.getUsername(i.senderID),
           channel_id: req.channel_id,
           contents: i.text,
         });
       } else if (i instanceof FileMessage) {
         // File Message
         this.sendNotification('newFileMessage', {
-          author: i.senderID,
+          author: this.server.db.getUsername(i.senderID),
           channel_id: req.channel_id,
           filename: i.path,
         });
