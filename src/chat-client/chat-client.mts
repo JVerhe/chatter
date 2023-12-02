@@ -114,6 +114,7 @@ async function sortRequest(inputRequest: string) {
         console.error('You did not pass a date argument.');
       } else {
         const messages = await conn.lookupMessages(new Date(date));
+        console.log('> Here are the messages you were looking for:');
         for (const msg of messages.messages) {
           switch (msg.message_type) {
             case 'TextMessage':
