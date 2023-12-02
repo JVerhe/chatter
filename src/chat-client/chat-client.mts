@@ -114,6 +114,7 @@ async function sortRequest(inputRequest: string) {
         console.error('You did not pass a date argument.');
       } else {
         const messages = await conn.lookupMessages(new Date(date));
+        console.log('> Here are the messages you were looking for:');
         for (const msg of messages.messages) {
           switch (msg.message_type) {
             case 'TextMessage':
@@ -147,7 +148,8 @@ async function sortRequest(inputRequest: string) {
         const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
         const bitLength = compressed[1];
         const frequencyTable = compressed[2];
-        await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
+        const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
+        sortResponse(resp);
       } catch (error) {
         console.log(error);
       }
