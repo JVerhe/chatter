@@ -1,5 +1,5 @@
-// @author Briek Morel, Kobus Michielsen
-// @date 2023-11-01
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry
+// @date 2023-12-01
 
 import type { RawData } from 'ws';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
@@ -30,10 +30,13 @@ import {
   LookupMessageResult,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-import { TextMessage, type Message, FileMessage } from './message.mjs';
+import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
+import { User } from './user.mjs';
+import { getChannelInformationOfUser } from './user-channel-information.mjs';
+import { channel } from 'diagnostics_channel';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -164,9 +167,14 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         debug('Notified %o of new message', client.currentEmail);
+        const channelname = await this.server.db.getChannelDisplay(ac);
+        assert(channelname !== undefined);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
         client.sendNotification('newMessage', {
           author: String(await this.server.db.getUsername(this.currentEmail)),
           channel_id: ac,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
           contents: req.message,
         });
       }
@@ -205,7 +213,12 @@ export class ClientConnection {
       await this.server.db.setNotification(req.email, false); //resets the warning of the user
       this.server.connectedClients.add(this);
       const username = await this.server.db.getUsername(req.email);
-      this.sendResponse(req.id, 'login_success', username);
+
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
     }
   }
 
@@ -235,11 +248,18 @@ export class ClientConnection {
     } else if (await this.server.db.channelExists(req.channel_id)) {
       this.sendResponse(req.id, 'invalid_channel_id', 'ExistingChannel');
       return new Promise(() => false);
+    } else if (req.displayname === 'undefined' || req.displayname === '') {
+      this.sendResponse(req.id, 'invalid_channel_name');
+      return new Promise(() => false);
     } else {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'create_success', req.channel_id);
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'create_success', UserChannelInformation.concat([req.channel_id]));
     }
   }
 
@@ -262,10 +282,54 @@ export class ClientConnection {
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
-      this.sendResponse(req.id, 'join_success', req.channel_id);
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+
+      this.sendResponse(req.id, 'join_success', UserChannelInformation.concat([req.channel_id]));
+
+      const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
+      if (messages === undefined) {
+        debug('Failed to get messages from channel with ID %d', req.channel_id);
+        return;
+      }
+
+      for (const i of messages.reverse()) {
+        if (i instanceof TextMessage) {
+          // Text Message
+          const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+          assert(channelname !== undefined);
+          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+          this.sendNotification('newMessage', {
+            author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+            // deleted should not be selected, as the getUsername now returns Deleted User
+            channel_name: channelname,
+            channel_id: req.channel_id,
+            channel_index: channels[0].indexOf(channelname),
+            contents: i.text,
+          });
+        } else if (i instanceof FileMessage) {
+          // File Message
+          const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+          assert(channelname !== undefined);
+          this.sendNotification('newFileMessage', {
+            author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+            // deleted should not be selected, as the getUsername now returns Deleted User
+            channel_id: req.channel_id,
+            channel_name: channelname,
+            channel_index: channels[0].indexOf(channelname),
+            file_id: i._id,
+          });
+        } else debug('Invalid message type!');
+      }
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
+      return;
     }
+    // Show Last Channel Messages
+    /* */
   }
 
   /**
@@ -284,9 +348,15 @@ export class ClientConnection {
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
       await this.server.db.setActiveChannel(req.email, null);
-      this.sendResponse(req.id, 'leave_success');
+      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
+        this.server,
+        this.currentEmail,
+      );
+      this.sendResponse(req.id, 'leave_success', UserChannelInformation);
+      return;
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
     }
   }
 
@@ -301,13 +371,17 @@ export class ClientConnection {
     }
     if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
+      return;
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       this.sendResponse(req.id, 'switch_success', req.channel_id);
+      return;
     } else {
       this.sendResponse(req.id, 'failure');
+      return;
     }
   }
 
@@ -416,6 +490,7 @@ export class ClientConnection {
       }
     }
     this.sendResponse(req.id, 'lookup_success', looked_up_message);
+    return;
 
     // aan database vragen om rond datum bericht terug te geven
   }
@@ -480,28 +555,37 @@ export class ClientConnection {
       this.sendResponse(req.id, 'sendfile_fail');
       return;
     }
-    this.sendResponse(req.id, 'sendfile_succes', id);
-    const channelParticipants = await this.server.db.getChannelParticipants(currentChannel);
 
+    const channelParticipants = await this.server.db.getChannelParticipants(currentChannel);
     if (typeof channelParticipants === 'undefined') {
       this.sendResponse(req.id, 'invalid_channel_id');
       return;
     }
-    const nickname = await this.server.db.getUsername(this.currentEmail);
+
+    const username = await this.server.db.getUsername(this.currentEmail);
+    assert(username !== undefined);
     for (const client of this.server.connectedClients) {
       if (
         client.currentEmail !== null &&
         client.currentEmail !== this.currentEmail &&
         channelParticipants.has(client.currentEmail)
       ) {
+        const channelname = await this.server.db.getChannelDisplay(currentChannel);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        assert(channelname !== undefined);
         client.sendNotification('newFileMessage', {
-          author: this.currentEmail,
+          author: username,
           channel_id: currentChannel,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
           file_id: id,
         });
       }
     }
+    this.sendResponse(req.id, 'sendfile_succes', id);
+    return;
   }
+
   async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
@@ -526,6 +610,7 @@ export class ClientConnection {
     }
 
     this.sendResponse(req.id, 'askfile_succes', message);
+    return;
   }
   /**
    * Verwerkt DeleteRequest:

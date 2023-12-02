@@ -167,9 +167,9 @@ export interface DatabaseInterface {
   getUser(email: string): Promise<User | undefined>;
 
   /**
-   * Returns the Username of a User, or UNDEFINED
+   * Returns the Username of a User, or UNDEFINED, or Deleted User
    * @param email The email of the User [KEY]
-   * @returns The username of the User, or UNDEFINED the User does not exist
+   * @returns The username of the User, or  Deleted User or UNDEFINED if the User does not exist
    */
   getUsername(email: string): Promise<string | undefined>;
 

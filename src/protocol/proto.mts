@@ -1,5 +1,5 @@
-// @author Briek Morel
-// @date 2023-11-01
+// @author Briek Morel, Thomas Borry
+// @date 2023-12-02
 
 import type { decode } from 'node:punycode';
 import { z } from 'zod';
@@ -160,6 +160,7 @@ export const ServerResultCode = z.enum([
   'sendfile_fail',
   'askfile_succes',
   'askfile_fail',
+  'invalid_channel_name',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 
@@ -210,6 +211,8 @@ export type LookupMessageResult = z.infer<typeof LookupMessageResult>;
 export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),
   channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
   author: z.string(),
   contents: z.string(),
 });
@@ -218,6 +221,8 @@ export type NewMessageNotification = z.infer<typeof NewMessageNotification>;
 export const NewFileMessageNotification = z.object({
   notification_kind: z.literal('newFileMessage'),
   channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
   author: z.string(),
   file_id: z.number(),
 });
