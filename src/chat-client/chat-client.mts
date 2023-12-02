@@ -147,7 +147,8 @@ async function sortRequest(inputRequest: string) {
         const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
         const bitLength = compressed[1];
         const frequencyTable = compressed[2];
-        await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
+        const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
+        sortResponse(resp);
       } catch (error) {
         console.log(error);
       }
