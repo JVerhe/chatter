@@ -437,7 +437,11 @@ export class ClientConnection {
       const hashedPassword = await hashPassword(req.password);
       const nickname = req.nickname;
       await this.server.db.addUser(nickname, req.email, hashedPassword, 30);
-      this.sendResponse(req.id, 'signup_success');
+
+      this.currentEmail = req.email; // Logt ook in
+      this.server.connectedClients.add(this);
+
+      this.sendResponse(req.id, 'signup_success', nickname);
       return;
     }
   }
