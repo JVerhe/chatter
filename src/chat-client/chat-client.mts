@@ -13,7 +13,7 @@ import { doDecompression } from '../compression/compression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
-import { createChannelsOverview } from './visualization.mjs';
+import { createChannelsOverview, printReceivedFileMessage, printReceivedTextMessage } from './visualization.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -357,22 +357,10 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      console.log(
-        'New message send in \x1b[4m\x1b[35m%s\x1b[0m (channel ID %s) < %s: %s', // Underline & color magenta: new message send in channelname (channel ID ID < username: message
-        notif.channel_name,
-        notif.channel_id,
-        notif.author,
-        notif.contents,
-      );
+      printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents);
       break;
     case 'newFileMessage':
-      console.log(
-        'New file send in \x1b[4m\x1b[35m%s\x1b[0m (channel ID %s) < %s: Download the file with ID = %s', // Underline & color magenta: new file send in channelname (channel ID ID < username: message
-        notif.channel_name,
-        notif.channel_id,
-        notif.author,
-        notif.file_id,
-      );
+      printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
       break;
   }
 });

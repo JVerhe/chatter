@@ -169,10 +169,12 @@ export class ClientConnection {
         debug('Notified %o of new message', client.currentEmail);
         const channelname = await this.server.db.getChannelDisplay(ac);
         assert(channelname !== undefined);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
         client.sendNotification('newMessage', {
           author: String(await this.server.db.getUsername(this.currentEmail)),
           channel_id: ac,
           channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
           contents: req.message,
         });
       }
@@ -298,22 +300,26 @@ export class ClientConnection {
           // Text Message
           const channelname = await this.server.db.getChannelDisplay(req.channel_id);
           assert(channelname !== undefined);
+          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
           this.sendNotification('newMessage', {
             author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
             // deleted should not be selected, as the getUsername now returns Deleted User
             channel_name: channelname,
             channel_id: req.channel_id,
+            channel_index: channels[0].indexOf(channelname),
             contents: i.text,
           });
         } else if (i instanceof FileMessage) {
           // File Message
           const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
           assert(channelname !== undefined);
           this.sendNotification('newFileMessage', {
             author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
             // deleted should not be selected, as the getUsername now returns Deleted User
             channel_id: req.channel_id,
             channel_name: channelname,
+            channel_index: channels[0].indexOf(channelname),
             file_id: i._id,
           });
         } else debug('Invalid message type!');
@@ -561,11 +567,13 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         const channelname = await this.server.db.getChannelDisplay(currentChannel);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
         assert(channelname !== undefined);
         client.sendNotification('newFileMessage', {
           author: username,
           channel_id: currentChannel,
           channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
           file_id: id,
         });
       }

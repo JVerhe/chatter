@@ -2,7 +2,12 @@
 // 2023-11-27
 
 import { Channel } from '../chat-server/channel.mjs';
-import { printChannelInColorStyle, printMessageInColorStyle } from './print-color.mjs';
+import {
+  createFileMessageInColorStyle,
+  createTextMessageInColorStyle,
+  printChannelInColorStyle,
+  printMessageInColorStyle,
+} from './print-color.mjs';
 import { Message, TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
 
@@ -38,4 +43,28 @@ export function createMessagesOverview(
     const color = possibleColors[userID % possibleColors.length]!;
     printMessageInColorStyle(user.username, color, 'bold', message.text, '');
   }
+}
+
+export function printReceivedTextMessage(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  MessageAuthor: string,
+  MessageContent: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  createTextMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, MessageContent);
+}
+
+export function printReceivedFileMessage(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  MessageAuthor: string,
+  FileIndex: number,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  createFileMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, FileIndex);
 }
