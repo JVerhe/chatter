@@ -29,10 +29,9 @@ export function printChannelInColorStyle(channelName: string, color: string, sty
 
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
-  extra_info = ': ' + extra_info;
 
   // Print the text and reset the color afterwards to default
-  console.log(`${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${extra_info}`);
+  console.log(`${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${': ' + extra_info + ' message'}`);
 }
 
 /*
@@ -86,5 +85,95 @@ export function printMessageInColorStyle(
     `${selectBackgroundColor}${selectedColor}${selectedStyle}${userName}${colors.get(
       'reset',
     )}${message}${backgroundColors.get('reset')}`,
+  );
+}
+
+export function createFileMessageInColorStyle(
+  channelName: string,
+  channelID: number,
+  color: string,
+  style: string,
+  MessageAuthor: string,
+  FileID: number,
+) {
+  const colors = new Map([
+    ['reset', '\x1b[0m'],
+    ['black', '\x1b[30m'],
+    ['red', '\x1b[31m'],
+    ['green', '\x1b[32m'],
+    ['yellow', '\x1b[33m'],
+    ['blue', '\x1b[34m'],
+    ['magenta', '\x1b[35m'],
+    ['cyan', '\x1b[36m'],
+    ['white', '\x1b[37m'],
+  ]);
+  const styles = new Map([
+    ['reset', '\x1b[0m'],
+    ['bold', '\x1b[1m'],
+    ['fontSizeSmall', '\x1b[2m'],
+    ['italic', '\x1b[3m'],
+    ['underline', '\x1b[4m'],
+  ]);
+
+  const backgroundColors = new Map([
+    ['reset', '\u001b[40m'],
+    ['bright green', '\u001b[42;1m'],
+    ['bright blue', '\u001b[44;1m'],
+    ['bright magenta', '\u001b[45;1m'],
+    ['bright cyan', '\u001b[46;1m'],
+  ]);
+
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  console.log(
+    `${'New file send in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
+      ' (channel ID ' + channelID + ')' + ' < ' + MessageAuthor + ': Download the file with ID = ' + FileID.toString()
+    }`,
+  );
+}
+
+export function createTextMessageInColorStyle(
+  channelName: string,
+  channelID: number,
+  color: string,
+  style: string,
+  MessageAuthor: string,
+  MessageContent: string,
+) {
+  const colors = new Map([
+    ['reset', '\x1b[0m'],
+    ['black', '\x1b[30m'],
+    ['red', '\x1b[31m'],
+    ['green', '\x1b[32m'],
+    ['yellow', '\x1b[33m'],
+    ['blue', '\x1b[34m'],
+    ['magenta', '\x1b[35m'],
+    ['cyan', '\x1b[36m'],
+    ['white', '\x1b[37m'],
+  ]);
+  const styles = new Map([
+    ['reset', '\x1b[0m'],
+    ['bold', '\x1b[1m'],
+    ['fontSizeSmall', '\x1b[2m'],
+    ['italic', '\x1b[3m'],
+    ['underline', '\x1b[4m'],
+  ]);
+
+  const backgroundColors = new Map([
+    ['reset', '\u001b[40m'],
+    ['bright green', '\u001b[42;1m'],
+    ['bright blue', '\u001b[44;1m'],
+    ['bright magenta', '\u001b[45;1m'],
+    ['bright cyan', '\u001b[46;1m'],
+  ]);
+
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  console.log(
+    `${'New message send in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
+      ' (channel ID ' + channelID + ')' + ' < ' + MessageAuthor + ': ' + MessageContent
+    }`,
   );
 }
