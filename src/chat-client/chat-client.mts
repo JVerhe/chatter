@@ -61,6 +61,8 @@ async function sortRequest(inputRequest: string) {
         console.error('> This is not a valid email.');
       } else if (nickname === '') {
         console.error('> Give a valid nickname.');
+      } else if (password === '') {
+        console.error('> Give a password.');
       } else {
         const resp = await conn.signUp(email, nickname, password);
         sortResponse(resp);
@@ -73,10 +75,9 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     case '\\create': {
-      const resp = await conn.createChannel(
-        Number(inputRequest.split(' ')[1]) || -1,
-        String(inputRequest.split(' ')[2]) || '',
-      );
+      const channel_id = Number(inputRequest.split(' ')[1]) || -1;
+      const channel_name = String(inputRequest.split(' ')[2]) || '';
+      const resp = await conn.createChannel(channel_id, channel_name);
       sortResponse(resp);
       break;
     }
@@ -192,6 +193,10 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'users do not match': {
       console.log('> Users do not match.');
+      break;
+    }
+    case 'invalid_channel_name': {
+      console.log('> Give a channel name.');
       break;
     }
     case 'invalid_channel_id': {
@@ -352,10 +357,22 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      console.log('%s: %s', notif.author, notif.contents);
+      console.log(
+        'New message send in \x1b[4m\x1b[35m%s\x1b[0m (channel ID %s) < %s: %s', // Underline & color magenta: new message send in channelname (channel ID ID < username: message
+        notif.channel_name,
+        notif.channel_id,
+        notif.author,
+        notif.contents,
+      );
       break;
     case 'newFileMessage':
-      console.log('File shared by %s. ID = %o', notif.author, notif.file_id);
+      console.log(
+        'New file send in \x1b[4m\x1b[35m%s\x1b[0m (channel ID %s) < %s: Download the file with ID = %s', // Underline & color magenta: new file send in channelname (channel ID ID < username: message
+        notif.channel_name,
+        notif.channel_id,
+        notif.author,
+        notif.file_id,
+      );
       break;
   }
 });
