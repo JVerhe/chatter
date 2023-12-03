@@ -11,7 +11,7 @@ describe('fileToString', () => {
   it('creates the right string for testTwolines.txt', async () => {
     const result = await fileToString('assets/txtfiles/testTwolines.txt');
     expect(result).toEqual(
-      'This is another example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.',
+      'This is another example of a possible message.\nThe message can contains all kinds of different characters and will be compressed by Huffman coding.',
     );
   });
 });

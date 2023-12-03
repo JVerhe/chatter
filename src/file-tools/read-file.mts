@@ -34,6 +34,7 @@ export async function fileToString(filePath: string): Promise<string> {
   let result = '';
   for await (const characters of iterable) {
     result += characters;
+    result += '\n';
   }
-  return result;
+  return result.replace(/\n$/, '');
 }
