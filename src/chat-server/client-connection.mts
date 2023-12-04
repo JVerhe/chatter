@@ -499,6 +499,7 @@ export class ClientConnection {
     if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'unknown_user');
     }
+    if(req.email===this.currentEmail){this.sendResponse(req.id,'invalid action')}
     await this.server.db.removeUserFromChannel(req.email, req.channel_id);
     this.sendResponse(req.id, 'ban_success');
   }

@@ -174,6 +174,7 @@ async function sortRequest(inputRequest: string) {
       const id = Number(inputRequest.split(' ')[1]);
       const email = String(inputRequest.split(' ')[2]);
       const res = await conn.banUser(id, email);
+      sortResponse(res);
       break;
     }
     default: {
@@ -212,6 +213,11 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'invalid_channel_name': {
       console.log('> Give a channel name.');
+      break;
+    }
+
+    case 'invalid action': {
+      console.log('>invalid action');
       break;
     }
     case 'invalid_channel_id': {
