@@ -205,6 +205,7 @@ export class ClientConnection {
 
     if (!password_correct) {
       this.sendResponse(req.id, 'invalid_password');
+      return;
     }
 
     if (password_correct) {
@@ -219,6 +220,12 @@ export class ClientConnection {
         this.currentEmail,
       );
       this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
+
+      //Send last Messages
+      const activeChannel = await this.server.db.getActiveChannel(req.email);
+      if (activeChannel !== null && activeChannel !== undefined) {
+        await this.sendLastMessages(activeChannel, this.currentEmail);
+      }
     }
   }
 
@@ -276,10 +283,12 @@ export class ClientConnection {
       //this.sendResponse(req.id, 'login required'); TODO: I have no idea why this code is even here, because this is always true
     } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
     }
     // The target channel must exist. The user is also not in the channel
     else if (!(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+      return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
@@ -289,48 +298,53 @@ export class ClientConnection {
       );
 
       this.sendResponse(req.id, 'join_success', UserChannelInformation.concat([req.channel_id]));
-
-      const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
-      if (messages === undefined) {
-        debug('Failed to get messages from channel with ID %d', req.channel_id);
-        return;
-      }
-
-      for (const i of messages.reverse()) {
-        if (i instanceof TextMessage) {
-          // Text Message
-          const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-          assert(channelname !== undefined);
-          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
-          this.sendNotification('newMessage', {
-            author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
-            // deleted should not be selected, as the getUsername now returns Deleted User
-            channel_name: channelname,
-            channel_id: req.channel_id,
-            channel_index: channels[0].indexOf(channelname),
-            contents: i.text,
-          });
-        } else if (i instanceof FileMessage) {
-          // File Message
-          const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
-          assert(channelname !== undefined);
-          this.sendNotification('newFileMessage', {
-            author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
-            // deleted should not be selected, as the getUsername now returns Deleted User
-            channel_id: req.channel_id,
-            channel_name: channelname,
-            channel_index: channels[0].indexOf(channelname),
-            file_id: i._id,
-          });
-        } else debug('Invalid message type!');
-      }
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
       return;
     }
     // Show Last Channel Messages
-    /* */
+    await this.sendLastMessages(req.channel_id, this.currentEmail);
+  }
+
+  /**
+   * Helperfunction that sends the last messages
+   */
+  private async sendLastMessages(channelID: number, currentEmail: string): Promise<void> {
+    const messages: Message[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
+    if (messages === undefined) {
+      debug('Failed to get messages from channel with ID %d', channelID);
+      return;
+    }
+
+    for (const i of messages.reverse()) {
+      if (i instanceof TextMessage) {
+        // Text Message
+        const channelname = await this.server.db.getChannelDisplay(channelID);
+        assert(channelname !== undefined);
+        const channels = await getChannelInformationOfUser(this.server, currentEmail);
+        this.sendNotification('newMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_name: channelname,
+          channel_id: channelID,
+          channel_index: channels[0].indexOf(channelname),
+          contents: i.text,
+        });
+      } else if (i instanceof FileMessage) {
+        // File Message
+        const channelname = await this.server.db.getChannelDisplay(channelID);
+        const channels = await getChannelInformationOfUser(this.server, currentEmail);
+        assert(channelname !== undefined);
+        this.sendNotification('newFileMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_id: channelID,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
+          file_id: i._id,
+        });
+      } else debug('Invalid message type!');
+    }
   }
 
   /**
@@ -379,6 +393,8 @@ export class ClientConnection {
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       this.sendResponse(req.id, 'switch_success', req.channel_id);
+      // Send last Messages
+      await this.sendLastMessages(req.channel_id, this.currentEmail);
       return;
     } else {
       this.sendResponse(req.id, 'failure');
