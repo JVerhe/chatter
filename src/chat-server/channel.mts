@@ -6,6 +6,7 @@ export class Channel {
   #userIDs: Set<string>;
   #messageIDs: number[];
   #displayName: string;
+  #moderators: Set<string>;
 
   /**
    * Creates a CHANNEL object
@@ -13,12 +14,14 @@ export class Channel {
    * @param userIDs The IDs of the users which have access to this channel
    * @param messageIDs The IDS of the messages send in this channel
    * @param displayName The display-name of the Channel
+   * @param moderators The moderators of the channel
    */
-  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string) {
+  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string, moderators: Set<string>) {
     this.#id = id;
     this.#userIDs = new Set(userIDs);
     this.#messageIDs = messageIDs.slice();
     this.#displayName = displayName;
+    this.#moderators = new Set(moderators);
   }
 
   /**
@@ -48,6 +51,9 @@ export class Channel {
   get displayName(): string {
     return this.#displayName;
   }
+  get moderators(): Set<string> {
+    return new Set(this.#moderators);
+  }
 
   /**
    * Returns a JSON representation of this object
@@ -58,6 +64,7 @@ export class Channel {
       userIDs: Array.from(this.#userIDs),
       messageIDs: this.#messageIDs,
       displayName: this.#displayName,
+      moderators: Array.from(this.#moderators),
     };
   }
 
@@ -77,6 +84,13 @@ export class Channel {
   addUser(email: string): boolean {
     if (!this.#userIDs.has(email)) {
       this.#userIDs = this.#userIDs.add(email);
+      return true;
+    }
+    return false;
+  }
+  addModerator(email: string): boolean {
+    if (!this.#moderators.has(email)) {
+      this.#moderators = this.#moderators.add(email);
       return true;
     }
     return false;
@@ -122,6 +136,6 @@ export class Channel {
    * @returns A clone of the Channel
    */
   clone(): Channel {
-    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName);
+    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName, this.#moderators);
   }
 }
