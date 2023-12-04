@@ -1,0 +1,27 @@
+	TERMS AND CONDITIONS
+Last updated on 2023-12-04
+
+Please read this terms and conditions carefully before using our software.
+
+By using this program, the user agrees to have the following data about them stored:
+- Username
+- User messages
+- User sent files
+- Timestamps of messages
+- Email address
+- Hashed password
+- Timestamp of last activity
+- Active user channels
+- Current active channels
+
+Private data of the user consists of:
+- Email address
+- Hashed password
+- Password
+- Timestamp of last activity
+
+This private data cannot be accessed by other users of the program.
+
+Users can request the deletion of their personal data at all times by logging in and using the \deleteuser command when logged in. The developpers also have the right to delete this data at any time.
+
+All stored data is necessary for the functionality of this app. The developpers are not liable for any of the consequences caused by the user of this app.

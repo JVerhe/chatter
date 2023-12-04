@@ -1,4 +1,4 @@
-// author: Laurens Lempens, Kobus Michielsen
+// author: Laurens Lempens, Kobus Michielsen, Jens Verherstraeten
 // date: 2022-11-13
 
 import { expect, describe, it, vi, test } from 'vitest';

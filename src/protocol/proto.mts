@@ -1,4 +1,4 @@
-// @author Briek Morel, Thomas Borry
+// @author Briek Morel, Thomas Borry, Jens Verherstraeten
 // @date 2023-12-02
 
 import type { decode } from 'node:punycode';

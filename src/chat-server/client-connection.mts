@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry, Jens Verherstraeten
 // @date 2023-12-01
 
 import type { RawData } from 'ws';
