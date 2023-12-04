@@ -1,5 +1,6 @@
 # Chatter
 
+By using this program, the user agrees to the terms of use located in TERMSOFUSE.txt
 The Chatter-server will store all Users, Messages and Channels in the Database  
 The Database is stored in JSON-format in the assets/database folder  
 The assets/database/attachments folder contains all the encoded files sent by _\sendfile_
