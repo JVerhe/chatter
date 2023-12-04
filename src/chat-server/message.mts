@@ -1,4 +1,4 @@
-//author: Thomas Borry, Schraepen Tom, Robbe Titeca
+//author: Robbe Titeca, Thomas Borry
 //date: 30/10/2023
 
 export class Message {

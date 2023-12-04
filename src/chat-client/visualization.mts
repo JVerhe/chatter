@@ -1,0 +1,70 @@
+// @author Thomas Borry
+// 2023-11-27
+
+import { Channel } from '../chat-server/channel.mjs';
+import {
+  createFileMessageInColorStyle,
+  createTextMessageInColorStyle,
+  printChannelInColorStyle,
+  printMessageInColorStyle,
+} from './print-color.mjs';
+import { Message, TextMessage } from '../chat-server/message.mjs';
+import { User } from '../chat-server/user.mjs';
+
+/*
+ *  This function creates an overview of all channels of a user in the console.
+ */
+export function createChannelsOverview(channelNames: string[], numberOfMessages: number[]) {
+  // Nog aan te passen
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  for (let i = 0; i < channelNames.length; i++) {
+    const channelname = channelNames[i]!;
+    const numberOfMessageChannel = numberOfMessages[i]!;
+    const j = i % possibleColors.length;
+    printChannelInColorStyle(channelname, possibleColors[j]!, 'underline', numberOfMessageChannel.toString());
+  }
+}
+
+/*
+ *  This function creates an overview of all messages in a certain channel in the console.
+ */
+export function createMessagesOverview(
+  channel: Channel,
+  messages: TextMessage[],
+  users: User[],
+  possibleColors: string[],
+  channelColor: string,
+) {
+  printChannelInColorStyle(channel.displayName, channelColor, 'underline', '');
+  for (const messageID of channel.messagesIDs) {
+    const message = messages[messageID]!; // Nog aan te passen
+    const userID = parseInt(message.senderID); // Nog aan te passen
+    const user = users[userID]!; // Nog aan te passen
+    const color = possibleColors[userID % possibleColors.length]!;
+    printMessageInColorStyle(user.username, color, 'bold', message.text, '');
+  }
+}
+
+export function printReceivedTextMessage(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  MessageAuthor: string,
+  MessageContent: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  createTextMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, MessageContent);
+}
+
+export function printReceivedFileMessage(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  MessageAuthor: string,
+  FileIndex: number,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  createFileMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, FileIndex);
+}
