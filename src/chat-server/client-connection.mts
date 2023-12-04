@@ -587,31 +587,32 @@ export class ClientConnection {
     return;
   }
 
-  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest) {
+  // returnt boolean om te testen
+  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest): Promise<Boolean> {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
-      return;
+      return false;
     }
     // debug('Received ask file request: %o', req);
     const message = await this.server.db.getFileFromDatabase(req.message_id);
     if (message === undefined) {
       this.sendResponse(req.id, 'askfile_fail', 'non-existent');
-      return;
+      return false;
     }
     const fileAsMessage = await this.server.db.getMessage(req.message_id);
     if (fileAsMessage === undefined) {
       this.sendResponse(req.id, 'askfile_fail', 'non-existent');
-      return;
+      return false;
     }
     const fileChannelNr = fileAsMessage._channelID;
     const userChannelId = await this.server.db.getActiveChannel(req.email);
     if (userChannelId !== fileChannelNr) {
       this.sendResponse(req.id, 'askfile_fail', 'no permission');
-      return;
+      return false;
     }
 
     this.sendResponse(req.id, 'askfile_succes', message);
-    return;
+    return true;
   }
   /**
    * Verwerkt DeleteRequest:

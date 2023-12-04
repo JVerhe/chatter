@@ -20,7 +20,10 @@ import {
   LoginRequest,
   LogoutRequest,
   SignUpRequest,
+  SentFileRequest,
+  AskFileRequest,
 } from '../protocol/proto.mjs';
+import exp from 'constants';
 
 describe('Signup', () => {
   it('Server handels signup request', async () => {
@@ -859,5 +862,109 @@ describe('Client close', () => {
 
     testconnection.onClientClose(999, new Buffer('foo'));
     expect(testconnection.server.connectedClients).not.contains(testconnection);
+  });
+});
+
+describe('Sending a file', () => {
+  it('Server handels sendfile request', async () => {
+    const ws30 = new MockWebSocket('login6.9');
+    const wsServer30 = new MockWebSocketServer('login6.10');
+    wsServer30.connectClient(ws30);
+    const chatServer30 = new ChatServer(wsServer30);
+    await chatServer30.db.loadDB('assets/test');
+    chatServer30.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer30, ws30);
+    testconnection.currentEmail = 'userA';
+
+    const sendfile: SentFileRequest = {
+      email: 'userA',
+      id: 5,
+      method: 'sentFile',
+      filename: 'test.txt',
+      bitsToNumbers: [1],
+      bitLength: 1,
+      frequencyTable: [['a', 1]],
+    };
+    expect(chatServer30.db.getFileMessagesArray.length).toBe(0);
+    await testconnection.onClientSentFileRequest(ws30, sendfile);
+    expect((await chatServer30.db.getFileMessagesArray()).length).toBe(1);
+  });
+  it('Server handels incorrect sendfile request', async () => {
+    const ws50 = new MockWebSocket('login10.9');
+    const wsServer50 = new MockWebSocketServer('login10.10');
+    wsServer50.connectClient(ws50);
+    const chatServer50 = new ChatServer(wsServer50);
+    await chatServer50.db.loadDB('assets/test');
+    chatServer50.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer50, ws50);
+    testconnection.currentEmail = 'nonexistinguser';
+
+    const sendfile: SentFileRequest = {
+      email: 'nonexistinguser',
+      id: 5,
+      method: 'sentFile',
+      filename: 'test.txt',
+      bitsToNumbers: [1],
+      bitLength: 1,
+      frequencyTable: [['a', 1]],
+    };
+    expect(chatServer50.db.getFileMessagesArray.length).toBe(0);
+    await testconnection.onClientSentFileRequest(ws50, sendfile);
+    expect((await chatServer50.db.getFileMessagesArray()).length).toBe(0);
+  });
+});
+
+describe('Asking a file', () => {
+  it('Server handels askfile request', async () => {
+    const ws31 = new MockWebSocket('login7.9');
+    const wsServer31 = new MockWebSocketServer('login7.10');
+    wsServer31.connectClient(ws31);
+    const chatServer31 = new ChatServer(wsServer31);
+    await chatServer31.db.loadDB('assets/test');
+    chatServer31.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer31, ws31);
+    testconnection.currentEmail = 'userA';
+
+    const sendfile: SentFileRequest = {
+      email: 'userA',
+      id: 5,
+      method: 'sentFile',
+      filename: 'test.txt',
+      bitsToNumbers: [1],
+      bitLength: 1,
+      frequencyTable: [['a', 1]],
+    };
+    await testconnection.onClientSentFileRequest(ws31, sendfile);
+
+    const askfile: AskFileRequest = { id: 6, method: 'askFile', message_id: 3, email: 'userA' };
+    expect(await testconnection.onClientAskFileRequest(ws31, askfile));
+  });
+  it('Server handels incorrect askfile request', async () => {
+    const ws32 = new MockWebSocket('login8.9');
+    const wsServer32 = new MockWebSocketServer('login8.10');
+    wsServer32.connectClient(ws32);
+    const chatServer31 = new ChatServer(wsServer32);
+    await chatServer31.db.loadDB('assets/test');
+    chatServer31.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer31, ws32);
+    testconnection.currentEmail = 'userA';
+
+    const sendfile: SentFileRequest = {
+      email: 'userA',
+      id: 5,
+      method: 'sentFile',
+      filename: 'test.txt',
+      bitsToNumbers: [1],
+      bitLength: 1,
+      frequencyTable: [['a', 1]],
+    };
+    await testconnection.onClientSentFileRequest(ws32, sendfile);
+
+    const askfile: AskFileRequest = { id: 6, method: 'askFile', message_id: 100, email: 'userA' };
+    expect(await testconnection.onClientAskFileRequest(ws32, askfile)).toBe(false);
   });
 });
