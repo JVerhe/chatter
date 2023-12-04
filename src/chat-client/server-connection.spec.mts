@@ -126,7 +126,7 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://lookupMessages', (_notification) => {});
     const lookedUp = serverConnection.lookupMessages(date);
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = LookupRequest.parse(json);
 
     expect(request.date).toEqual(date.getTime());
@@ -141,7 +141,7 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://sendMessage', (_notification) => {});
     const sent = serverConnection.sendMessage('Hello World!');
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = MessageSendRequest.parse(json);
 
     expect(request.message).toEqual('Hello World!');
@@ -158,7 +158,7 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://createChannel', (_notification) => {});
     const created = serverConnection.createChannel(channelId, 'Hello World!');
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = CreateChannelRequest.parse(json);
 
     expect(request.channel_id).toEqual(channelId);
@@ -176,7 +176,7 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://joinChannel', (_notification) => {});
     const joined = serverConnection.channelJoin(channelId);
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = ChannelJoinRequest.parse(json);
 
     expect(request.channel_id).toEqual(channelId);
@@ -194,7 +194,7 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const left = serverConnection.channelLeave();
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = ChannelLeaveRequest.parse(json);
 
     expect(request.email).toEqual(testEmail);
@@ -212,7 +212,7 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const switched = serverConnection.channelSwitch(42);
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = ChannelSwitchRequest.parse(json);
 
     expect(request.email).toEqual(testEmail);
@@ -231,7 +231,7 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const switched = serverConnection.sendText('hello.txt', [], 0, []);
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = SentFileRequest.parse(json);
 
     expect(request.email).toEqual(testEmail);
@@ -253,7 +253,7 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const switched = serverConnection.askText(0);
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = AskFileRequest.parse(json);
 
     expect(request.email).toEqual(testEmail);
@@ -272,7 +272,7 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const switched = serverConnection.channelActive();
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = ChannelActiveRequest.parse(json);
 
     expect(request.email).toEqual(testEmail);
@@ -291,7 +291,7 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const switched = serverConnection.channelAlive(0);
     const json = await jsonPromise;
-    console.log(json);
+    // console.log(json);
     const request = ChannelAliveRequest.parse(json);
 
     expect(request.channel_id).toEqual(0);

@@ -43,7 +43,7 @@ export class ServerConnection {
 
   constructor(ws: IWebSocket, notificationHandler: NotificationHandler) {
     this.ws = ws;
-    console.log('> Type \\help for a List of Commands');
+    // console.log('> Type \\help for a List of Commands');
     this.notificationHandler = notificationHandler;
     ws.on('message', (data) => {
       // console.log('received: %s', data);

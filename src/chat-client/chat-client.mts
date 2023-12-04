@@ -375,6 +375,7 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
 // // await conn.logout();
 // // await conn.signUp('joe@mail', 'jb', '123');
 
+console.log('> Type \\help for a List of Commands');
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
