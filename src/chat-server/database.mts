@@ -654,6 +654,9 @@ export class Database implements DatabaseInterface {
     if (!this.#channels.has(id)) return false;
 
     //ToDO: testen dat channel de user bevat
+    if (!this.#channels.get(id)!.userIDs.has(email)) {
+      return false;
+    }
 
     // Add user to channel moderators
     const success_C = this.#channels.get(id)!.addModerator(email); //ToDo consistent maken

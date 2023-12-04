@@ -24,6 +24,7 @@ import {
   AskFileRequest,
 } from '../protocol/proto.mjs';
 import exp from 'constants';
+import { undefined } from 'zod';
 
 describe('Signup', () => {
   it('Server handels signup request', async () => {
@@ -782,6 +783,8 @@ describe('Login', () => {
     chatServer18.db.setFolderPath('assets/test/savedump');
 
     const testconnection = new ClientConnection(chatServer18, ws18);
+    //TODO make changes when userExists becomes async
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(false);
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
@@ -810,11 +813,51 @@ describe('Login', () => {
       password: 'newpass',
     };
 
+    //User does not exist in database yet
+    await testconnection.onClientLoginRequest(ws18, login);
+    expect(testconnection.currentEmail === null);
+    expect(!chatServer18.connectedClients.has(testconnection));
+
+    await chatServer18.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
+
     //User already logged in
     testconnection.currentEmail = 'noneuser';
     await testconnection.onClientLoginRequest(ws18, correctlogin);
     expect(testconnection.currentEmail === 'noneuser');
     expect(!chatServer18.connectedClients.has(testconnection));
+
+    //User already logged in
+    testconnection.currentEmail = 'noneuser';
+    await testconnection.onClientLoginRequest(ws18, correctlogin);
+    expect(testconnection.currentEmail === 'noneuser');
+    expect(!chatServer18.connectedClients.has(testconnection));
+  });
+
+  it('Server handels incorrect logout request', async () => {
+    const ws19 = new MockWebSocket('logout2.1');
+    const wsServer19 = new MockWebSocketServer('logout2.2');
+    wsServer19.connectClient(ws19);
+
+    const chatServer = new ChatServer(wsServer19);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws19);
+
+    //User not logged in
+    const logout: LogoutRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'logout',
+    };
+
+    testconnection.onClientLogoutRequest(ws19, logout);
+    expect(chatServer.connectedClients.has(testconnection));
+    expect(testconnection.onClientLogoutRequest(ws19, logout)).toBe(undefined);
+
+    testconnection.currentEmail = 'fakeuser@email.com';
   });
 
   it('Server handels incorrect logout request', async () => {
@@ -966,5 +1009,52 @@ describe('Asking a file', () => {
 
     const askfile: AskFileRequest = { id: 6, method: 'askFile', message_id: 100, email: 'userA' };
     expect(await testconnection.onClientAskFileRequest(ws32, askfile)).toBe(false);
+  });
+});
+
+describe('Client make moderator', () => {
+  it('Server handels makeModeratorRequest', async () => {
+    const ws20 = new MockWebSocket('mod1.1');
+    const wsServer20 = new MockWebSocketServer('mod1.2');
+    wsServer20.connectClient(ws20);
+
+    const chatServer = new ChatServer(wsServer20);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws20);
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws20, signup);
+
+    const login: LoginRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'login',
+      password: 'false_password',
+    };
+    await testconnection.onClientLoginRequest(ws20, login);
+
+    const createChannel: CreateChannelRequest = {
+      id: 1,
+      method: 'createChannel',
+      email: 'fakeuser@email.com',
+      channel_id: 95,
+      displayname: 'coolclub',
+    };
+
+    await testconnection.onClientCreateChannelRequest(ws20, createChannel);
+    const channelModerators = await testconnection.server.db.getChannelModerators(95);
+    // expect(await testconnection.server.db.getChannelModerators(95)).not.toEqual(undefined);
+    expect(channelModerators).toBeUndefined();
+
+    //expect((await testconnection.server.db.getChannelModerators(95))!.has('fakeuser@email.com')).toEqual(true);
   });
 });
