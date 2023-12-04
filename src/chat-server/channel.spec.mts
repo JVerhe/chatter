@@ -46,7 +46,7 @@ describe('Channel', () => {
     const channel = new Channel(id, user_id, message_id, display_name, moderator);
 
     expect(JSON.stringify(channel)).toEqual(
-      '{"id":500,"userIDs":["a@be","b@be","c@be"],"messageIDs":[1,2,3],"displayName":"main","moderators":["a@be", "b@be"]}',
+      '{"id":500,"userIDs":["a@be","b@be","c@be"],"messageIDs":[1,2,3],"displayName":"main","moderators":["a@be","b@be"]}',
     );
   });
   it('mutates the properties correctly', () => {
