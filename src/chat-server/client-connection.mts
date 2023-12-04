@@ -588,7 +588,7 @@ export class ClientConnection {
   }
 
   // returnt boolean om te testen
-  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest): Promise<Boolean> {
+  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest): Promise<boolean> {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return false;
