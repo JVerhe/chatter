@@ -458,7 +458,12 @@ export class ClientConnection {
 
     this.server.connectedClients.delete(this);
   }
-
+  /**
+   * Makes a user a moderator of the channel
+   * @param _ws
+   * @param req
+   * @returns
+   */
   async onClientMakeModeratorRequest(_ws: IWebSocket, req: MakeModeratorRequest) {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
@@ -478,9 +483,23 @@ export class ClientConnection {
 
     this.sendResponse(req.id, 'success');
   }
+
   async onClientBanUserRequest(_ws: IWebSocket, req: BanUserRequest) {
-    await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
-    this.sendResponse(req.id, 'success');
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+    }
+
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_requiered');
+    }
+    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'unknown_user');
+    }
+    await this.server.db.removeUserFromChannel(req.email, req.channel_id);
   }
 
   async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
