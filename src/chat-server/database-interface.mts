@@ -292,12 +292,28 @@ export interface DatabaseInterface {
   getChannelDisplay(id: number): Promise<string | undefined>;
 
   /**
+   * Returns the moderators of the given Channel
+   * @param id
+   * @returns The Set of moderators, or UNDEFINED if the Channel does not exist
+   */
+  getChannelModerators(id: number): Promise<Set<string> | undefined>;
+
+  /**
    * Grants a certain User access to a Channel. The email and the ID should exist
    * @param email The email of the User [KEY]
    * @param id The Channel ID [KEY]
    * @returns TRUE if the User was succesfully granted access to the Channel, else FALSE
    */
   addUserToChannel(email: string, id: number): Promise<boolean>;
+
+  /**
+   * Makes a certain user a moderator of the channel. The email and the ID should exist.
+   * The email should be a user of the channel
+   * @param email The email of the user that should become moderator
+   * @param id The Channel ID [KEY]
+   * @returns TRUE if the User was succesfully promoted to moderator, else false
+   */
+  addModeratorToChannel(email: string, id: number): Promise<boolean>;
 
   /**
    * Revokes access from a certain User to a Channel.

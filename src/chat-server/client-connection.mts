@@ -28,6 +28,9 @@ import {
   type FileMessage as ProtoFileMessage,
   type TextMessage as ProtoTextMessage,
   LookupMessageResult,
+  MakeModeratorRequest,
+  BanUserRequest,
+  RemoveMessagesRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -116,6 +119,18 @@ export class ClientConnection {
         }
         case 'lookupMessage': {
           await this.onClientLookupRequest(ws, req);
+          break;
+        }
+        case 'makeModerator': {
+          await this.onClientMakeModeratorRequest(ws, req);
+          break;
+        }
+        case 'banUser': {
+          await this.onClientBanUserRequest(ws, req);
+          break;
+        }
+        case 'removeMessages': {
+          await this.onClientRemoveMessagesRequest(ws, req);
           break;
         }
       }
@@ -262,6 +277,7 @@ export class ClientConnection {
     } else {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
+      await this.server.db.addModeratorToChannel(req.email, req.channel_id); //the creator of a channel is always a moderator
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
@@ -359,7 +375,7 @@ export class ClientConnection {
     }
     const ac = (await this.server.db.getUser(req.email))?.activeChannel;
     if (ac !== (null && undefined)) {
-      await this.server.db.removeUserFromChannel(req.email, ac!);
+      await this.server.db.removeUserFromChannel(req.email, ac!); //if the user was a moderator of the channel also remove from moderators of channel? ToDO!
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
       await this.server.db.setActiveChannel(req.email, null);
@@ -458,6 +474,35 @@ export class ClientConnection {
     debug('Client closed connection: %d: %s', code, reason.toString());
 
     this.server.connectedClients.delete(this);
+  }
+
+  async onClientMakeModeratorRequest(_ws: IWebSocket, req: MakeModeratorRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+    }
+
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_requiered');
+    }
+    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'unknown_user');
+    }
+    await this.server.db.addModeratorToChannel(req.email, req.channel_id);
+
+    this.sendResponse(req.id, 'success');
+  }
+  async onClientBanUserRequest(_ws: IWebSocket, req: BanUserRequest) {
+    await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
+    this.sendResponse(req.id, 'success');
+  }
+
+  async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
+    await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
+    this.sendResponse(req.id, 'success');
   }
 
   async onClientLookupRequest(_ws: IWebSocket, req: LookupRequest) {
