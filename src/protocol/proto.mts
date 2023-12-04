@@ -188,7 +188,9 @@ export const ServerResultCode = z.enum([
   'askfile_succes',
   'askfile_fail',
   'invalid_channel_name',
-  'moderator_requiered',
+  'moderator_required',
+  'made_moderator_success',
+  'ban_success',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

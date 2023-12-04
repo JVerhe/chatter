@@ -1,4 +1,4 @@
-// @author Briek Morel, Alec Van Deuren, Kobus Michielsen, Thomas Borry
+// @author Briek Morel, Alec Van Deuren, Kobus Michielsen, Thomas Borry, Laurens Lempens
 // @date 2023-12-01
 
 import readline from 'node:readline';
@@ -163,6 +163,19 @@ async function sortRequest(inputRequest: string) {
       sortResponse(resp);
       break;
     }
+    case '\\makemoderator': {
+      const id = Number(inputRequest.split(' ')[1]);
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.makeModerator(id, email);
+      sortResponse(res);
+      break;
+    }
+    case '\\ban': {
+      const id = Number(inputRequest.split(' ')[1]);
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.banUser(id, email);
+      break;
+    }
     default: {
       const resp = await conn.sendMessage(inputRequest);
       sortResponse(resp);
@@ -312,6 +325,18 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'lookup_success': {
       console.log(resp.result);
+      break;
+    }
+    case 'ban_success': {
+      console.log('user banned from the channel');
+      break;
+    }
+    case 'made_moderator_success': {
+      console.log('user was made moderator of the channel');
+      break;
+    }
+    case 'moderator_required': {
+      console.log('only moderators can do this');
       break;
     }
     case 'sendfile_succes': {

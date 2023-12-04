@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry, Laurens Lempens
 // @date 2023-12-01
 
 import type { RawData } from 'ws';
@@ -129,10 +129,10 @@ export class ClientConnection {
           await this.onClientBanUserRequest(ws, req);
           break;
         }
-        case 'removeMessages': {
-          await this.onClientRemoveMessagesRequest(ws, req);
-          break;
-        }
+        //case 'removeMessages': {
+        //  await this.onClientRemoveMessagesRequest(ws, req);
+        //  break;
+        //}
       }
     } catch (e) {
       console.error('Client sent invalid message');
@@ -474,14 +474,14 @@ export class ClientConnection {
     }
 
     if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
-      this.sendResponse(req.id, 'moderator_requiered');
+      this.sendResponse(req.id, 'moderator_required');
     }
     if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'unknown_user');
     }
     await this.server.db.addModeratorToChannel(req.email, req.channel_id);
 
-    this.sendResponse(req.id, 'success');
+    this.sendResponse(req.id, 'made_moderator_success');
   }
 
   async onClientBanUserRequest(_ws: IWebSocket, req: BanUserRequest) {
@@ -494,18 +494,19 @@ export class ClientConnection {
     }
 
     if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
-      this.sendResponse(req.id, 'moderator_requiered');
+      this.sendResponse(req.id, 'moderator_required');
     }
     if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'unknown_user');
     }
     await this.server.db.removeUserFromChannel(req.email, req.channel_id);
+    this.sendResponse(req.id, 'ban_success');
   }
 
-  async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
-    await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
-    this.sendResponse(req.id, 'success');
-  }
+  // async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
+  //   await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
+  //  this.sendResponse(req.id, 'success');
+  //}
 
   async onClientLookupRequest(_ws: IWebSocket, req: LookupRequest) {
     // debug('Received lookup request %o', req);
