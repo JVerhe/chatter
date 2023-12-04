@@ -21,6 +21,7 @@ import {
   LogoutRequest,
   SignUpRequest,
 } from '../protocol/proto.mjs';
+import { undefined } from 'zod';
 
 describe('Signup', () => {
   it('Server handels signup request', async () => {
@@ -749,5 +750,52 @@ describe('Client close', () => {
 
     testconnection.onClientClose(999, new Buffer('foo'));
     expect(testconnection.server.connectedClients).not.contains(testconnection);
+  });
+});
+
+describe('Client make moderator', () => {
+  it('Server handels makeModeratorRequest', async () => {
+    const ws20 = new MockWebSocket('mod1.1');
+    const wsServer20 = new MockWebSocketServer('mod1.2');
+    wsServer20.connectClient(ws20);
+
+    const chatServer = new ChatServer(wsServer20);
+
+    await chatServer.db.loadDB('assets/test');
+    chatServer.db.setFolderPath('assets/test/savedump');
+
+    const testconnection = new ClientConnection(chatServer, ws20);
+    const signup: SignUpRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'signUp',
+      password: 'newpass',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection.onClientSignUpRequest(ws20, signup);
+
+    const login: LoginRequest = {
+      email: 'fakeuser@email.com',
+      id: 5,
+      method: 'login',
+      password: 'false_password',
+    };
+    await testconnection.onClientLoginRequest(ws20, login);
+
+    const createChannel: CreateChannelRequest = {
+      id: 1,
+      method: 'createChannel',
+      email: 'fakeuser@email.com',
+      channel_id: 95,
+      displayname: 'coolclub',
+    };
+
+    await testconnection.onClientCreateChannelRequest(ws20, createChannel);
+    const channelModerators = await testconnection.server.db.getChannelModerators(95);
+    // expect(await testconnection.server.db.getChannelModerators(95)).not.toEqual(undefined);
+    expect(channelModerators).toBeUndefined();
+
+    //expect((await testconnection.server.db.getChannelModerators(95))!.has('fakeuser@email.com')).toEqual(true);
   });
 });

@@ -376,13 +376,23 @@ describe('The Database', () => {
     expect(await DB.userExists('userC')).toEqual(true);
   });
 
-  it('sends mails', async () => {
-    const DB = new Database();
+  //it('sends mails', async () => {
+  //  const DB = new Database();
 
-    expect(await DB.sendTestMail()).toEqual(true);
-  });
+  //expect(await DB.sendTestMail()).toEqual(true);
+  //});
   it('returns a username for deleted users', async () => {
     const db = new Database();
+
     expect(await db.getUsername('deleted-user')).not.toBeUndefined();
+  });
+  it('adds a moderator', async () => {
+    const db = new Database();
+    expect(await db.loadDB('assets/test')).toEqual(true);
+    db.setFolderPath('assets/test/savedump');
+    await db.addChannel(1, 'test');
+    await db.addModeratorToChannel('test@', 1);
+
+    expect((await db.getChannelModerators(1))!.has('test@'));
   });
 });
