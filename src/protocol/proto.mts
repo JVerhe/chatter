@@ -50,6 +50,7 @@ export const ChannelAliveRequest = BaseClientRequest.extend({
 });
 export const LookupRequest = BaseClientRequest.extend({
   method: z.literal('lookupMessage'),
+  // Milliseconds since UTC
   date: z.number(),
 });
 export const SignUpRequest = BaseClientRequest.extend({

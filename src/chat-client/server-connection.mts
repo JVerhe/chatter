@@ -14,11 +14,13 @@ import {
   encodedFile,
 } from '../protocol/proto.mjs';
 import WebSocket, { type RawData } from 'ws';
-import { debug } from './chat-client.mjs';
 import assert from 'assert';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { doDecompression } from '../compression/compression-use.mjs';
-import { z } from 'zod';
+import type { IWebSocket } from '../protocol/ws-interface.mjs';
+
+import Debug from 'debug';
+const debug = Debug('ServerConnection');
 
 export type NotificationHandler = (notification: ServerNotificationObject) => void;
 
@@ -32,14 +34,14 @@ export class ServerConnection {
     });
   }
 
-  ws: WebSocket;
+  ws: IWebSocket;
   currentEmail: string | null = null;
   activeChannel: number | null = null;
   messageId = 0;
   pendingResponses = new Map<number, (result: ServerResponse) => void>();
   notificationHandler: NotificationHandler;
 
-  constructor(ws: WebSocket, notificationHandler: NotificationHandler) {
+  constructor(ws: IWebSocket, notificationHandler: NotificationHandler) {
     this.ws = ws;
     console.log('> Type \\help for a List of Commands');
     this.notificationHandler = notificationHandler;
@@ -58,7 +60,8 @@ export class ServerConnection {
     this.ws.send(Buffer.from(msg, 'utf-8'));
     return new Promise((resolve, reject) => {
       const timeoutHandle = setTimeout(() => {
-        if (!this.pendingResponses.has(request.id)) {
+        if (this.pendingResponses.has(request.id)) {
+          this.pendingResponses.delete(request.id);
           reject('request timed out');
         }
       }, 2000);
