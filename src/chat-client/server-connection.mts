@@ -87,7 +87,11 @@ export class ServerConnection {
       password,
       nickname,
     };
-    return await this.sendRequest('signUp', req);
+    const resp = await this.sendRequest('signUp', req);
+    if (resp.result_code === 'signup_success') {
+      this.currentEmail = req.email;
+    }
+    return resp;
   }
 
   async deleteUser(): Promise<ServerResponse> {

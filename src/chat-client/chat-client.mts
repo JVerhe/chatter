@@ -233,7 +233,8 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'signup_success': {
-      console.log('> Successfully signed up.');
+      assert(typeof resp.result === 'string');
+      console.log(`> Successfully signed up, welcome ${resp.result}!`);
       break;
     }
     case 'login_success': {
