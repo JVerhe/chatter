@@ -27,7 +27,8 @@ export class Database implements DatabaseInterface {
     this.#nextMessageIndex = 0;
 
     // Cron
-    this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
+    this.#cronjob = new CronJob('0 0 * * * *', async () => await this.tick());
+    this.#cronjob.start();
 
     this.#mailTransporter = nodemailer.createTransport({
       service: 'gmail',
@@ -156,6 +157,7 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
+    console.log('tick');
     await this.verifyUsers();
     await this.removeEmptyChannels();
   }
