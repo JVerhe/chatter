@@ -174,6 +174,7 @@ async function sortRequest(inputRequest: string) {
       const id = Number(inputRequest.split(' ')[1]);
       const email = String(inputRequest.split(' ')[2]);
       const res = await conn.banUser(id, email);
+      sortResponse(res);
       break;
     }
     default: {
