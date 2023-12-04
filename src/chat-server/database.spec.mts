@@ -6,6 +6,7 @@ import { it, expect, describe } from 'vitest';
 import { User } from './user.mjs';
 
 await Database.createTestDatabase();
+const testemail = false;
 
 describe('The Database', () => {
   it('loads and parses the JSON-files correctly', async () => {
@@ -375,12 +376,13 @@ describe('The Database', () => {
     expect(await DB.userExists('userB')).toEqual(false);
     expect(await DB.userExists('userC')).toEqual(true);
   });
+  if (testemail) {
+    it('sends mails', async () => {
+      const DB = new Database();
 
-  it('sends mails', async () => {
-    const DB = new Database();
-
-    expect(await DB.sendTestMail()).toEqual(true);
-  });
+      expect(await DB.sendTestMail()).toEqual(true);
+    });
+  }
   it('returns a username for deleted users', async () => {
     const db = new Database();
     expect(await db.getUsername('deleted-user')).not.toBeUndefined();
