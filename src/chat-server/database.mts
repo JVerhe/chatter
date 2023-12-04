@@ -28,7 +28,7 @@ export class Database implements DatabaseInterface {
 
     // Cron
     this.#cronjob = CronJob.from({
-      cronTime: '* * * * * *',
+      cronTime: '* * * *',
       onTick: async () => await this.tick(),
       start: true,
       timeZone: 'Europe/Brussels',
@@ -161,7 +161,6 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
-    console.log('tick');
     await this.verifyUsers();
     await this.removeEmptyChannels();
   }
