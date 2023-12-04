@@ -14,6 +14,7 @@ import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
 import { createChannelsOverview, printReceivedFileMessage, printReceivedTextMessage } from './visualization.mjs';
+import { censor } from '../censor/censor.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -360,7 +361,13 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents);
+      printReceivedTextMessage(
+        notif.channel_name,
+        notif.channel_id,
+        notif.channel_index,
+        notif.author,
+        censor(notif.contents),
+      );
       break;
     case 'newFileMessage':
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
