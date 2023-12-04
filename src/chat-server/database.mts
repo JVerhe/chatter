@@ -197,6 +197,7 @@ export class Database implements DatabaseInterface {
     userIDs: z.string().array(),
     messageIDs: z.number().array(),
     displayName: z.string(),
+    moderators: z.string().array(),
   });
 
   async loadDB(path: string): Promise<boolean> {
@@ -326,7 +327,10 @@ export class Database implements DatabaseInterface {
 
     // Initiate each Channel-object and add to this.#channels
     for (const i of parsed.data.channels) {
-      this.#channels.set(i.id, new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
+      this.#channels.set(
+        i.id,
+        new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName, new Set(i.moderators)),
+      );
     }
 
     return true;
@@ -583,7 +587,7 @@ export class Database implements DatabaseInterface {
     if (this.#channels.has(id)) return false;
 
     // Create a new Channel-object and add it to this.#channels, and save the changes
-    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname));
+    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname, new Set<string>()));
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
     return true;
   }
@@ -637,6 +641,25 @@ export class Database implements DatabaseInterface {
   getChannelDisplay(id: number): Promise<string | undefined> {
     if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.displayName);
     return Promise.resolve(undefined);
+  }
+
+  getChannelModerators(id: number): Promise<Set<string> | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.moderators);
+    return Promise.resolve(undefined);
+  }
+
+  async addModeratorToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+
+    //ToDO: testen dat channel de user bevat
+
+    // Add user to channel moderators
+    const success_C = this.#channels.get(id)!.addModerator(email); //ToDo consistent maken
+    // Save changes of this.#channels
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
   }
 
   async addUserToChannel(email: string, id: number): Promise<boolean> {
