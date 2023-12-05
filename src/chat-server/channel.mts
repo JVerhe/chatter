@@ -102,7 +102,20 @@ export class Channel {
    * @returns TRUE if Succesfull, else FALSE
    */
   removeUser(email: string): boolean {
+    if (this.#moderators.has(email)) {
+      this.#moderators.delete(email);
+    } // moderators may not contain a removed user
     return this.#userIDs.delete(email);
+  }
+
+  /**
+   * Removes a User from this the set of moderators of the channel
+   * @param email  the email of the user
+   * @returns  TRUE if Succesfull, else FALSE
+   */
+
+  removeModerator(email: string): boolean {
+    return this.#moderators.delete(email);
   }
 
   /**

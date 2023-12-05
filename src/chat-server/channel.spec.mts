@@ -70,9 +70,11 @@ describe('Channel', () => {
 
     expect(channel.removeMessage(5500)).toEqual(true);
     expect(channel.removeUser('a@be')).toEqual(true);
+    expect(channel.removeModerator('b@be')).toEqual(true);
 
     expect(channel.messagesIDs).toEqual([1, 2, 3]);
     expect(channel.userIDs).toEqual(new Set(['b@be', 'c@be', 'gren@dine']));
+    expect(channel.moderators).toEqual(new Set(['gren@dine']));
   });
   it('makes a correct copy of itself', () => {
     const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);

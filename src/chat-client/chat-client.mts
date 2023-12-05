@@ -215,6 +215,10 @@ function sortResponse(resp: ServerResponse): void {
       console.log('> Give a channel name.');
       break;
     }
+    case 'already moderator': {
+      console.log('> user is already a moderator');
+      break;
+    }
 
     case 'invalid action': {
       console.log('>invalid action');

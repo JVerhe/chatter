@@ -709,6 +709,15 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
+  async removeModeratorFromChannel(email: string, channel_id: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channel_id)) return false;
+    if (!this.#channels.get(channel_id)?.moderators.has(email)) return false;
+    const succes_C = this.#channels.get(channel_id)!.removeModerator(email);
+    await this.saveDB(this.#folderPath);
+    return true;
+  }
+
   async changeChannelDisplay(id: number, name: string): Promise<boolean> {
     // Return FALSE if the Channel does not exist
     if (!this.#channels.has(id)) return false;

@@ -192,6 +192,8 @@ export const ServerResultCode = z.enum([
   'moderator_required',
   'made_moderator_success',
   'ban_success',
+  'invalid action',
+  'already moderator',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

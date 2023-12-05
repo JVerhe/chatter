@@ -378,6 +378,7 @@ export class ClientConnection {
       await this.server.db.removeUserFromChannel(req.email, ac!); //if the user was a moderator of the channel also remove from moderators of channel? ToDO!
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
+      await this.server.db.removeModeratorFromChannel(req.email, ac!);
       await this.server.db.setActiveChannel(req.email, null);
       const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
@@ -488,14 +489,22 @@ export class ClientConnection {
     }
     if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
       this.sendResponse(req.id, 'invalid_channel_id');
+      return;
     }
 
     if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
       this.sendResponse(req.id, 'moderator_required');
+      return;
     }
     if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'unknown_user');
+      return;
     }
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already moderator');
+      return;
+    }
+
     await this.server.db.addModeratorToChannel(req.email, req.channel_id);
 
     this.sendResponse(req.id, 'made_moderator_success');
@@ -508,15 +517,21 @@ export class ClientConnection {
     }
     if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
       this.sendResponse(req.id, 'invalid_channel_id');
+      return;
     }
 
     if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
       this.sendResponse(req.id, 'moderator_required');
+      return;
     }
     if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'unknown_user');
+      return;
     }
-    if(req.email===this.currentEmail){this.sendResponse(req.id,'invalid action')}
+    if (req.email === this.currentEmail) {
+      this.sendResponse(req.id, 'invalid action');
+      return;
+    }
     await this.server.db.removeUserFromChannel(req.email, req.channel_id);
     this.sendResponse(req.id, 'ban_success');
   }
