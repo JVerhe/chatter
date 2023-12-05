@@ -325,6 +325,14 @@ export interface DatabaseInterface {
    * @returns TRUE is the access was succesfully revoked from the User, else FALSE
    */
   removeUserFromChannel(email: string, id: number): Promise<boolean>;
+  /**
+   * Removes the user with the given email from the set of moderators
+   * The email and channel_id should exist and the user should be a moderator
+   * @param email
+   * @param channel_id
+   * returns TRUE if the user was successfully removed from moderators, else False
+   */
+  removeModeratorFromChannel(email: string, channel_id: number): Promise<boolean>;
 
   /**
    * Changes the Display name of a certain Channel. The Channel should exist

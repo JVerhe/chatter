@@ -10,6 +10,7 @@ import { request } from 'https';
 import { Database } from './database.mjs';
 import { hashPassword } from '../password-hashing/hashing.mjs';
 import {
+  BanUserRequest,
   ChannelActiveRequest,
   ChannelAliveRequest,
   ChannelJoinRequest,
@@ -19,6 +20,7 @@ import {
   DeleteUserRequest,
   LoginRequest,
   LogoutRequest,
+  MakeModeratorRequest,
   SignUpRequest,
 } from '../protocol/proto.mjs';
 import { undefined } from 'zod';
@@ -757,7 +759,11 @@ describe('Client make moderator', () => {
   it('Server handels makeModeratorRequest', async () => {
     const ws20 = new MockWebSocket('mod1.1');
     const wsServer20 = new MockWebSocketServer('mod1.2');
+    const ws21 = new MockWebSocket('mod 2.1');
+    const ws22 = new MockWebSocket('mod 3.1');
     wsServer20.connectClient(ws20);
+    wsServer20.connectClient(ws21);
+    wsServer20.connectClient(ws22);
 
     const chatServer = new ChatServer(wsServer20);
 
@@ -765,6 +771,8 @@ describe('Client make moderator', () => {
     chatServer.db.setFolderPath('assets/test/savedump');
 
     const testconnection = new ClientConnection(chatServer, ws20);
+    const testconnection2 = new ClientConnection(chatServer, ws21);
+    const testconnection3 = new ClientConnection(chatServer, ws22);
     const signup: SignUpRequest = {
       email: 'fakeuser@email.com',
       id: 5,
@@ -779,7 +787,7 @@ describe('Client make moderator', () => {
       email: 'fakeuser@email.com',
       id: 5,
       method: 'login',
-      password: 'false_password',
+      password: 'newpass',
     };
     await testconnection.onClientLoginRequest(ws20, login);
 
@@ -793,9 +801,111 @@ describe('Client make moderator', () => {
 
     await testconnection.onClientCreateChannelRequest(ws20, createChannel);
     const channelModerators = await testconnection.server.db.getChannelModerators(95);
-    // expect(await testconnection.server.db.getChannelModerators(95)).not.toEqual(undefined);
-    //expect(channelModerators).toBeUndefined();
+    expect(await testconnection.server.db.getChannelModerators(95)).not.toEqual(undefined);
 
-    //expect((await testconnection.server.db.getChannelModerators(95))!.has('fakeuser@email.com')).toEqual(true);
+    expect((await testconnection.server.db.getChannelModerators(95))!.has('fakeuser@email.com')).toEqual(true);
+
+    const signup2: SignUpRequest = {
+      email: 'user@email.com',
+      id: 4,
+      method: 'signUp',
+      password: '123',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection2.onClientSignUpRequest(ws20, signup2);
+
+    const login2: LoginRequest = {
+      email: 'user@email.com',
+      id: 5,
+      method: 'login',
+      password: '123',
+    };
+    await testconnection2.onClientLoginRequest(ws20, login2);
+
+    const join: ChannelJoinRequest = {
+      id: 6,
+      method: 'channelJoin',
+      email: 'user@email.com',
+      channel_id: 95,
+    };
+    await testconnection2.onClientChannelJoinRequest(ws20, join);
+    //expect((await testconnection.server.db.getChannelParticipants(95))?.has('user@email.com')).toEqual(true);
+    testconnection.currentEmail = 'fakeuser@email.com';
+
+    const mod: MakeModeratorRequest = {
+      id: 7,
+      method: 'makeModerator',
+      email: 'user@email.com',
+      channel_id: 95,
+    };
+
+    await testconnection.onClientMakeModeratorRequest(ws20, mod);
+
+    expect((await testconnection.server.db.getChannelModerators(95))!.has(testconnection.currentEmail)).toEqual(true);
+    expect((await testconnection.server.db.getChannelModerators(95))!.has('user@email.com')).toEqual(true);
+
+    const leaveMod: ChannelLeaveRequest = {
+      id: 12,
+      method: 'channelLeave',
+      email: 'user@email.com',
+    };
+
+    await testconnection2.onClientChannelLeaveRequest(ws20, leaveMod);
+    expect((await testconnection.server.db.getChannelModerators(95))!.has('user@email.com')).toEqual(false);
+
+    const signup3: SignUpRequest = {
+      email: 'test@email.com',
+      id: 8,
+      method: 'signUp',
+      password: '123',
+      nickname: 'fakeuser',
+    };
+
+    await testconnection3.onClientSignUpRequest(ws20, signup3);
+
+    const login3: LoginRequest = {
+      email: 'test@email.com',
+      id: 9,
+      method: 'login',
+      password: '123',
+    };
+    await testconnection3.onClientLoginRequest(ws20, login3);
+
+    const join2: ChannelJoinRequest = {
+      id: 10,
+      method: 'channelJoin',
+      email: 'test@email.com',
+      channel_id: 95,
+    };
+    await testconnection3.onClientChannelJoinRequest(ws22, join2);
+    expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
+
+    const ban2: BanUserRequest = {
+      id: 13,
+      method: 'banUser',
+      email: 'fakeuser@email.com',
+      channel_id: 95,
+    };
+    expect((await testconnection3.server.db.getChannelParticipants(95))?.has('fakeuser@email.com')).toEqual(true);
+    await testconnection3.onClientBanUserRequest(ws20, ban2);
+    expect(await testconnection.server.db.getChannelModerators(95)).toBeDefined();
+    expect(testconnection3.currentEmail).toEqual('test@email.com');
+    expect((await testconnection.server.db.getChannelModerators(95))!.has(testconnection3.currentEmail!)).toEqual(
+      false,
+    );
+    expect((await testconnection3.server.db.getChannelParticipants(95))?.has('fakeuser@email.com')).toEqual(true);
+
+    const ban: BanUserRequest = {
+      id: 11,
+      method: 'banUser',
+      email: 'test@email.com',
+      channel_id: 95,
+    };
+    await testconnection3.onClientBanUserRequest(ws20, ban);
+    expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
+
+    await testconnection.onClientBanUserRequest(ws20, ban);
+    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
   });
 });
