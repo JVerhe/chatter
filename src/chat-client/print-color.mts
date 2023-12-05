@@ -31,7 +31,15 @@ export function printChannelInColorStyle(channelName: string, color: string, sty
   const selectedStyle = styles.get(style) || colors.get('reset');
 
   // Print the text and reset the color afterwards to default
-  console.log(`${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${': ' + extra_info + ' message'}`);
+  if (extra_info === '1') {
+    console.log(
+      `${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${': ' + extra_info + ' message'}`,
+    );
+  } else {
+    console.log(
+      `${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${': ' + extra_info + ' messages'}`,
+    );
+  }
 }
 
 /*
