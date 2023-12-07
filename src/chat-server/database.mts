@@ -59,8 +59,8 @@ export class Database implements DatabaseInterface {
       await this.#mailTransporter.sendMail({
         from: 'Chatter',
         to: email,
-        subject: 'Test',
-        text: 'This is a test.',
+        subject: 'CodeConvo',
+        text: 'Dear user,\n\nyour CodeConvo account wil be terminated soon if you do not log in.\n\n-The CodeConvo team',
       });
     } catch {
       return false;
@@ -157,7 +157,7 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
-    console.log('tick');
+    //console.log('tick');
     await this.verifyUsers();
     await this.removeEmptyChannels();
   }
@@ -553,6 +553,7 @@ export class Database implements DatabaseInterface {
   }
 
   async verifyUsers(): Promise<Set<string>> {
+    //console.log('verifying users');
     const result = new Set<string>();
     const userWarningms = 1000 * 60 * 60 * 24 * 5; // Currenly 5 days
 
