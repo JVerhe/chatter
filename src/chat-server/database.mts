@@ -657,6 +657,11 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
+  getChannelBannedUsers(id: number): Promise<Set<string> | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.bannedUsers);
+    return Promise.resolve(undefined);
+  }
+
   async addModeratorToChannel(email: string, id: number): Promise<boolean> {
     // Return FALSE if the User or Channel do not exist
     if (!this.#users.has(email)) return false;
@@ -670,6 +675,15 @@ export class Database implements DatabaseInterface {
     // Add user to channel moderators
     const success_C = this.#channels.get(id)!.addModerator(email); //ToDo consistent maken
     // Save changes of this.#channels
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
+  }
+  async addBannedUserToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+
+    const succesC = this.#channels.get(id)!.addBannedUser(email);
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
     return true;
   }
@@ -723,6 +737,16 @@ export class Database implements DatabaseInterface {
     if (!this.#channels.has(channel_id)) return false;
     if (!this.#channels.get(channel_id)?.moderators.has(email)) return false;
     const succes_C = this.#channels.get(channel_id)!.removeModerator(email);
+    await this.saveDB(this.#folderPath);
+    return true;
+  }
+
+  async removeBannedUserFromChannel(email: string, channel_id: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channel_id)) return false;
+    if (!this.#channels.get(channel_id)?.bannedUsers.has(email)) return false;
+
+    const success_C = this.#channels.get(channel_id)!.removeBannedUser(email);
     await this.saveDB(this.#folderPath);
     return true;
   }

@@ -295,6 +295,8 @@ export class ClientConnection {
     // The target channel must exist. The user is also not in the channel
     else if (!(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+    } else if ((await this.server.db.getChannelBannedUsers(req.channel_id))!.has(req.email)) {
+      this.sendResponse(req.id, 'banned from this channel');
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
@@ -391,6 +393,9 @@ export class ClientConnection {
       return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
+      return;
+    } else if ((await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'banned from this channel');
       return;
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
@@ -516,6 +521,7 @@ export class ClientConnection {
       return;
     }
     await this.server.db.removeUserFromChannel(req.email, req.channel_id);
+    await this.server.db.addBannedUserToChannel(req.email, req.channel_id);
     this.sendResponse(req.id, 'ban_success');
   }
 
