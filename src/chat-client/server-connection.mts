@@ -27,7 +27,11 @@ export type NotificationHandler = (notification: ServerNotificationObject) => vo
 export class ServerConnection {
   static connect(addr: string, notificationHandler: NotificationHandler): Promise<ServerConnection> {
     return new Promise((resolve, _reject) => {
-      const ws = new WebSocket(addr);
+      const options = {
+        ssl: true,
+        rejectUnauthorized: false,
+      };
+      const ws = new WebSocket(addr, options);
       ws.on('open', () => {
         resolve(new ServerConnection(ws, notificationHandler));
       });

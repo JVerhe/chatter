@@ -362,7 +362,7 @@ function sortResponse(resp: ServerResponse): void {
 }
 
 // Connect to the server
-const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
+const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
