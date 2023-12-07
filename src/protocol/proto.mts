@@ -195,6 +195,7 @@ export const ServerResultCode = z.enum([
   'invalid action',
   'already moderator',
   'banned from this channel',
+  'notInChannel',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

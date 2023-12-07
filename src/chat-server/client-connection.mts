@@ -155,8 +155,13 @@ export class ClientConnection {
     // }
 
     const ac = await this.server.db.getActiveChannel(req.email);
+    if (ac === null) {
+      this.sendResponse(req.id, 'notInChannel');
+      return;
+    }
     if (typeof ac === 'undefined') {
       this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
     }
     assert(typeof ac === 'number');
     const channelParticipants = await this.server.db.getChannelParticipants(ac);
@@ -304,8 +309,10 @@ export class ClientConnection {
     // The target channel must exist. The user is also not in the channel
     else if (!(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+      return;
     } else if ((await this.server.db.getChannelBannedUsers(req.channel_id))!.has(req.email)) {
       this.sendResponse(req.id, 'banned from this channel');
+      return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.addUserToChannel(req.email, req.channel_id);
       await this.server.db.setActiveChannel(req.email, req.channel_id);
