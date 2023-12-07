@@ -1178,5 +1178,16 @@ describe('Client make moderator', () => {
     await testconnection3.onClientChannelJoinRequest(ws20, joinBannedUser);
     expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
+
+    const channelSwitchBanned: ChannelSwitchRequest = {
+      id: 15,
+      method: 'channelSwitch',
+      email: 'test@email.com',
+      channel_id: 95,
+    };
+
+    await testconnection3.onClientChannelSwitchRequest(ws20, channelSwitchBanned);
+    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
+    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
   });
 });
