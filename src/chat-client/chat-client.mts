@@ -219,6 +219,10 @@ function sortResponse(resp: ServerResponse): void {
       console.log('> user is already a moderator');
       break;
     }
+    case 'banned from this channel': {
+      console.log('> You are banned from this channel');
+      break;
+    }
 
     case 'invalid action': {
       console.log('>invalid action');
