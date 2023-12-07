@@ -198,6 +198,7 @@ export class Database implements DatabaseInterface {
     messageIDs: z.number().array(),
     displayName: z.string(),
     moderators: z.string().array(),
+    bannedUsers: z.string().array(),
   });
 
   async loadDB(path: string): Promise<boolean> {
@@ -329,7 +330,14 @@ export class Database implements DatabaseInterface {
     for (const i of parsed.data.channels) {
       this.#channels.set(
         i.id,
-        new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName, new Set(i.moderators)),
+        new Channel(
+          i.id,
+          new Set(i.userIDs),
+          i.messageIDs,
+          i.displayName,
+          new Set(i.moderators),
+          new Set(i.bannedUsers),
+        ),
       );
     }
 
@@ -587,7 +595,10 @@ export class Database implements DatabaseInterface {
     if (this.#channels.has(id)) return false;
 
     // Create a new Channel-object and add it to this.#channels, and save the changes
-    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname, new Set<string>()));
+    this.#channels.set(
+      id,
+      new Channel(id, new Set<string>(), new Array<number>(), displayname, new Set<string>(), new Set<string>()),
+    );
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
     return true;
   }
