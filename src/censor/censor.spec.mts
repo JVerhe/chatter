@@ -17,9 +17,10 @@ describe('createReplacement', () => {
 describe('censor', () => {
   it('swearwords are removed from the tekst', () => {
     const dirtyTekst = 'you are a Damn asshole';
-    expect(censor(dirtyTekst)).toContain('you are a ');
-    expect(censor(dirtyTekst)).not.toContain('Damn');
-    expect(censor(dirtyTekst)).not.toContain('asshole');
-    expect(censor(dirtyTekst)).toHaveLength(dirtyTekst.length);
+    const cleanText = censor(dirtyTekst)
+    expect(cleanText).toContain('you are a ');
+    expect(cleanText).not.toContain('Damn');
+    expect(cleanText).not.toContain('asshole');
+    expect(cleanText).toHaveLength(dirtyTekst.length);
   });
 });
