@@ -9,7 +9,7 @@
  */
 
 export function censor(text: string): string {
-  const censorlist = [/fuck/gi, /shit/gi, /pee/gi, /Damn/gi, /Asshole/gi];
+  const censorlist = [/fuck/gi, /shit/gi, /pee/gi, /damn/gi, /asshole/gi];
   let returntext = text;
   for (const swearword of censorlist) {
     const replacement = createReplacement(swearword.toString().length - 4);
