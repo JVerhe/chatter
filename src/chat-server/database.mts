@@ -1,4 +1,4 @@
-//author: Tom Schraepen, Robbe Titeca
+//author: Tom Schraepen, Robbe Titeca, Laurens Lempens
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';

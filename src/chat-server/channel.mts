@@ -1,4 +1,4 @@
-//author: Tom Schraepen
+//author: Tom Schraepen, Laurens Lempens
 //date: 30/10/2023
 
 export class Channel {
