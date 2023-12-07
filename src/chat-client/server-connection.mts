@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen, Jens Verehrstraeten, Laurens Lempens
+// @author Briek Morel, Kobus Michielsen, Laurens Lempens
 // @date 2023-11-01
 
 import { type Message, FileMessage, TextMessage } from '../chat-server/message.mjs';

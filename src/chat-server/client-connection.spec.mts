@@ -824,6 +824,14 @@ describe('Login', () => {
     await chatServer18.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
     expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
 
+    //User does not exist in database yet
+    await testconnection.onClientLoginRequest(ws18, login);
+    expect(testconnection.currentEmail === null);
+    expect(!chatServer18.connectedClients.has(testconnection));
+
+    await chatServer18.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
+    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
+
     //User already logged in
     testconnection.currentEmail = 'noneuser';
     await testconnection.onClientLoginRequest(ws18, correctlogin);
