@@ -28,7 +28,7 @@ export function createReplacement(length: number): string {
   let stringbuilder = '';
   const replacechoise = '!@#$%&*?';
   while (stringbuilder.length < length) {
-    stringbuilder = stringbuilder + replacechoise[Math.floor((Math.random()-0.01) * replacechoise.length)];
+    stringbuilder = stringbuilder + replacechoise[Math.floor(Math.random() * replacechoise.length)];
   }
   return stringbuilder;
 }
