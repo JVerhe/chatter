@@ -7,6 +7,7 @@ export class Channel {
   #messageIDs: number[];
   #displayName: string;
   #moderators: Set<string>;
+  #bannedUsers: Set<string>;
 
   /**
    * Creates a CHANNEL object
@@ -15,13 +16,22 @@ export class Channel {
    * @param messageIDs The IDS of the messages send in this channel
    * @param displayName The display-name of the Channel
    * @param moderators The moderators of the channel
+   * @param bannedUsers The users banned from the channel
    */
-  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string, moderators: Set<string>) {
+  constructor(
+    id: number,
+    userIDs: Set<string>,
+    messageIDs: number[],
+    displayName: string,
+    moderators: Set<string>,
+    bannedUsers: Set<string>,
+  ) {
     this.#id = id;
     this.#userIDs = new Set(userIDs);
     this.#messageIDs = messageIDs.slice();
     this.#displayName = displayName;
     this.#moderators = new Set(moderators);
+    this.#bannedUsers = new Set(bannedUsers);
   }
 
   /**
@@ -55,6 +65,10 @@ export class Channel {
     return new Set(this.#moderators);
   }
 
+  get bannedUsers(): Set<string> {
+    return new Set(this.#bannedUsers);
+  }
+
   /**
    * Returns a JSON representation of this object
    */
@@ -65,6 +79,7 @@ export class Channel {
       messageIDs: this.#messageIDs,
       displayName: this.#displayName,
       moderators: Array.from(this.#moderators),
+      bannedUsers: Array.from(this.#bannedUsers),
     };
   }
 
@@ -88,9 +103,26 @@ export class Channel {
     }
     return false;
   }
+  /**
+   * Adds a  moderator to the channel
+   * @param email email of the user who will become moderator
+   * @returns TRUE if succesfull, else FALSE
+   */
   addModerator(email: string): boolean {
     if (!this.#moderators.has(email)) {
       this.#moderators = this.#moderators.add(email);
+      return true;
+    }
+    return false;
+  }
+  /**
+   * Adds a banned user to the channel
+   * @param email emails of the user banned from the channel
+   * @returns
+   */
+  addBannedUser(email: string): boolean {
+    if (!this.#bannedUsers.has(email)) {
+      this.#bannedUsers = this.#bannedUsers.add(email);
       return true;
     }
     return false;
@@ -116,6 +148,15 @@ export class Channel {
 
   removeModerator(email: string): boolean {
     return this.#moderators.delete(email);
+  }
+
+  /**
+   * Removes a user as banned from the channel
+   * @param email email of the user
+   * @returns TRUE if succesfull, else FALSE
+   */
+  removeBannedUser(email: string): boolean {
+    return this.#bannedUsers.delete(email);
   }
 
   /**
@@ -149,6 +190,13 @@ export class Channel {
    * @returns A clone of the Channel
    */
   clone(): Channel {
-    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName, this.#moderators);
+    return new Channel(
+      this.#id,
+      this.#userIDs,
+      this.#messageIDs,
+      this.#displayName,
+      this.#moderators,
+      this.#bannedUsers,
+    );
   }
 }
