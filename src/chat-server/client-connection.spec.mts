@@ -253,7 +253,7 @@ describe('createChannel', () => {
     //User not logged in
     await testconnection.onClientCreateChannelRequest(ws98, createChannel);
     expect(await chatServer.db.channelExists(95)).toBe(false);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBe(undefined);
+    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBeUndefined();
 
     testconnection.currentEmail = 'fakeuser@email.com';
 
@@ -338,12 +338,13 @@ describe('channelJoin', () => {
 
     //User not logged in
     await testconnection.onClientChannelJoinRequest(ws8, joinChannel);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(undefined);
+
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBeUndefined();
     expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
 
     testconnection.currentEmail = 'fakeuser@email.com';
-
     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     // Invalid channel_id
@@ -587,7 +588,7 @@ describe('channelActive', () => {
     };
 
     //user not logged in
-    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel1)).toBe(undefined);
+    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel1)).toBeUndefined();
 
     testconnection.currentEmail = 'fakeuser@email.com';
 
@@ -657,7 +658,7 @@ describe('channelAlive', () => {
       method: 'channelAlive',
       channel_id: -1,
     };
-    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toBe(undefined);
+    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toBeUndefined();
 
     testconnection.currentEmail = 'fakeuser@email.com';
 
@@ -857,33 +858,7 @@ describe('Login', () => {
 
     testconnection.onClientLogoutRequest(ws19, logout);
     expect(chatServer.connectedClients.has(testconnection));
-    expect(testconnection.onClientLogoutRequest(ws19, logout)).toBe(undefined);
-
-    testconnection.currentEmail = 'fakeuser@email.com';
-  });
-
-  it('Server handels incorrect logout request', async () => {
-    const ws19 = new MockWebSocket('logout2.1');
-    const wsServer19 = new MockWebSocketServer('logout2.2');
-    wsServer19.connectClient(ws19);
-
-    const chatServer = new ChatServer(wsServer19);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws19);
-
-    //User not logged in
-    const logout: LogoutRequest = {
-      email: 'fakeuser@email.com',
-      id: 5,
-      method: 'logout',
-    };
-
-    testconnection.onClientLogoutRequest(ws19, logout);
-    expect(chatServer.connectedClients.has(testconnection));
-    expect(testconnection.onClientLogoutRequest(ws19, logout)).toBe(undefined);
+    expect(testconnection.onClientLogoutRequest(ws19, logout)).toBeUndefined();
 
     testconnection.currentEmail = 'fakeuser@email.com';
   });
