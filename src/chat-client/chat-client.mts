@@ -341,8 +341,8 @@ function sortResponse(resp: ServerResponse): void {
           console.log(err);
         }
 
-        writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
-        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
+        writeToNewFile('assets/txtfiles/DEMO/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/DEMO/.`);
       }
       break;
     }

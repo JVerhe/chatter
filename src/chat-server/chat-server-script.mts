@@ -11,6 +11,7 @@ debug('Started chat server: current clients: %d', chatServer.server.clients.size
 
 await chatServer.db.loadDB('assets/database');
 chatServer.db.setFolderPath('assets/database');
+await chatServer.db.tick();
 
 // Now await till the server socket server is closed:
 await chatServer.ended;
