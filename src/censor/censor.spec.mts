@@ -17,7 +17,7 @@ describe('createReplacement', () => {
 describe('censor', () => {
   it('swearwords are removed from the tekst', () => {
     const dirtyTekst = 'you are a Damn asshole';
-    const cleanText = censor(dirtyTekst)
+    const cleanText = censor(dirtyTekst);
     expect(cleanText).toContain('you are a ');
     expect(cleanText).not.toContain('Damn');
     expect(cleanText).not.toContain('asshole');
