@@ -95,6 +95,12 @@ export const BanUserRequest = BaseClientRequest.extend({
   channel_id: z.number(),
 });
 
+export const UnbanUserRequest = BaseClientRequest.extend({
+  method: z.literal('unBanUser'),
+  email: z.string(),
+  channel_id: z.number(),
+});
+
 export const RemoveMessagesRequest = BaseClientRequest.extend({
   method: z.literal('removeMessages'),
   email: z.string(),
@@ -119,6 +125,7 @@ export type CreateChannelRequest = z.infer<typeof CreateChannelRequest>;
 export type MakeModeratorRequest = z.infer<typeof MakeModeratorRequest>;
 export type BanUserRequest = z.infer<typeof BanUserRequest>;
 export type RemoveMessagesRequest = z.infer<typeof RemoveMessagesRequest>;
+export type UnbanUserRequest = z.infer<typeof UnbanUserRequest>;
 
 export const ClientRequest = z.discriminatedUnion('method', [
   LoginRequest,
@@ -138,6 +145,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   MakeModeratorRequest,
   BanUserRequest,
   RemoveMessagesRequest,
+  UnbanUserRequest,
 ]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
 
@@ -159,6 +167,7 @@ export interface IClientRequests {
   makeModerator: MakeModeratorRequest;
   banUser: BanUserRequest;
   removeMessages: RemoveMessagesRequest;
+  unBanUser: UnbanUserRequest;
 }
 
 export const ServerResultCode = z.enum([
@@ -196,6 +205,8 @@ export const ServerResultCode = z.enum([
   'already moderator',
   'banned from this channel',
   'notInChannel',
+  'unban_succes',
+  'not_banned',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

@@ -177,6 +177,13 @@ async function sortRequest(inputRequest: string) {
       sortResponse(res);
       break;
     }
+    case '\\unban': {
+      const id = Number(inputRequest.split(' ')[1]);
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.unBanUser(id, email);
+      sortResponse(res);
+      break;
+    }
     default: {
       const resp = await conn.sendMessage(inputRequest);
       sortResponse(resp);
@@ -221,6 +228,14 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'banned from this channel': {
       console.log('> You are banned from this channel');
+      break;
+    }
+    case 'notInChannel': {
+      console.log('> You are currently not in a channel.');
+      break;
+    }
+    case 'unban_succes': {
+      console.log('> user unbanned from the channel');
       break;
     }
 
@@ -344,6 +359,10 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'ban_success': {
       console.log('user banned from the channel');
+      break;
+    }
+    case 'not_banned': {
+      console.log('this user is not banned from the channel');
       break;
     }
     case 'made_moderator_success': {

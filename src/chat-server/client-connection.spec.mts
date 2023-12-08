@@ -24,6 +24,7 @@ import {
   SignUpRequest,
   SentFileRequest,
   AskFileRequest,
+  UnbanUserRequest,
 } from '../protocol/proto.mjs';
 import exp from 'constants';
 import { undefined } from 'zod';
@@ -1144,11 +1145,22 @@ describe('Client make moderator', () => {
       email: 'test@email.com',
       channel_id: 95,
     };
-    await testconnection3.onClientBanUserRequest(ws20, ban);
+    await testconnection3.onClientBanUserRequest(ws20, ban); //eigen bannen mag niet lukken
     expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
 
-    await testconnection.onClientBanUserRequest(ws20, ban);
+    const ban3: BanUserRequest = {
+      id: 11,
+      method: 'banUser',
+      email: 'test@email.com',
+      channel_id: 97,
+    };
+
+    await testconnection.onClientBanUserRequest(ws20, ban3); //banrequest met ongeldig channelID
+    expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
+    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
+
+    await testconnection.onClientBanUserRequest(ws20, ban); //correct banrequest
     expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
 
@@ -1172,5 +1184,19 @@ describe('Client make moderator', () => {
     await testconnection3.onClientChannelSwitchRequest(ws20, channelSwitchBanned);
     expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
+
+    const unban: UnbanUserRequest = {
+      id: 15,
+      method: 'unBanUser',
+      email: 'test@email.com',
+      channel_id: 95,
+    };
+
+    await testconnection.onClientUnBanUserRequest(ws20, unban);
+    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
+
+    await testconnection.onClientChannelJoinRequest(ws20, joinBannedUser); //zou nu wel moeten werken want unbanned
+    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(true);
+    expect;
   });
 });

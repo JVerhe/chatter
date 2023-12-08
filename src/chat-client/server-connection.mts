@@ -247,6 +247,13 @@ export class ServerConnection {
     };
     return await this.sendRequest('banUser', req);
   }
+  async unBanUser(channel_id: number, email: string): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email,
+    };
+    return await this.sendRequest('unBanUser', req);
+  }
 
   //async removeMessages(channel_id: number, email: string): Promise<ServerResponse> {
   //const req = {

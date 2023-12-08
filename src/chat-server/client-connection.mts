@@ -31,6 +31,7 @@ import {
   MakeModeratorRequest,
   BanUserRequest,
   RemoveMessagesRequest,
+  UnbanUserRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -127,6 +128,10 @@ export class ClientConnection {
         }
         case 'banUser': {
           await this.onClientBanUserRequest(ws, req);
+          break;
+        }
+        case 'unBanUser': {
+          await this.onClientUnBanUserRequest(ws, req);
           break;
         }
         //case 'removeMessages': {
@@ -548,6 +553,27 @@ export class ClientConnection {
     this.sendResponse(req.id, 'ban_success');
   }
 
+  async onClientUnBanUserRequest(_ws: IWebSocket, req: UnbanUserRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }
+    if (!(await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'not_banned');
+      return;
+    }
+    await this.server.db.removeBannedUserFromChannel(req.email, req.channel_id);
+    this.sendResponse(req.id, 'unban_succes');
+  }
+
   // async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
   //   await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
   //  this.sendResponse(req.id, 'success');
@@ -714,7 +740,7 @@ export class ClientConnection {
       return false;
     }
     const fileChannelNr = fileAsMessage._channelID;
-    const userChannelId = await this.server.db.getActiveChannel(req.email);
+    const userChannelId = await this.server.db.getActiveChannel(req.email); // wat als active channel null is? kan dan niet vergeleken worden
     if (userChannelId !== fileChannelNr) {
       this.sendResponse(req.id, 'askfile_fail', 'no permission');
       return false;

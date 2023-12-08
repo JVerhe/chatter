@@ -16,6 +16,7 @@
 \sendfile <filepath>                        Send an encoded file in your current active channel
 \askfile <fileID>                           Download a file from the current active channel with given ID
 \lookup <date>                              Get messages that were sent around the given date
-\makemoderator <channelID> <email>          Makes the given user moderator of the given channel, only moderators can do this
-\ban <channelID> <email>                    Removes
+\makemoderator <channelID> <email>          Makes the given user moderator of the given channel (only moderators)
+\ban <channelID> <email>                    Removes user from the channel (only moderators)
+\unban <channelID> <email>                  Unbans a user (only moderators)
 \help                                       View the list of commands
