@@ -196,6 +196,17 @@ async function sortRequest(inputRequest: string) {
       sortResponse(res);
       break;
     }
+    case '\\removemessages': {
+      const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.removeMessages(id, email);
+      sortResponse(res);
+      break;
+    }
     default: {
       const resp = await conn.sendMessage(inputRequest);
       sortResponse(resp);
@@ -248,6 +259,14 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'unban_succes': {
       console.log('> user unbanned from the channel');
+      break;
+    }
+    case 'removed_messages_from_user_in_channel_succes': {
+      console.log('> The Messages of this user have been removed successfully');
+      break;
+    }
+    case 'other_moderator': {
+      console.log('> other user is a moderator');
       break;
     }
 

@@ -207,6 +207,8 @@ export const ServerResultCode = z.enum([
   'notInChannel',
   'unban_succes',
   'not_banned',
+  'other_moderator',
+  'removed_messages_from_user_in_channel_succes',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

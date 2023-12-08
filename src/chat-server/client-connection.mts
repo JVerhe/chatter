@@ -41,6 +41,7 @@ import assert from 'assert';
 import { User } from './user.mjs';
 import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { channel } from 'diagnostics_channel';
+import { unknown } from 'zod';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -574,10 +575,31 @@ export class ClientConnection {
     this.sendResponse(req.id, 'unban_succes');
   }
 
-  // async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
-  //   await this.server.db.getActiveChannel(req.email); //random await statement om geen rode lijnen te krijgen-->ToDo:verijderen
-  //  this.sendResponse(req.id, 'success');
-  //}
+  async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'other_moderator');
+      return;
+    }
+    if (!(await this.server.db.userExists(req.email))) {
+      this.sendResponse(req.id, 'unknown_user');
+      return;
+    }
+    await this.server.db.removeMessagesOfUserInChannel(req.email, req.channel_id);
+    this.sendResponse(req.id, 'removed_messages_from_user_in_channel_succes');
+    return;
+  }
 
   async onClientLookupRequest(_ws: IWebSocket, req: LookupRequest) {
     // debug('Received lookup request %o', req);

@@ -353,6 +353,13 @@ export interface DatabaseInterface {
    * @returns TRUE if the user was succesfully removed, else FALSE
    */
   removeBannedUserFromChannel(email: string, channel_id: number): Promise<boolean>;
+  /**
+   * Removes the messages of the given user in the given channel
+   * @param email the user whose messages will be removed
+   * @param channel_id the channel in whitch the messages will be removed
+   * @returns TRUE if succesfully removed messages,else False
+   */
+  removeMessagesOfUserInChannel(email: string, channel_id: number): Promise<boolean>;
 
   /**
    * Changes the Display name of a certain Channel. The Channel should exist

@@ -25,6 +25,8 @@ import {
   SentFileRequest,
   AskFileRequest,
   UnbanUserRequest,
+  RemoveMessagesRequest,
+  MessageSendRequest,
 } from '../protocol/proto.mjs';
 import exp from 'constants';
 import { undefined } from 'zod';
@@ -1197,6 +1199,41 @@ describe('Client make moderator', () => {
 
     await testconnection.onClientChannelJoinRequest(ws20, joinBannedUser); //zou nu wel moeten werken want unbanned
     expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(true);
-    expect;
+
+    const sendMessage: MessageSendRequest = {
+      method: 'sendMessage',
+      id: 17,
+      email: 'test@email.com',
+      message: 'test',
+    };
+    const sendMessage2: MessageSendRequest = {
+      method: 'sendMessage',
+      id: 18,
+      email: 'fakeuser@email.com',
+      message: 'test!',
+    };
+    await testconnection3.server.db.setActiveChannel('test@email.com', 95);
+    await testconnection2.server.db.setActiveChannel('user@email.com', 95);
+    await testconnection.server.db.setActiveChannel('fakeuser@email.com', 95);
+
+    await testconnection3.onClientMessage(ws20, sendMessage);
+    await testconnection.onClientMessage(ws20, sendMessage2);
+    await testconnection3.onClientMessage(ws20, sendMessage);
+    const channelmessages0 = (await testconnection.server.db.getChannel(95))!.messagesIDs;
+    console.log(channelmessages0);
+
+    const removemessages: RemoveMessagesRequest = {
+      id: 16,
+      method: 'removeMessages',
+      email: 'test@email.com',
+      channel_id: 95,
+    };
+
+    await testconnection.onClientRemoveMessagesRequest(ws20, removemessages);
+    const channelmessages = (await testconnection.server.db.getChannel(95))!.messagesIDs;
+    console.log(channelmessages);
+    for (const messageID of channelmessages) {
+      expect((await testconnection.server.db.getMessage(messageID))?._senderID === 'test@email.com').toEqual(false);
+    }
   });
 });

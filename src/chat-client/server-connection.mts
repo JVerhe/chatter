@@ -255,13 +255,13 @@ export class ServerConnection {
     return await this.sendRequest('unBanUser', req);
   }
 
-  //async removeMessages(channel_id: number, email: string): Promise<ServerResponse> {
-  //const req = {
-  //  channel_id,
-  //  email,
-  //};
-  //await this.sendRequest('removeMessages', req)
-  //}
+  async removeMessages(channel_id: number, email: string): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email,
+    };
+    return await this.sendRequest('removeMessages', req);
+  }
 
   handleServerMessage(data: RawData) {
     try {

@@ -397,6 +397,22 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
+  async removeMessagesOfUserInChannel(email: string, channel_id: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channel_id)) return false;
+    const removedMessageIDs = new Set<number>();
+    const channel = this.#channels.get(channel_id);
+    for (const id of channel!.messagesIDs) {
+      if (this.#messages.get(id)?._senderID === email) {
+        removedMessageIDs.add(id);
+        this.#messages.delete(id);
+        channel?.removeMessage(id);
+      }
+    }
+    await this.saveDB(this.#folderPath);
+    return true;
+  }
+
   async removeUser(email: string, save: boolean = true, purge: boolean = false): Promise<boolean> {
     // We need to ensure CONSISTENCY
     // Users should be removed from the Channel userIDs as well
