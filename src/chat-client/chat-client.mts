@@ -165,6 +165,10 @@ async function sortRequest(inputRequest: string) {
     }
     case '\\makemoderator': {
       const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
       const email = String(inputRequest.split(' ')[2]);
       const res = await conn.makeModerator(id, email);
       sortResponse(res);
@@ -172,6 +176,10 @@ async function sortRequest(inputRequest: string) {
     }
     case '\\ban': {
       const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
       const email = String(inputRequest.split(' ')[2]);
       const res = await conn.banUser(id, email);
       sortResponse(res);
@@ -179,6 +187,10 @@ async function sortRequest(inputRequest: string) {
     }
     case '\\unban': {
       const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
       const email = String(inputRequest.split(' ')[2]);
       const res = await conn.unBanUser(id, email);
       sortResponse(res);
