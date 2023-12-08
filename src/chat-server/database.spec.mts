@@ -173,6 +173,12 @@ describe('The Database', () => {
     expect(await DB.getChannelMessages(1)).toHaveLength(2);
     expect(await DB.getChannelParticipants(2)).toBeUndefined();
     expect(await DB.getChannelMessages(2)).toBeUndefined();
+
+    await DB.addUser('userC', 'userC', 'hashedPassC', 2500);
+    await DB.addUserToJoinRequests('userC', 1);
+    expect(await DB.getJoinRequests(1)).toEqual(new Set(['userC']));
+    expect(await DB.removeUser('userC')).toEqual(true);
+    expect(await DB.getJoinRequests(1)).toEqual(new Set());
   });
 
   it('purges Users correctly while preserving consistency', async () => {
@@ -241,13 +247,23 @@ describe('The Database', () => {
     expect(await DB.getChannelParticipants(3)).toEqual(new Set());
     expect(await DB.getChannelMessages(3)).toHaveLength(0);
 
-    expect(await DB.addUserToChannel('userNonExistant', 1)).toEqual(false);
+    expect(await DB.addUserToJoinRequests('userNonExistant', 1)).toEqual(false);
+    expect(await DB.addUserToJoinRequests('userB', 369)).toEqual(false);
+    expect(await DB.addUserToJoinRequests('userB', 1)).toEqual(false);
+
+    expect(await DB.getJoinRequests(2)).toEqual(new Set());
+    expect(await DB.addUserToJoinRequests('userB', 2)).toEqual(true);
+    expect(await DB.getJoinRequests(2)).toEqual(new Set(['userB']));
+
+    expect(await DB.addUserToChannel('userNonInJoinRequest', 2)).toEqual(false);
     expect(await DB.addUserToChannel('userB', 369)).toEqual(false);
-    expect(await DB.hasPermission('userB', 3)).toEqual(false);
-    expect(await DB.getChannelParticipants(3)).toEqual(new Set());
-    expect(await DB.addUserToChannel('userB', 3)).toEqual(true);
-    expect(await DB.hasPermission('userB', 3)).toEqual(true);
-    expect(await DB.getChannelParticipants(3)).toEqual(new Set(['userB']));
+
+    expect(await DB.hasPermission('userB', 2)).toEqual(false);
+    expect(await DB.getChannelParticipants(2)).toEqual(new Set(['userA']));
+    expect(await DB.addUserToChannel('userB', 2)).toEqual(true);
+    expect(await DB.hasPermission('userB', 2)).toEqual(true);
+    expect(await DB.getChannelParticipants(2)).toEqual(new Set(['userA', 'userB']));
+    expect(await DB.getJoinRequests(2)).toEqual(new Set());
 
     expect(await DB.removeUserFromChannel('userNonExistant', 1)).toEqual(false);
     expect(await DB.removeUserFromChannel('userA', 369)).toEqual(false);
@@ -272,9 +288,15 @@ describe('The Database', () => {
     expect(await DB.loadDB('assets/test')).toEqual(true);
     DB.setFolderPath('assets/test/savedump');
 
+    await DB.addUser('userC', 'userC', 'hashedPassC', 2500);
+
+    await DB.addUserToJoinRequests('userC', 2);
+    expect((await DB.getUser('userC'))!.joinRequests).toEqual(new Set([2]));
+
     expect(await DB.removeChannel(369)).toEqual(false);
     expect(await DB.removeChannel(2)).toEqual(true);
 
+    expect((await DB.getUser('userC'))!.joinRequests).toEqual(new Set());
     expect(await DB.channelExists(2)).toEqual(false);
     expect(await DB.getChannelDisplay(2)).toBeUndefined();
     expect(await DB.getMessagesArray()).toHaveLength(2);

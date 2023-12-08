@@ -1,4 +1,4 @@
-//author: Tom Schraepen
+//author: Tom Schraepen, Borry Thomas
 //date: 30/10/2023
 
 export class Channel {
@@ -6,6 +6,7 @@ export class Channel {
   #userIDs: Set<string>;
   #messageIDs: number[];
   #displayName: string;
+  #joinRequests: Set<string>;
 
   /**
    * Creates a CHANNEL object
@@ -13,12 +14,14 @@ export class Channel {
    * @param userIDs The IDs of the users which have access to this channel
    * @param messageIDs The IDS of the messages send in this channel
    * @param displayName The display-name of the Channel
+   * @param joinRequests The emails that want to join the channel
    */
-  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string) {
+  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string, joinRequests: Set<string>) {
     this.#id = id;
     this.#userIDs = new Set(userIDs);
     this.#messageIDs = messageIDs.slice();
     this.#displayName = displayName;
+    this.#joinRequests = joinRequests;
   }
 
   /**
@@ -49,6 +52,10 @@ export class Channel {
     return this.#displayName;
   }
 
+  get joinRequests(): Set<string> {
+    return new Set(this.#joinRequests);
+  }
+
   /**
    * Returns a JSON representation of this object
    */
@@ -58,6 +65,7 @@ export class Channel {
       userIDs: Array.from(this.#userIDs),
       messageIDs: this.#messageIDs,
       displayName: this.#displayName,
+      joinRequests: Array.from(this.#joinRequests),
     };
   }
 
@@ -116,12 +124,33 @@ export class Channel {
     }
     return false;
   }
+  /**
+   * Adds a join request to this Channel
+   * @param email The email of the User [KEY]
+   * @returns TRUE if Succesfull, else FALSE
+   */
+  addJoinRequest(email: string): boolean {
+    if (!this.#joinRequests.has(email)) {
+      this.#joinRequests = this.#joinRequests.add(email);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Removes a join request from this Channel
+   * @param email The email of the user [KEY]
+   * @returns TRUE if Succesfull, else FALSE
+   */
+  removeJoinRequest(email: string): boolean {
+    return this.#joinRequests.delete(email);
+  }
 
   /**
    * Returns a copy of the current Channel, with copies of the attributes
    * @returns A clone of the Channel
    */
   clone(): Channel {
-    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName);
+    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName, this.#joinRequests);
   }
 }

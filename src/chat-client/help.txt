@@ -7,7 +7,8 @@
 \deleteuser                                 Delete this account
 
 \create <channelID> <channelName>           Create a new channel with given ID and Name
-\join <channelID>                           Join the chat channel with the given channelID
+\joinRequest <channelID>                    Join the chat channel with the given channelID
+\acceptRequest <email>                      Accept the join request of this user in your active channel
 \leave                                      Leave your current active channel
 \switch <channelID>                         Switch your current active channel
 \active                                     View your current active channel
