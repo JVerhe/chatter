@@ -12,7 +12,6 @@ export function censor(text: string): string {
   const censorlist = [/fuck/gi, /shit/gi, /pee/gi, /damn/gi, /asshole/gi];
   let returntext = text;
   for (const swearword of censorlist) {
-    console.log(String(swearword), String(swearword).length);
     const replacement = createReplacement(String(swearword).length - 4);
     returntext = returntext.replaceAll(swearword, replacement);
   }
