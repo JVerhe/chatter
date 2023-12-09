@@ -93,7 +93,9 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     case '\\acceptRequest': {
-      const resp = await conn.channelJoin(String(inputRequest.split(' ')[1]) || '');
+      const channel_id = Number(inputRequest.split(' ')[1]) || -1;
+      const joiningEmail = String(inputRequest.split(' ')[2]) || '';
+      const resp = await conn.channelJoin(channel_id, joiningEmail);
       sortResponse(resp);
       break;
     }
@@ -220,7 +222,7 @@ function sortResponse(resp: ServerResponse): void {
         console.log('> ChannelID already corresponds to an existing channel.');
         break;
       } else if (resp.result === 'nonExistingChannel') {
-        console.log('> Cannot join this channel because it does not exist.');
+        console.log('> This channel does not exist.');
         break;
       } else if (resp.result === 'notJoined') {
         console.log('> You have not joined this channel yet.');
@@ -240,7 +242,7 @@ function sortResponse(resp: ServerResponse): void {
       }
     }
     case 'success': {
-      // send message or accept join request
+      // send message
       break;
     }
     case 'accept_success': {
@@ -248,7 +250,15 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'invalid_joining_email': {
-      console.log('> This email has not sent a join request.');
+      console.log('> This email has not sent a join request in this channel.');
+      break;
+    }
+    case 'already_in_channel': {
+      console.log('> You already joined the channel.');
+      break;
+    }
+    case 'already_in_joinRequests': {
+      console.log('> You already sent a join request.');
       break;
     }
     case 'signup_success': {

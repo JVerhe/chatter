@@ -148,6 +148,8 @@ export const ServerResultCode = z.enum([
   'success',
   'accept_success',
   'invalid_joining_email',
+  'already_in_channel',
+  'already_in_joinRequests',
   'unknown_user',
   'invalid_password',
   'not_logged_in',

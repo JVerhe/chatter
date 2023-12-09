@@ -165,7 +165,7 @@ export class ClientConnection {
       return;
     }
 
-    for (const client of this.server.connectedClients) {
+    for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentEmail !== null &&
         client.currentEmail !== this.currentEmail &&
@@ -294,10 +294,15 @@ export class ClientConnection {
     else if (!(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
       return;
-    } else if (
-      !(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email) &&
-      !(await this.server.db.getJoinRequests(req.channel_id))?.has(req.email)
-    ) {
+    }
+    // Email is already in channel
+    else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already_in_channel');
+    }
+    // Email is already in join requests
+    else if ((await this.server.db.getJoinRequests(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already_in_joinRequests');
+    } else {
       await this.server.db.addUserToJoinRequests(req.email, req.channel_id);
       this.sendResponse(req.id, 'join_request_success', req.channel_id);
 
@@ -307,7 +312,7 @@ export class ClientConnection {
         return;
       }
 
-      for (const client of this.server.connectedClients) {
+      for (const client of Array.from(this.server.connectedClients)) {
         if (
           client.currentEmail !== null &&
           client.currentEmail !== this.currentEmail &&
@@ -325,13 +330,6 @@ export class ClientConnection {
           });
         }
       }
-
-      /*
-      
-      */
-    } else {
-      this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInJoinRequests');
-      return;
     }
   }
 
@@ -343,6 +341,7 @@ export class ClientConnection {
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
       return;
+
       //} else if (typeof req.email !== 'string') {
       //this.sendResponse(req.id, 'login required'); TODO: I have no idea why this code is even here, because this is always true
     } else if (req.channel_id < 0) {
@@ -361,6 +360,7 @@ export class ClientConnection {
       return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
       await this.server.db.addUserToChannel(req.joiningEmail, req.channel_id);
+
       await this.server.db.setActiveChannel(req.joiningEmail, req.channel_id);
 
       this.sendResponse(req.id, 'accept_success');
@@ -370,8 +370,9 @@ export class ClientConnection {
       const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
       const acceptingName = await this.server.db.getUsername(this.currentEmail);
       assert(acceptingName !== undefined);
-      // Send response to the joining client
-      for (const client of this.server.connectedClients) {
+
+      // Send response to the joining client and all other clients
+      for (const client of Array.from(this.server.connectedClients)) {
         client.sendNotification('newJoinRequestAccepted', {
           channel_name: channelname,
           channel_id: req.channel_id,
@@ -666,7 +667,7 @@ export class ClientConnection {
 
     const username = await this.server.db.getUsername(this.currentEmail);
     assert(username !== undefined);
-    for (const client of this.server.connectedClients) {
+    for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentEmail !== null &&
         client.currentEmail !== this.currentEmail &&

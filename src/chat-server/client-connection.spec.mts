@@ -22,6 +22,7 @@ import {
   SignUpRequest,
   SentFileRequest,
   AskFileRequest,
+  ChannelAskToJoinRequest,
 } from '../protocol/proto.mjs';
 import exp from 'constants';
 
@@ -285,7 +286,7 @@ describe('createChannel', () => {
   });
 });
 
-describe('channelJoin', () => {
+describe('channelJoinRequest and channelJoin', () => {
   it('handles joinchannel requests', async () => {
     const ws7 = new MockWebSocket('join1.1');
     const wsServer7 = new MockWebSocketServer('join1.2');
@@ -301,21 +302,40 @@ describe('channelJoin', () => {
     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
-    const joinChannel: ChannelJoinRequest = {
+    const askToJoinChannel: ChannelAskToJoinRequest = {
       id: 1,
-      method: 'channelJoin',
-      email: 'fakeuser@email.com',
+      method: 'channelJoinRequest',
       channel_id: 2,
+      email: 'fakeuser@email.com',
+    };
+    const joinChannel: ChannelJoinRequest = {
+      id: 2,
+      method: 'channelJoin',
+      activeEmail: 'userA',
+      channel_id: 2,
+      joiningEmail: 'fakeuser@email.com',
     };
 
     expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
     expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+
+    await testconnection.onClientChannelAskToJoinRequest(ws7, askToJoinChannel);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(true);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(true);
+
     await testconnection.onClientChannelJoinRequest(ws7, joinChannel);
     expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(true);
     expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(true);
+
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
   });
 
-  it('handles incorrect joinchannel requests', async () => {
+  it('handles incorrect joinRequestchannel and joinChannel requests', async () => {
     const ws8 = new MockWebSocket('join2.1');
     const wsServer8 = new MockWebSocketServer('join2.2');
     wsServer8.connectClient(ws8);
@@ -326,15 +346,26 @@ describe('channelJoin', () => {
 
     const testconnection = new ClientConnection(chatServer, ws8);
 
-    const joinChannel: ChannelJoinRequest = {
+    const askToJoinChannel: ChannelAskToJoinRequest = {
       id: 1,
-      method: 'channelJoin',
+      method: 'channelJoinRequest',
       email: 'fakeuser@email.com',
       channel_id: 2,
     };
 
+    const joinChannel: ChannelJoinRequest = {
+      id: 1,
+      method: 'channelJoin',
+      joiningEmail: 'fakeuser@email.com',
+      channel_id: 2,
+      activeEmail: 'userA',
+    };
+
     //User not logged in
-    await testconnection.onClientChannelJoinRequest(ws8, joinChannel);
+    await testconnection.onClientChannelAskToJoinRequest(ws8, askToJoinChannel);
+
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(undefined);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
     expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(undefined);
     expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
 
@@ -344,35 +375,66 @@ describe('channelJoin', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     // Invalid channel_id
-    const joinChannel1: ChannelJoinRequest = {
+    const joinRequestChannel1: ChannelAskToJoinRequest = {
       id: 1,
-      method: 'channelJoin',
+      method: 'channelJoinRequest',
       email: 'fakeuser@email.com',
       channel_id: -1,
     };
 
     // Non-existing channel
-    const joinChannel2: ChannelJoinRequest = {
+    const joinRequestChannel2: ChannelAskToJoinRequest = {
       id: 1,
-      method: 'channelJoin',
+      method: 'channelJoinRequest',
       email: 'fakeuser@email.com',
       channel_id: 789,
     };
 
     // Already in channel
-    const joinChannel3: ChannelJoinRequest = {
+    const joinRequestChannel3: ChannelAskToJoinRequest = {
       id: 1,
-      method: 'channelJoin',
+      method: 'channelJoinRequest',
       email: 'userA',
       channel_id: 1,
     };
 
+    await testconnection.onClientChannelAskToJoinRequest(ws8, joinRequestChannel1);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
+
+    await testconnection.onClientChannelAskToJoinRequest(ws8, joinRequestChannel2);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
+
+    await testconnection.onClientChannelAskToJoinRequest(ws8, joinRequestChannel3);
+    expect((await chatServer.db.getUser('userA'))?.joinRequests.has(2)).toBe(false);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('userA')).toBe(false);
+    expect((await chatServer.db.getUser('userA'))?.channelIDs.has(2)).toBe(true);
+    expect((await chatServer.db.getChannel(2))?.userIDs.has('userA')).toBe(true);
+
+    // Not in join requests
+    const joinChannel1: ChannelJoinRequest = {
+      id: 1,
+      method: 'channelJoin',
+      channel_id: 1,
+      joiningEmail: 'notInJoinRequests',
+      activeEmail: 'userA',
+    };
+
+    expect((await chatServer.db.getUser('notInJoinRequests'))?.joinRequests.has(2)).toBe(undefined);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('notInJoinRequests')).toBe(false);
+    expect((await chatServer.db.getUser('notInJoinRequests'))?.channelIDs.has(2)).toBe(undefined);
+    expect((await chatServer.db.getChannel(2))?.userIDs.has('notInJoinRequests')).toBe(false);
+
     await testconnection.onClientChannelJoinRequest(ws8, joinChannel1);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-    await testconnection.onClientChannelJoinRequest(ws8, joinChannel2);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-    await testconnection.onClientChannelJoinRequest(ws8, joinChannel3);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
+    expect((await chatServer.db.getUser('notInJoinRequests'))?.joinRequests.has(2)).toBe(undefined);
+    expect((await chatServer.db.getChannel(2))?.joinRequests.has('notInJoinRequests')).toBe(false);
+    expect((await chatServer.db.getUser('notInJoinRequests'))?.channelIDs.has(2)).toBe(undefined);
+    expect((await chatServer.db.getChannel(2))?.userIDs.has('notInJoinRequests')).toBe(false);
   });
 });
 

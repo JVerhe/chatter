@@ -173,13 +173,18 @@ export class ServerConnection {
     return await this.sendRequest('channelJoinRequest', req);
   }
 
-  async channelJoin(joiningEmail: string): Promise<ServerResponse> {
+  async channelJoin(channel_id: number, joiningEmail: string): Promise<ServerResponse> {
     const req = {
-      channel_id: Number(this.activeChannel),
+      channel_id: channel_id,
       joiningEmail: joiningEmail,
       activeEmail: String(this.currentEmail),
     };
-    return await this.sendRequest('channelJoin', req);
+
+    const resp = await this.sendRequest('channelJoin', req);
+    if (resp.result_code === 'accept_success') {
+      this.activeChannel = channel_id;
+    }
+    return resp;
   }
 
   async channelLeave(): Promise<ServerResponse> {
