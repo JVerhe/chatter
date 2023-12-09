@@ -135,10 +135,11 @@ export class ClientConnection {
           await this.onClientUnBanUserRequest(ws, req);
           break;
         }
-        //case 'removeMessages': {
-        //  await this.onClientRemoveMessagesRequest(ws, req);
-        //  break;
-        //}
+        case 'removeMessages': {
+          console.log('removeMessages test');
+          await this.onClientRemoveMessagesRequest(ws, req);
+          break;
+        }
       }
     } catch (e) {
       console.error('Client sent invalid message');
