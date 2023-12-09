@@ -142,6 +142,7 @@ export class ClientConnection {
     const ac = await this.server.db.getActiveChannel(req.email);
     if (typeof ac === 'undefined') {
       this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
     }
     assert(typeof ac === 'number');
     const channelParticipants = await this.server.db.getChannelParticipants(ac);
