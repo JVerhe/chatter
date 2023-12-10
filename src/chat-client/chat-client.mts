@@ -171,7 +171,7 @@ async function sortRequest(inputRequest: string) {
         const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
         sortResponse(resp);
       } catch (error) {
-        console.log('> Something went wrong, try checking if your filepaths is correct.');
+        console.log('> Something went wrong, try checking if your filepath is correct.');
       }
       break;
     }
@@ -276,15 +276,19 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'unban_succes': {
-      console.log('> user unbanned from the channel');
+      console.log('> User was unbanned from the channel.');
       break;
     }
     case 'removed_messages_from_user_in_channel_succes': {
-      console.log('> The Messages of this user have been removed successfully');
+      console.log('> The messages of this user have been removed successfully.');
       break;
     }
     case 'other_moderator': {
-      console.log('> other user is a moderator');
+      console.log('> This user is already a moderator.');
+      break;
+    }
+    case 'messages_from_other_moderator': {
+      console.log('> You cannot remove messages from another moderator.');
       break;
     }
 
@@ -429,19 +433,27 @@ function sortResponse(resp: ServerResponse): void {
       break;
     }
     case 'ban_success': {
-      console.log('user banned from the channel');
+      console.log('> User banned from the channel.');
+      break;
+    }
+    case 'join_failed_because_banned': {
+      console.log('> You cannot join because you were banned from this channel.');
+      break;
+    }
+    case 'cannot_ban_other_moderator': {
+      console.log('> You cannot ban another moderator.');
       break;
     }
     case 'not_banned': {
-      console.log('this user is not banned from the channel');
+      console.log('> This user is not banned from the channel.');
       break;
     }
     case 'made_moderator_success': {
-      console.log('user was made moderator of the channel');
+      console.log('> User was made moderator of the channel.');
       break;
     }
     case 'moderator_required': {
-      console.log('only moderators can do this');
+      console.log('> Only moderators are able to do this.');
       break;
     }
     case 'sendfile_succes': {

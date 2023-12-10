@@ -1,4 +1,4 @@
-//author: Tom Schraepen, Robbe Titeca, Laurens Lempens
+//author: Tom Schraepen, Robbe Titeca, Laurens Lempens, Borry Thomas
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
@@ -200,6 +200,7 @@ export class Database implements DatabaseInterface {
     displayName: z.string(),
     moderators: z.string().array(),
     bannedUsers: z.string().array(),
+    joinRequests: z.string().array(),
   });
 
   async loadDB(path: string): Promise<boolean> {
@@ -722,7 +723,12 @@ export class Database implements DatabaseInterface {
     return true;
   }
 
-  async addUserToChannel(email: string, id: number): Promise<boolean> {
+  getJoinRequests(channelID: number): Promise<Set<string> | undefined> {
+    if (this.#channels.has(channelID)) return Promise.resolve(this.#channels.get(channelID)!.joinRequests);
+    return Promise.resolve(undefined);
+  }
+
+  async addUserToJoinRequests(email: string, channelId: number): Promise<boolean> {
     // Return FALSE if the User or Channel do not exist
     if (!this.#users.has(email)) return false;
     if (!this.#channels.has(channelId)) return false;

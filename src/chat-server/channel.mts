@@ -1,4 +1,4 @@
-//author: Tom Schraepen, Laurens Lempens
+//author: Tom Schraepen, Laurens Lempens, Borry Thomas
 //date: 30/10/2023
 
 export class Channel {
@@ -8,6 +8,7 @@ export class Channel {
   #displayName: string;
   #moderators: Set<string>;
   #bannedUsers: Set<string>;
+  #joinRequests: Set<string>;
 
   /**
    * Creates a CHANNEL object
@@ -17,6 +18,7 @@ export class Channel {
    * @param displayName The display-name of the Channel
    * @param moderators The moderators of the channel
    * @param bannedUsers The users banned from the channel
+   * @param joinRequests The emails that want to join the channel
    */
   constructor(
     id: number,
@@ -32,6 +34,7 @@ export class Channel {
     this.#displayName = displayName;
     this.#moderators = new Set(moderators);
     this.#bannedUsers = new Set(bannedUsers);
+    this.#joinRequests = new Set<string>();
   }
 
   /**
@@ -84,6 +87,7 @@ export class Channel {
       displayName: this.#displayName,
       moderators: Array.from(this.#moderators),
       bannedUsers: Array.from(this.#bannedUsers),
+      joinRequests: Array.from(this.#joinRequests),
     };
   }
 

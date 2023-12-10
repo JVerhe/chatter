@@ -322,16 +322,21 @@ export class ClientConnection {
     else if (!(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
       return;
-    } else if ((await this.server.db.getChannelBannedUsers(req.channel_id))!.has(req.email)) {
-      this.sendResponse(req.id, 'banned from this channel');
-      return;
-    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
-      await this.server.db.addUserToChannel(req.email, req.channel_id);
-      await this.server.db.setActiveChannel(req.email, req.channel_id);
-      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
-        this.server,
-        this.currentEmail,
-      );
+    }
+    // Email is already in channel
+    else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already_in_channel');
+    }
+    // Email is already in join requests
+    else if ((await this.server.db.getJoinRequests(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already_in_joinRequests');
+    }
+    // Email is banned
+    else if ((await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'join_failed_because_banned');
+    } else {
+      await this.server.db.addUserToJoinRequests(req.email, req.channel_id);
+      this.sendResponse(req.id, 'join_request_success', req.channel_id);
 
       const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
       if (typeof channelParticipants === 'undefined') {
@@ -508,11 +513,11 @@ export class ClientConnection {
     if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
       return;
-    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
-      this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
-      return;
     } else if ((await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'banned from this channel');
+      return;
+    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
       return;
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
@@ -635,8 +640,8 @@ export class ClientConnection {
       this.sendResponse(req.id, 'unknown_user');
       return;
     }
-    if (req.email === this.currentEmail) {
-      this.sendResponse(req.id, 'invalid action');
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'cannot_ban_other_moderator');
       return;
     }
     await this.server.db.removeUserFromChannel(req.email, req.channel_id);

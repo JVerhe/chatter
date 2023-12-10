@@ -51,7 +51,7 @@ describe('Channel', () => {
     const channel = new Channel(id, user_id, message_id, display_name, moderator, bannedUsers);
 
     expect(JSON.stringify(channel)).toEqual(
-      '{"id":500,"userIDs":["a@be","b@be","c@be"],"messageIDs":[1,2,3],"displayName":"main","moderators":["a@be","b@be"],"bannedUsers":["k@be"]}',
+      '{"id":500,"userIDs":["a@be","b@be","c@be"],"messageIDs":[1,2,3],"displayName":"main","moderators":["a@be","b@be"],"bannedUsers":["k@be"],"joinRequests":[]}',
     );
   });
   it('mutates the properties correctly', () => {
@@ -85,6 +85,14 @@ describe('Channel', () => {
     expect(channel.userIDs).toEqual(new Set(['b@be', 'c@be', 'gren@dine']));
     expect(channel.moderators).toEqual(new Set(['gren@dine']));
     expect(channel.bannedUsers).toEqual(new Set(['l@be']));
+
+    expect(channel.messagesIDs).toEqual([1, 2, 3]);
+    expect(channel.userIDs).toEqual(new Set(['b@be', 'c@be', 'gren@dine']));
+    expect(channel.joinRequests).toEqual(new Set());
+    channel.addJoinRequest('Bart.Mertens@telenet.be');
+    expect(channel.joinRequests).toEqual(new Set(['Bart.Mertens@telenet.be']));
+    channel.removeJoinRequest('Bart.Mertens@telenet.be');
+    expect(channel.joinRequests).toEqual(new Set());
   });
   it('makes a correct copy of itself', () => {
     const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
@@ -187,7 +195,7 @@ describe('Channel', () => {
     const id: number = 500;
     const display_name: string = 'main';
 
-    const channel = new Channel(id, user_id, message_id, display_name);
+    const channel = new Channel(id, user_id, message_id, display_name, new Set(), new Set());
 
     channel.addJoinRequest('Bart.Mertens@telenet.be');
     expect(channel.joinRequests).toEqual(new Set(['Bart.Mertens@telenet.be']));

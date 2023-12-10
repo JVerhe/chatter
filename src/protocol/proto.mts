@@ -222,6 +222,9 @@ export const ServerResultCode = z.enum([
   'unban_succes',
   'not_banned',
   'other_moderator',
+  'join_failed_because_banned',
+  'cannot_ban_other_moderator',
+  'messages_from_other_moderator',
   'removed_messages_from_user_in_channel_succes',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
