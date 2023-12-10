@@ -158,7 +158,7 @@ async function sortRequest(inputRequest: string) {
         const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
         sortResponse(resp);
       } catch (error) {
-        console.log(error);
+        console.log('> Something went wrong, try checking if your filepaths is correct.');
       }
       break;
     }
