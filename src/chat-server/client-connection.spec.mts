@@ -1141,6 +1141,8 @@ describe('Client make moderator', () => {
       activeEmail: 'userA',
       channel_id: 95,
     };
+
+    await testconnection2.onClientChannelAskToJoinRequest(ws20, joinRequest);
     await testconnection2.onClientChannelJoinRequest(ws20, join);
     //expect((await testconnection.server.db.getChannelParticipants(95))?.has('user@email.com')).toEqual(true);
     testconnection.currentEmail = 'fakeuser@email.com';
@@ -1152,7 +1154,7 @@ describe('Client make moderator', () => {
       channel_id: 95,
     };
 
-    /*await testconnection.onClientMakeModeratorRequest(ws20, mod);
+    await testconnection.onClientMakeModeratorRequest(ws20, mod);
 
     expect((await testconnection.server.db.getChannelModerators(95))!.has(testconnection.currentEmail)).toEqual(true);
     expect((await testconnection.server.db.getChannelModerators(95))!.has('user@email.com')).toEqual(true);
@@ -1182,15 +1184,24 @@ describe('Client make moderator', () => {
       method: 'login',
       password: '123',
     };
-    
+
     await testconnection3.onClientLoginRequest(ws20, login3);
+
+    const joinRequest2: ChannelAskToJoinRequest = {
+      id: 6,
+      method: 'channelJoinRequest',
+      email: 'test@email.com',
+      channel_id: 95,
+    };
 
     const join2: ChannelJoinRequest = {
       id: 10,
       method: 'channelJoin',
-      email: 'test@email.com',
+      joiningEmail: 'test@email.com',
+      activeEmail: 'userA',
       channel_id: 95,
     };
+    await testconnection3.onClientChannelAskToJoinRequest(ws22, joinRequest2);
     await testconnection3.onClientChannelJoinRequest(ws22, join2);
     expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
 
@@ -1234,14 +1245,14 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
 
-    const joinBannedUser: ChannelJoinRequest = {
+    const joinRequestBannedUser: ChannelAskToJoinRequest = {
       id: 14,
-      method: 'channelJoin',
+      method: 'channelJoinRequest',
       email: 'test@email.com',
       channel_id: 95,
     };
-    await testconnection3.onClientChannelJoinRequest(ws20, joinBannedUser);
-    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
+    await testconnection3.onClientChannelAskToJoinRequest(ws20, joinRequestBannedUser);
+    expect((await testconnection.server.db.getJoinRequests(95))!.has('test@email.com')).toEqual(false);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
 
     const channelSwitchBanned: ChannelSwitchRequest = {
@@ -1265,8 +1276,8 @@ describe('Client make moderator', () => {
     await testconnection.onClientUnBanUserRequest(ws20, unban);
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
 
-    await testconnection.onClientChannelJoinRequest(ws20, joinBannedUser); //zou nu wel moeten werken want unbanned
-    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(true);
+    await testconnection.onClientChannelAskToJoinRequest(ws20, joinRequestBannedUser); //zou nu wel moeten werken want unbanned
+    expect((await testconnection.server.db.getJoinRequests(95))!.has('test@email.com')).toEqual(true);
 
     const sendMessage: MessageSendRequest = {
       method: 'sendMessage',
@@ -1288,7 +1299,6 @@ describe('Client make moderator', () => {
     await testconnection.onClientMessage(ws20, sendMessage2);
     await testconnection3.onClientMessage(ws20, sendMessage);
     const channelmessages0 = (await testconnection.server.db.getChannel(95))!.messagesIDs;
-    console.log(channelmessages0);
 
     const removemessages: RemoveMessagesRequest = {
       id: 16,
@@ -1299,9 +1309,8 @@ describe('Client make moderator', () => {
 
     await testconnection.onClientRemoveMessagesRequest(ws20, removemessages);
     const channelmessages = (await testconnection.server.db.getChannel(95))!.messagesIDs;
-    console.log(channelmessages);
     for (const messageID of channelmessages) {
       expect((await testconnection.server.db.getMessage(messageID))?._senderID === 'test@email.com').toEqual(false);
-    }*/
+    }
   });
 });
