@@ -69,6 +69,10 @@ export class Channel {
     return new Set(this.#bannedUsers);
   }
 
+  get joinRequests(): Set<string> {
+    return new Set(this.#joinRequests);
+  }
+
   /**
    * Returns a JSON representation of this object
    */
@@ -183,6 +187,27 @@ export class Channel {
       return true;
     }
     return false;
+  }
+  /**
+   * Adds a join request to this Channel
+   * @param email The email of the User [KEY]
+   * @returns TRUE if Succesfull, else FALSE
+   */
+  addJoinRequest(email: string): boolean {
+    if (!this.#joinRequests.has(email)) {
+      this.#joinRequests = this.#joinRequests.add(email);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Removes a join request from this Channel
+   * @param email The email of the user [KEY]
+   * @returns TRUE if Succesfull, else FALSE
+   */
+  removeJoinRequest(email: string): boolean {
+    return this.#joinRequests.delete(email);
   }
 
   /**

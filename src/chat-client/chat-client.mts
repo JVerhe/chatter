@@ -13,7 +13,13 @@ import { doDecompression } from '../compression/compression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
-import { createChannelsOverview, printReceivedFileMessage, printReceivedTextMessage } from './visualization.mjs';
+import {
+  createChannelsOverview,
+  printJoinRequestAccepted,
+  printReceivedFileMessage,
+  printReceivedJoinRequest,
+  printReceivedTextMessage,
+} from './visualization.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -81,8 +87,15 @@ async function sortRequest(inputRequest: string) {
       sortResponse(resp);
       break;
     }
-    case '\\join': {
-      const resp = await conn.channelJoin(Number(inputRequest.split(' ')[1]) || -1);
+    case '\\joinRequest': {
+      const resp = await conn.channelJoinRequest(Number(inputRequest.split(' ')[1]) || -1);
+      sortResponse(resp);
+      break;
+    }
+    case '\\acceptRequest': {
+      const channel_id = Number(inputRequest.split(' ')[1]) || -1;
+      const joiningEmail = String(inputRequest.split(' ')[2]) || '';
+      const resp = await conn.channelJoin(channel_id, joiningEmail);
       sortResponse(resp);
       break;
     }
@@ -111,30 +124,35 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     case '\\lookup': {
-      const date = inputRequest.split(' ')[1];
-      if (typeof date === 'undefined') {
+      const datum = inputRequest.split(' ')[1];
+      if (typeof datum === 'undefined') {
         console.error('> You did not pass a date argument.');
       } else {
-        const messages = await conn.lookupMessages(new Date(date));
-        console.log('> Here are the messages you were looking for:');
-        for (const msg of messages.messages) {
-          switch (msg.message_type) {
-            case 'TextMessage':
-              console.log(
-                'Message from %s at %o: %s',
-                msg.senderNick,
-                new Date(msg.sendAtUtcTimestamp).toString(),
-                msg.text,
-              );
-              break;
-            case 'FileMessage':
-              console.log(
-                'File from %s at %o with id: %s',
-                msg.senderNick,
-                new Date(msg.sendAtUtcTimestamp).toString(),
-                msg.id,
-              );
-              break;
+        const date = new Date(datum);
+        if (isNaN(date.getTime())) {
+          console.error('> You did not pass a valid date argument');
+        } else {
+          const messages = await conn.lookupMessages(date);
+          console.log('> Here are the messages you were looking for:');
+          for (const msg of messages.messages) {
+            switch (msg.message_type) {
+              case 'TextMessage':
+                console.log(
+                  'Message from %s at %o: %s',
+                  msg.senderNick,
+                  new Date(msg.sendAtUtcTimestamp).toString(),
+                  msg.text,
+                );
+                break;
+              case 'FileMessage':
+                console.log(
+                  'File from %s at %o with id: %s',
+                  msg.senderNick,
+                  new Date(msg.sendAtUtcTimestamp).toString(),
+                  msg.id,
+                );
+                break;
+            }
           }
         }
       }
@@ -153,7 +171,7 @@ async function sortRequest(inputRequest: string) {
         const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
         sortResponse(resp);
       } catch (error) {
-        console.log(error);
+        console.log('> Something went wrong, try checking if your filepaths is correct.');
       }
       break;
     }
@@ -282,13 +300,13 @@ function sortResponse(resp: ServerResponse): void {
         console.log('> ChannelID already corresponds to an existing channel.');
         break;
       } else if (resp.result === 'nonExistingChannel') {
-        console.log('> Cannot join this channel because it does not exist.');
+        console.log('> This channel does not exist.');
         break;
       } else if (resp.result === 'notJoined') {
         console.log('> You have not joined this channel yet.');
         break;
       } else if (resp.result === 'alreadyInChannel') {
-        console.log('> You already joined this channel.');
+        console.log('> User already joined this channel.');
         break;
       } else if (resp.result === 'notInChannel') {
         console.log('> You are currently not in a channel.');
@@ -303,6 +321,22 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'success': {
       // send message
+      break;
+    }
+    case 'accept_success': {
+      console.log('> Request accepted.');
+      break;
+    }
+    case 'invalid_joining_email': {
+      console.log('> This email has not sent a join request in this channel.');
+      break;
+    }
+    case 'already_in_channel': {
+      console.log('> You already joined the channel.');
+      break;
+    }
+    case 'already_in_joinRequests': {
+      console.log('> You already sent a join request.');
       break;
     }
     case 'signup_success': {
@@ -338,6 +372,12 @@ function sortResponse(resp: ServerResponse): void {
       const [channels, numberOfMessages, channelID] = returnvalues as [string[], number[], number];
       console.log(`> Created and joined a new channel with channelID ${channelID}.`);
       createChannelsOverview(channels, numberOfMessages);
+      break;
+    }
+    case 'join_request_success': {
+      const channelID = resp.result;
+      assert(typeof channelID === 'number');
+      console.log(`> Join request sent for the channel with channelID ${channelID}.`);
       break;
     }
     case 'join_success': {
@@ -430,8 +470,8 @@ function sortResponse(resp: ServerResponse): void {
           console.log(err);
         }
 
-        writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
-        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
+        writeToNewFile('assets/txtfiles/DEMO/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/DEMO/.`);
       }
       break;
     }
@@ -460,6 +500,17 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
     case 'newFileMessage':
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
       break;
+    case 'newJoinRequest':
+      printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.channel_index, notif.joiningEmail);
+      break;
+    case 'newJoinRequestAccepted':
+      printJoinRequestAccepted(
+        notif.channel_name,
+        notif.channel_id,
+        notif.channel_index,
+        notif.joiningEmail,
+        notif.acceptingName,
+      );
   }
 });
 

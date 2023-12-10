@@ -1,4 +1,4 @@
-//author: Florian De Smedt, Schraepen Tom
+//author: Florian De Smedt, Schraepen Tom, Borry Thomas
 //date: 30/10/2023
 
 export class User {
@@ -9,6 +9,7 @@ export class User {
   #channelIDs: Set<number>;
   #selfDestructAtUtcTimestamp: Date;
   #notified: boolean;
+  #joinRequests: Set<number>;
   #activeChannel: number | null;
 
   /**
@@ -20,6 +21,7 @@ export class User {
    * @param channelIDs The IDs of the channels where the user has access to
    * @param selfDestructAtUtcTimestamp The timestamp when the user should be deleted from the database
    * @param notified If the nearly-expired user got notified, default FALSE
+   * @param joinRequests The active join requests of the user
    * @param activeChannel [OPTIONAL] The currently active channel of the User. If not set, or if activeChannel is not in channelIDs, it is NULL by default
    */
   constructor(
@@ -39,6 +41,7 @@ export class User {
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
     this.#notified = notified;
+    this.#joinRequests = new Set<number>();
     if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
       this.#activeChannel = activeChannel;
     } else {
@@ -174,6 +177,25 @@ export class User {
   }
 
   /**
+   * Returns the active join requests of a user
+   */
+  get joinRequests(): Set<number> {
+    return new Set(this.#joinRequests);
+  }
+
+  addJoinRequest(channelID: number): boolean {
+    if (!this.#joinRequests.has(channelID)) {
+      this.#joinRequests.add(channelID);
+      return true;
+    }
+    return false;
+  }
+
+  removeJoinRequest(channelID: number): boolean {
+    return this.#joinRequests.delete(channelID);
+  }
+
+  /**
    * Returns a JSON representation of the USER object
    */
   toJSON() {
@@ -186,6 +208,7 @@ export class User {
       selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
       notified: this.#notified,
       activeChannel: this.#activeChannel,
+      joinRequests: Array.from(this.#joinRequests),
     };
   }
 

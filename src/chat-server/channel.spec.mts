@@ -181,4 +181,17 @@ describe('Channel', () => {
     expect(channel.removeMessage(4)).toEqual(false);
     expect(channel.removeMessage(2)).toEqual(true);
   });
+  it('addJoinRequest returns false if userID is already in channel', () => {
+    const user_id: Set<string> = new Set(['a@be', 'b@be', 'c@be']);
+    const message_id: number[] = new Array<number>(1, 2, 3);
+    const id: number = 500;
+    const display_name: string = 'main';
+
+    const channel = new Channel(id, user_id, message_id, display_name);
+
+    channel.addJoinRequest('Bart.Mertens@telenet.be');
+    expect(channel.joinRequests).toEqual(new Set(['Bart.Mertens@telenet.be']));
+    expect(channel.addJoinRequest('Bart.Mertens@telenet.be')).toEqual(false);
+    expect(channel.addUser('d@be')).toEqual(true);
+  });
 });
