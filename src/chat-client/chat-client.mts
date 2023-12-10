@@ -111,30 +111,35 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     case '\\lookup': {
-      const date = inputRequest.split(' ')[1];
-      if (typeof date === 'undefined') {
+      const datum = inputRequest.split(' ')[1];
+      if (typeof datum === 'undefined') {
         console.error('> You did not pass a date argument.');
       } else {
-        const messages = await conn.lookupMessages(new Date(date));
-        console.log('> Here are the messages you were looking for:');
-        for (const msg of messages.messages) {
-          switch (msg.message_type) {
-            case 'TextMessage':
-              console.log(
-                'Message from %s at %o: %s',
-                msg.senderNick,
-                new Date(msg.sendAtUtcTimestamp).toString(),
-                msg.text,
-              );
-              break;
-            case 'FileMessage':
-              console.log(
-                'File from %s at %o with id: %s',
-                msg.senderNick,
-                new Date(msg.sendAtUtcTimestamp).toString(),
-                msg.id,
-              );
-              break;
+        const date = new Date(datum);
+        if (isNaN(date.getTime())) {
+          console.error('> You did not pass a valid date argument');
+        } else {
+          const messages = await conn.lookupMessages(date);
+          console.log('> Here are the messages you were looking for:');
+          for (const msg of messages.messages) {
+            switch (msg.message_type) {
+              case 'TextMessage':
+                console.log(
+                  'Message from %s at %o: %s',
+                  msg.senderNick,
+                  new Date(msg.sendAtUtcTimestamp).toString(),
+                  msg.text,
+                );
+                break;
+              case 'FileMessage':
+                console.log(
+                  'File from %s at %o with id: %s',
+                  msg.senderNick,
+                  new Date(msg.sendAtUtcTimestamp).toString(),
+                  msg.id,
+                );
+                break;
+            }
           }
         }
       }
@@ -153,7 +158,7 @@ async function sortRequest(inputRequest: string) {
         const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
         sortResponse(resp);
       } catch (error) {
-        console.log(error);
+        console.log('> Something went wrong, try checking if your filepaths is correct.');
       }
       break;
     }
@@ -341,8 +346,8 @@ function sortResponse(resp: ServerResponse): void {
           console.log(err);
         }
 
-        writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
-        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/.`);
+        writeToNewFile('assets/txtfiles/DEMO/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+        console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/DEMO/.`);
       }
       break;
     }
