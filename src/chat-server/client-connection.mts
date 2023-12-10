@@ -390,6 +390,9 @@ export class ClientConnection {
     ) {
       this.sendResponse(req.id, 'invalid_joining_email');
       return;
+    } else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
       await this.server.db.addUserToChannel(req.joiningEmail, req.channel_id);
 
@@ -684,7 +687,7 @@ export class ClientConnection {
       return;
     }
     if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
-      this.sendResponse(req.id, 'other_moderator');
+      this.sendResponse(req.id, 'messages_from_other_moderator');
       return;
     }
     if (!(await this.server.db.userExists(req.email))) {
