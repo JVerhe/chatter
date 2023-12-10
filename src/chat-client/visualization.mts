@@ -4,6 +4,8 @@
 import { Channel } from '../chat-server/channel.mjs';
 import {
   createFileMessageInColorStyle,
+  createJoinRequestAcceptedInColorStyle,
+  createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printChannelInColorStyle,
   printMessageInColorStyle,
@@ -67,4 +69,27 @@ export function printReceivedFileMessage(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createFileMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, FileIndex);
+}
+
+export function printReceivedJoinRequest(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  JoiningEmail: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  createJoinRequestInColorStyle(channelName, channelID, color, 'underline', JoiningEmail);
+}
+
+export function printJoinRequestAccepted(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  JoiningEmail: string,
+  acceptingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  createJoinRequestAcceptedInColorStyle(channelName, channelID, color, 'underline', JoiningEmail, acceptingName);
 }

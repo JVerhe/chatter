@@ -27,7 +27,11 @@ export type NotificationHandler = (notification: ServerNotificationObject) => vo
 export class ServerConnection {
   static connect(addr: string, notificationHandler: NotificationHandler): Promise<ServerConnection> {
     return new Promise((resolve, _reject) => {
-      const ws = new WebSocket(addr);
+      const options = {
+        ssl: true,
+        rejectUnauthorized: false,
+      };
+      const ws = new WebSocket(addr, options);
       ws.on('open', () => {
         resolve(new ServerConnection(ws, notificationHandler));
       });
@@ -161,14 +165,24 @@ export class ServerConnection {
     return resp;
   }
 
-  async channelJoin(channel_id: number): Promise<ServerResponse> {
+  async channelJoinRequest(channel_id: number): Promise<ServerResponse> {
     const req = {
       channel_id,
       email: String(this.currentEmail),
     };
+    return await this.sendRequest('channelJoinRequest', req);
+  }
+
+  async channelJoin(channel_id: number, joiningEmail: string): Promise<ServerResponse> {
+    const req = {
+      channel_id: channel_id,
+      joiningEmail: joiningEmail,
+      activeEmail: String(this.currentEmail),
+    };
+
     const resp = await this.sendRequest('channelJoin', req);
-    if (resp.result_code === 'join_success') {
-      this.activeChannel = req.channel_id;
+    if (resp.result_code === 'accept_success') {
+      this.activeChannel = channel_id;
     }
     return resp;
   }

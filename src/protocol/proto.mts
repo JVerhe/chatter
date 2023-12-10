@@ -26,10 +26,16 @@ export const MessageSendRequest = BaseClientRequest.extend({
   message: z.string(),
   email: z.string(),
 });
+export const ChannelAskToJoinRequest = BaseClientRequest.extend({
+  method: z.literal('channelJoinRequest'),
+  channel_id: z.number(),
+  email: z.string(),
+});
 export const ChannelJoinRequest = BaseClientRequest.extend({
   method: z.literal('channelJoin'),
   channel_id: z.number(),
-  email: z.string(),
+  joiningEmail: z.string(),
+  activeEmail: z.string(),
 });
 export const ChannelLeaveRequest = BaseClientRequest.extend({
   method: z.literal('channelLeave'),
@@ -87,6 +93,7 @@ export type BaseClientRequest = z.infer<typeof BaseClientRequest>;
 export type LoginRequest = z.infer<typeof LoginRequest>;
 export type LogoutRequest = z.infer<typeof LogoutRequest>;
 export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
+export type ChannelAskToJoinRequest = z.infer<typeof ChannelAskToJoinRequest>;
 export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
 export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
@@ -104,6 +111,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   LogoutRequest,
   MessageSendRequest,
   ChannelJoinRequest,
+  ChannelAskToJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
   ChannelActiveRequest,
@@ -121,6 +129,7 @@ export interface IClientRequests {
   login: LoginRequest;
   logout: LogoutRequest;
   sendMessage: MessageSendRequest;
+  channelJoinRequest: ChannelAskToJoinRequest;
   channelJoin: ChannelJoinRequest;
   channelLeave: ChannelLeaveRequest;
   channelSwitch: ChannelSwitchRequest;
@@ -137,6 +146,10 @@ export interface IClientRequests {
 export const ServerResultCode = z.enum([
   // Default success is for messages
   'success',
+  'accept_success',
+  'invalid_joining_email',
+  'already_in_channel',
+  'already_in_joinRequests',
   'unknown_user',
   'invalid_password',
   'not_logged_in',
@@ -149,6 +162,7 @@ export const ServerResultCode = z.enum([
   'login_success',
   'logout_success',
   'create_success',
+  'join_request_success',
   'join_success',
   'leave_success',
   'switch_success',
@@ -229,9 +243,30 @@ export const NewFileMessageNotification = z.object({
 });
 export type NewFileMessageNotification = z.infer<typeof NewFileMessageNotification>;
 
+export const NewJoinRequestNotification = z.object({
+  notification_kind: z.literal('newJoinRequest'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  joiningEmail: z.string(),
+});
+export type NewJoinRequestNotification = z.infer<typeof NewJoinRequestNotification>;
+
+export const newJoinRequestAcceptedNotification = z.object({
+  notification_kind: z.literal('newJoinRequestAccepted'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  joiningEmail: z.string(),
+  acceptingName: z.string(),
+});
+export type newJoinRequestAcceptedNotification = z.infer<typeof newJoinRequestAcceptedNotification>;
+
 export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [
   NewMessageNotification,
   NewFileMessageNotification,
+  NewJoinRequestNotification,
+  newJoinRequestAcceptedNotification,
 ]);
 export type ServerNotificationObject = z.infer<typeof ServerNotificationObject>;
 
@@ -246,6 +281,8 @@ export type ServerNotification = z.infer<typeof ServerNotification>;
 export interface IServerNotifications {
   newMessage: NewMessageNotification;
   newFileMessage: NewFileMessageNotification;
+  newJoinRequest: NewJoinRequestNotification;
+  newJoinRequestAccepted: newJoinRequestAcceptedNotification;
 }
 
 export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);

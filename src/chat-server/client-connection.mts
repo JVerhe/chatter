@@ -12,6 +12,7 @@ import {
   ServerResponse,
   ServerResultCode,
   ChannelJoinRequest,
+  ChannelAskToJoinRequest,
   ChannelLeaveRequest,
   ChannelActiveRequest,
   ChannelAliveRequest,
@@ -82,6 +83,10 @@ export class ClientConnection {
           await this.onClientChannelJoinRequest(ws, req);
           break;
         }
+        case 'channelJoinRequest': {
+          await this.onClientChannelAskToJoinRequest(ws, req);
+          break;
+        }
         case 'channelLeave': {
           await this.onClientChannelLeaveRequest(ws, req);
           break;
@@ -140,8 +145,9 @@ export class ClientConnection {
     // }
 
     const ac = await this.server.db.getActiveChannel(req.email);
-    if (typeof ac === 'undefined') {
+    if (ac === null) {
       this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
+      return;
     }
     assert(typeof ac === 'number');
     const channelParticipants = await this.server.db.getChannelParticipants(ac);
@@ -160,7 +166,7 @@ export class ClientConnection {
       return;
     }
 
-    for (const client of this.server.connectedClients) {
+    for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentEmail !== null &&
         client.currentEmail !== this.currentEmail &&
@@ -205,6 +211,7 @@ export class ClientConnection {
 
     if (!password_correct) {
       this.sendResponse(req.id, 'invalid_password');
+      return;
     }
 
     if (password_correct) {
@@ -219,6 +226,12 @@ export class ClientConnection {
         this.currentEmail,
       );
       this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
+
+      //Send last Messages
+      const activeChannel = await this.server.db.getActiveChannel(req.email);
+      if (activeChannel !== null && activeChannel !== undefined) {
+        await this.sendLastMessages(activeChannel, this.currentEmail);
+      }
     }
   }
 
@@ -265,9 +278,9 @@ export class ClientConnection {
   }
 
   /**
-   * if this is the client's first joinedChannel, make this the active channel
+   * Make a request to join a channel
    */
-  async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
+  async onClientChannelAskToJoinRequest(_ws: IWebSocket, req: ChannelAskToJoinRequest): Promise<void> {
     // debug('Received channeljoin request: %o', req);
     if (this.currentEmail === null) {
       this.sendResponse(req.id, 'login required');
@@ -276,61 +289,156 @@ export class ClientConnection {
       //this.sendResponse(req.id, 'login required'); TODO: I have no idea why this code is even here, because this is always true
     } else if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
     }
     // The target channel must exist. The user is also not in the channel
     else if (!(await this.server.db.channelExists(req.channel_id))) {
       this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
-    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
-      await this.server.db.addUserToChannel(req.email, req.channel_id);
-      await this.server.db.setActiveChannel(req.email, req.channel_id);
-      const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
-        this.server,
-        this.currentEmail,
-      );
+      return;
+    }
+    // Email is already in channel
+    else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already_in_channel');
+    }
+    // Email is already in join requests
+    else if ((await this.server.db.getJoinRequests(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already_in_joinRequests');
+    } else {
+      await this.server.db.addUserToJoinRequests(req.email, req.channel_id);
+      this.sendResponse(req.id, 'join_request_success', req.channel_id);
 
-      this.sendResponse(req.id, 'join_success', UserChannelInformation.concat([req.channel_id]));
-
-      const messages: Message[] | undefined = await this.server.db.getChannelMessages(req.channel_id, 10);
-      if (messages === undefined) {
-        debug('Failed to get messages from channel with ID %d', req.channel_id);
+      const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+      if (typeof channelParticipants === 'undefined') {
+        this.sendResponse(req.id, 'invalid_channel_id');
         return;
       }
 
-      for (const i of messages.reverse()) {
-        if (i instanceof TextMessage) {
-          // Text Message
+      for (const client of Array.from(this.server.connectedClients)) {
+        if (
+          client.currentEmail !== null &&
+          client.currentEmail !== this.currentEmail &&
+          channelParticipants.has(client.currentEmail)
+        ) {
+          debug('Notified %o of new join request', client.currentEmail);
           const channelname = await this.server.db.getChannelDisplay(req.channel_id);
           assert(channelname !== undefined);
-          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
-          this.sendNotification('newMessage', {
-            author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
-            // deleted should not be selected, as the getUsername now returns Deleted User
+          const channels = await getChannelInformationOfUser(client.server, client.currentEmail);
+          client.sendNotification('newJoinRequest', {
             channel_name: channelname,
             channel_id: req.channel_id,
             channel_index: channels[0].indexOf(channelname),
-            contents: i.text,
+            joiningEmail: this.currentEmail,
           });
-        } else if (i instanceof FileMessage) {
-          // File Message
-          const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-          const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
-          assert(channelname !== undefined);
-          this.sendNotification('newFileMessage', {
-            author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
-            // deleted should not be selected, as the getUsername now returns Deleted User
-            channel_id: req.channel_id,
+        }
+      }
+    }
+  }
+
+  /**
+   * if this is the client's first joinedChannel, make this the active channel
+   */
+  async onClientChannelJoinRequest(_ws: IWebSocket, req: ChannelJoinRequest): Promise<void> {
+    // debug('Received channeljoin request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+
+      //} else if (typeof req.email !== 'string') {
+      //this.sendResponse(req.id, 'login required'); TODO: I have no idea why this code is even here, because this is always true
+    } else if (req.channel_id < 0) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
+    }
+    // The target channel must exist. The user is also not in the channel
+    else if (!(await this.server.db.channelExists(req.channel_id))) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+      return;
+    } else if (
+      req.joiningEmail === undefined ||
+      !(await this.server.db.getJoinRequests(req.channel_id))?.has(req.joiningEmail)
+    ) {
+      this.sendResponse(req.id, 'invalid_joining_email');
+      return;
+    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
+      await this.server.db.addUserToChannel(req.joiningEmail, req.channel_id);
+
+      await this.server.db.setActiveChannel(req.joiningEmail, req.channel_id);
+
+      this.sendResponse(req.id, 'accept_success');
+
+      const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+      assert(channelname !== undefined);
+      const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+      const acceptingName = await this.server.db.getUsername(this.currentEmail);
+      assert(acceptingName !== undefined);
+
+      const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+      if (typeof channelParticipants === 'undefined') {
+        this.sendResponse(req.id, 'invalid_channel_id');
+        return;
+      }
+      // Send response to the joining client and all other clients
+      for (const client of Array.from(this.server.connectedClients)) {
+        if (client.currentEmail !== null && channelParticipants.has(client.currentEmail)) {
+          client.sendNotification('newJoinRequestAccepted', {
             channel_name: channelname,
+            channel_id: req.channel_id,
             channel_index: channels[0].indexOf(channelname),
-            file_id: i._id,
+            joiningEmail: req.joiningEmail,
+            acceptingName: acceptingName,
           });
-        } else debug('Invalid message type!');
+          if (client.currentEmail !== null && client.currentEmail === req.joiningEmail) {
+            // Show Last Channel Messages to the joining user
+            await client.sendLastMessages(req.channel_id, this.currentEmail);
+            return;
+          }
+        }
       }
     } else {
       this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
       return;
     }
-    // Show Last Channel Messages
-    /* */
+  }
+
+  /**
+   * Helperfunction that sends the last messages
+   */
+  private async sendLastMessages(channelID: number, currentEmail: string): Promise<void> {
+    const messages: Message[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
+    if (messages === undefined) {
+      debug('Failed to get messages from channel with ID %d', channelID);
+      return;
+    }
+
+    for (const i of messages.reverse()) {
+      if (i instanceof TextMessage) {
+        // Text Message
+        const channelname = await this.server.db.getChannelDisplay(channelID);
+        assert(channelname !== undefined);
+        const channels = await getChannelInformationOfUser(this.server, currentEmail);
+        this.sendNotification('newMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_name: channelname,
+          channel_id: channelID,
+          channel_index: channels[0].indexOf(channelname),
+          contents: i.text,
+        });
+      } else if (i instanceof FileMessage) {
+        // File Message
+        const channelname = await this.server.db.getChannelDisplay(channelID);
+        const channels = await getChannelInformationOfUser(this.server, currentEmail);
+        assert(channelname !== undefined);
+        this.sendNotification('newFileMessage', {
+          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          // deleted should not be selected, as the getUsername now returns Deleted User
+          channel_id: channelID,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
+          file_id: i._id,
+        });
+      } else debug('Invalid message type!');
+    }
   }
 
   /**
@@ -379,6 +487,8 @@ export class ClientConnection {
     } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       this.sendResponse(req.id, 'switch_success', req.channel_id);
+      // Send last Messages
+      await this.sendLastMessages(req.channel_id, this.currentEmail);
       return;
     } else {
       this.sendResponse(req.id, 'failure');
@@ -565,7 +675,7 @@ export class ClientConnection {
 
     const username = await this.server.db.getUsername(this.currentEmail);
     assert(username !== undefined);
-    for (const client of this.server.connectedClients) {
+    for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentEmail !== null &&
         client.currentEmail !== this.currentEmail &&

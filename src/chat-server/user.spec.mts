@@ -101,11 +101,11 @@ describe('User', () => {
       2,
     );
     expect(JSON.stringify(user)).toEqual(
-      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","notified":true,"activeChannel":2}',
+      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","notified":true,"activeChannel":2,"joinRequests":[]}',
     );
     user.setActiveChannel(null);
     expect(JSON.stringify(user)).toEqual(
-      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","notified":true,"activeChannel":null}',
+      '{"username":"Bart","email":"bart.mertens@telenet.be","lastSeenUtcTimestamp":"+275760-09-13T00:00:00.000Z","hashedPass":"abc","channelIDs":[2,3],"selfDestructAtUtcTimestamp":"+212383-03-23T20:26:40.000Z","notified":true,"activeChannel":null,"joinRequests":[]}',
     );
   });
   it('clones correctly', () => {
@@ -188,5 +188,33 @@ describe('User', () => {
     expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.addChannelID(2)).toEqual(false);
     expect(user.addChannelID(4)).toEqual(true);
+  });
+  it('add and removes join request correctly', () => {
+    const userName = 'Bart';
+    const email = 'bart.mertens@telenet.be';
+    const testDate1 = new Date(8.64e15);
+    const testDate2 = new Date(6.64e15);
+    const lastSeenUtcTimestamp = testDate1;
+    const hashedPass = 'abc';
+    const channelIds = new Set([2, 3]);
+    const selfDestructAtUtcTimestamp = testDate2;
+    const user: User = new User(
+      userName,
+      email,
+      lastSeenUtcTimestamp,
+      hashedPass,
+      channelIds,
+      selfDestructAtUtcTimestamp,
+      false,
+      3,
+    );
+    user.addJoinRequest(1);
+    expect(user.joinRequests).toEqual(new Set([1]));
+    user.addJoinRequest(4);
+    expect(user.joinRequests).toEqual(new Set([1, 4]));
+    user.removeJoinRequest(1);
+    expect(user.joinRequests).toEqual(new Set([4]));
+    user.removeJoinRequest(4);
+    expect(user.joinRequests).toEqual(new Set());
   });
 });
