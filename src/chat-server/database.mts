@@ -1,4 +1,4 @@
-//author: Tom Schraepen, Robbe Titeca
+//author: Tom Schraepen, Robbe Titeca, Borry Thomas
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
@@ -27,7 +27,8 @@ export class Database implements DatabaseInterface {
     this.#nextMessageIndex = 0;
 
     // Cron
-    this.#cronjob = new CronJob('* * * * *', async () => await this.tick());
+    this.#cronjob = new CronJob('0 0 * * * *', async () => await this.tick());
+    this.#cronjob.start();
 
     this.#mailTransporter = nodemailer.createTransport({
       service: 'gmail',
@@ -58,8 +59,8 @@ export class Database implements DatabaseInterface {
       await this.#mailTransporter.sendMail({
         from: 'Chatter',
         to: email,
-        subject: 'Test',
-        text: 'This is a test.',
+        subject: 'CodeConvo',
+        text: 'Dear user,\n\nyour CodeConvo account wil be terminated soon if you do not log in.\n\n-The CodeConvo team',
       });
     } catch {
       return false;
@@ -156,6 +157,7 @@ export class Database implements DatabaseInterface {
   }
 
   async tick(): Promise<void> {
+    //console.log('tick');
     await this.verifyUsers();
     await this.removeEmptyChannels();
   }
@@ -171,6 +173,7 @@ export class Database implements DatabaseInterface {
     channelIDs: z.number().array(),
     selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
     notified: z.boolean(),
+    joinRequests: z.number().array(),
     activeChannel: z.number().or(z.null()),
   });
 
@@ -195,6 +198,7 @@ export class Database implements DatabaseInterface {
     userIDs: z.string().array(),
     messageIDs: z.number().array(),
     displayName: z.string(),
+    joinRequests: z.string().array(),
   });
 
   async loadDB(path: string): Promise<boolean> {
@@ -385,7 +389,7 @@ export class Database implements DatabaseInterface {
 
   async removeUser(email: string, save: boolean = true, purge: boolean = false): Promise<boolean> {
     // We need to ensure CONSISTENCY
-    // Users should be removed from the Channel userIDs as well
+    // Users should be removed from the Channel userIDs and Channel joinrequests as well
 
     // Does the User exist? Else FALSE
     if (!this.#users.has(email)) return false;
@@ -438,6 +442,10 @@ export class Database implements DatabaseInterface {
         if (channel.userIDs.size === 0) {
           await this.removeChannel(channel.id, false);
         }
+      }
+      // Remove all the join requests of the user
+      for (const channel of this.#channels.values()) {
+        channel.removeJoinRequest(email);
       }
     }
 
@@ -551,6 +559,7 @@ export class Database implements DatabaseInterface {
   }
 
   async verifyUsers(): Promise<Set<string>> {
+    //console.log('verifying users');
     const result = new Set<string>();
     const userWarningms = 1000 * 60 * 60 * 24 * 5; // Currenly 5 days
 
@@ -614,6 +623,16 @@ export class Database implements DatabaseInterface {
       }
     }
 
+    for (const userID of channel.joinRequests) {
+      if (this.#users.has(userID)) {
+        this.#users.get(userID)!.removeJoinRequest(id);
+        channel.removeJoinRequest(userID);
+      } else {
+        // Case INCONSISTENCY: User in Channel did not exist
+        console.error('CON-ERROR: Expected User ' + userID + ' when removing Channel ' + String(id));
+      }
+    }
+
     // Delete the Channel after ensuring Consistency
     this.#channels.delete(id);
     // Save the modified Database if requested, TRUE by default
@@ -637,17 +656,56 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
-  async addUserToChannel(email: string, id: number): Promise<boolean> {
+  getJoinRequests(channelID: number): Promise<Set<string> | undefined> {
+    if (this.#channels.has(channelID)) return Promise.resolve(this.#channels.get(channelID)!.joinRequests);
+    return Promise.resolve(undefined);
+  }
+
+  async addUserToJoinRequests(email: string, channelId: number): Promise<boolean> {
     // Return FALSE if the User or Channel do not exist
     if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channelId)) return false;
+    if ((await this.getChannelParticipants(channelId))!.has(email)) return false;
+    // Add User to join request and vice versa
+    const success_U = this.#users.get(email)!.addJoinRequest(channelId);
+    const success_C = this.#channels.get(channelId)!.addJoinRequest(email);
+    if (success_U !== success_C) {
+      // Case INCONSISTENCY: User was already in join request, but not vice versa
+      console.error(
+        'CON-ERROR: Unexpected User ' + email + ' already in join requests ' + String(channelId) + ' or vice versa',
+      );
+    }
+    // Save the changes of this.#users and this.#channels, return TRUE
+    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
+  }
+
+  async addUserToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist or if user not in join requests (unless the first user)
+    if (!this.#users.has(email)) return false;
     if (!this.#channels.has(id)) return false;
+    if (!(await this.getJoinRequests(id))!.has(email) && this.#channels.get(id)?.userIDs.size !== 0) return false;
 
     // Add User to Channel and Channel to User
     const success_U = this.#users.get(email)!.addChannelID(id);
     const success_C = this.#channels.get(id)!.addUser(email);
+
     if (success_U !== success_C) {
       // Case INCONSISTENCY: User was already in Channel, but not vice versa
       console.error('CON-ERROR: Unexpected User ' + email + ' already in Channel ' + String(id) + ' or vice versa');
+    }
+
+    if (!(this.getChannelParticipants.length === 0)) {
+      // remove User and Channel from join request if not the first user in the channel
+      const success_U2 = this.#users.get(email)!.removeJoinRequest(id);
+      const success_C2 = this.#channels.get(id)!.removeJoinRequest(email);
+      if (success_U2 !== success_C2) {
+        // Case INCONSISTENCY: User was already in Channel, but not vice versa
+        console.error(
+          'CON-ERROR: Unexpected User ' + email + ' already in join requests ' + String(id) + ' or vice versa',
+        );
+      }
     }
 
     // Save the changes of this.#users and this.#channels, return TRUE
@@ -727,6 +785,10 @@ export class Database implements DatabaseInterface {
     const result = new Set<number>();
     for (const channel of this.#channels.values()) {
       if (channel.userIDs.size === 0) {
+        // Remove the join requests for this channel
+        for (const email of channel.joinRequests) {
+          this.#users.get(email)!.removeJoinRequest(channel.id);
+        }
         // The Channel has no Users, thus remove it (without saving)
         const success = await this.removeChannel(channel.id, false);
         if (!success) {
@@ -939,6 +1001,7 @@ export class Database implements DatabaseInterface {
 
     await DB.addUserToChannel('userA', 1);
     await DB.addUserToChannel('userA', 2);
+    await DB.addUserToJoinRequests('userB', 1);
     await DB.addUserToChannel('userB', 1);
 
     await DB.setActiveChannel('userA', 1);

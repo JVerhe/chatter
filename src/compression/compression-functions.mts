@@ -110,18 +110,32 @@ export function createByteStream(
   valueToBitRepresentation: Map<string, number[]>,
 ): [Uint8Array, number] {
   const byteLength = 8;
-  let bitStream: number[] = [];
+  let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
   let bitStreamLength = 0;
+  let progress = 1;
+  const logPercentageInterval = 0.05;
+  let progressMark = 0.05;
   for (const char of inputstring) {
-    bitStreamLength += valueToBitRepresentation.get(char)!.length;
-    bitStream = [...bitStream, ...valueToBitRepresentation.get(char)!];
+    const bitRepresentation = valueToBitRepresentation.get(char)!;
+    for (const bit of bitRepresentation) {
+      bitStream[bitStreamLength] = bit;
+      bitStreamLength += 1;
+    }
+    if (progress / inputstring.length > progressMark) {
+      // Give information about the compression proces
+      process.stdout.write(' - ' + progressMark.toFixed(2) + '%');
+      progressMark += logPercentageInterval;
+    }
+    progress++;
   }
+  bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
   if (bitStreamLength % byteLength === 0) {
     byteStreamLength = bitStreamLength / byteLength;
   } else {
     byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
   }
+
   const byteStream = new Uint8Array(byteStreamLength);
   modifyBytes(bitStream, byteStream);
 
@@ -138,17 +152,29 @@ export function createMessage(
   bitrepresentationToValue: Map<number[], string>,
   bitStreamLength: number,
 ): string {
+  const byteLength = 8;
   let message = '';
-  let bitRepresentation: number[] = [];
+  const bitRepresentation: number[] = new Array<number>(byteLength);
   const bitStream = readBytes(bitStreamLength, byteStream);
+  let i = 0;
+  let progress = 1;
+  const logPercentageInterval = 0.05;
+  let progressMark = 0.05;
   for (const bit of bitStream) {
-    bitRepresentation = [...bitRepresentation, ...[bit]];
-    const informationOfCharacters = getInformationOfCharacters(bitRepresentation, bitrepresentationToValue);
+    bitRepresentation[i] = bit;
+    i++;
+    const informationOfCharacters = getInformationOfCharacters(bitRepresentation.slice(0, i), bitrepresentationToValue);
     const isCharacter = informationOfCharacters[0];
-    const character = informationOfCharacters[1];
+    if (progress / bitStreamLength > progressMark) {
+      // Give information about the compression proces
+      process.stdout.write(' - ' + progressMark.toFixed(2) + '%');
+      progressMark += logPercentageInterval;
+    }
+    progress++;
     if (isCharacter) {
+      const character = informationOfCharacters[1];
       message += character;
-      bitRepresentation = [];
+      i = 0;
     }
   }
   return message;

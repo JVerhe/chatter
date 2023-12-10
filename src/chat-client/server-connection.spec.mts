@@ -5,6 +5,7 @@ import {
   AskFileRequest,
   ChannelActiveRequest,
   ChannelAliveRequest,
+  ChannelAskToJoinRequest,
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
@@ -168,22 +169,38 @@ describe('ServerConnection', () => {
     mockWs.receive(JSON.stringify(response));
     await created;
   });
+  it('channelJoinRequest', async () => {
+    const channelId = 42;
+
+    const [jsonPromise, _mockWsServer] = setupMockServer('ws://joinRequestChannel');
+
+    const [serverConnection, mockWs] = await connectMock('ws://joinRequestChannel', (_notification) => {});
+    const joinRequest = serverConnection.channelJoinRequest(channelId);
+    const json = await jsonPromise;
+    const request = ChannelAskToJoinRequest.parse(json);
+
+    expect(request.channel_id).toEqual(channelId);
+
+    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'join_request_success' };
+    mockWs.receive(JSON.stringify(response));
+    await joinRequest;
+  });
   it('channelJoin', async () => {
     const channelId = 42;
+    const email = 'userA@';
 
     const [jsonPromise, _mockWsServer] = setupMockServer('ws://joinChannel');
 
     const [serverConnection, mockWs] = await connectMock('ws://joinChannel', (_notification) => {});
-    const joined = serverConnection.channelJoin(channelId);
+    const join = serverConnection.channelJoin(channelId, email);
     const json = await jsonPromise;
-    // console.log(json);
     const request = ChannelJoinRequest.parse(json);
 
-    expect(request.channel_id).toEqual(channelId);
+    expect(request.joiningEmail).toEqual(email);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'join_success' };
     mockWs.receive(JSON.stringify(response));
-    await joined;
+    await join;
   });
   it('channelLeave', async () => {
     const testEmail = 'example@example.com';

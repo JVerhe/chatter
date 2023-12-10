@@ -20,13 +20,16 @@ export function modifyBytes(bits: number[], dataArray: Uint8Array) {
  */
 export function readBytes(bitStreamLength: number, dataArray: Uint8Array): number[] {
   const byteLength = 8;
-  let bitStream: number[] = [];
-  for (let i = 0; i < bitStreamLength; i++) {
+  const bitStream: number[] = new Array<number>(bitStreamLength);
+  let i = 0;
+  while (i < bitStreamLength) {
     const byteIndex = Math.floor(i / byteLength);
     const bitIndex = i % byteLength;
     const bit = getBit(7 - bitIndex, byteIndex, dataArray);
-    bitStream = [...bitStream, ...[bit]];
+    bitStream[i] = bit;
+    i++;
   }
+  bitStream.slice(0, i);
   return bitStream;
 }
 
