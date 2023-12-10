@@ -292,12 +292,41 @@ export interface DatabaseInterface {
   getChannelDisplay(id: number): Promise<string | undefined>;
 
   /**
+   * Returns the moderators of the given Channel
+   * @param id The Channel ID
+   * @returns The Set of moderators, or UNDEFINED if the Channel does not exists
+   */
+  getChannelModerators(id: number): Promise<Set<string> | undefined>;
+  /**
+   * Returns the moderators of the given Channel
+   * @param id The ChannelID
+   * @returns The Set of banned users of the given channel, or UNDEFINED if the channel does not exists
+   */
+  getChannelBannedUsers(id: number): Promise<Set<string> | undefined>;
+
+  /**
    * Grants a certain User access to a Channel. The email and the ID should exist
    * @param email The email of the User [KEY]
    * @param id The Channel ID [KEY]
    * @returns TRUE if the User was succesfully granted access to the Channel, else FALSE
    */
   addUserToChannel(email: string, id: number): Promise<boolean>;
+
+  /**
+   * Makes a certain user a moderator of the channel. The email and the ID should exist.
+   * The email should be a user of the channel
+   * @param email The email of the user that should become moderator
+   * @param id The Channel ID [KEY]
+   * @returns TRUE if the User was succesfully promoted to moderator, else false
+   */
+  addModeratorToChannel(email: string, id: number): Promise<boolean>;
+  /**
+   * Adds a user to the set of users banned from the channel
+   * @param email The email of the user that should become banned from the channel
+   * @param id The Channel ID
+   * @returns TRUE if the User was succesfully added to the banned users
+   */
+  addBannedUserToChannel(email: string, id: number): Promise<boolean>;
 
   /**
    * Revokes access from a certain User to a Channel.
@@ -309,6 +338,28 @@ export interface DatabaseInterface {
    * @returns TRUE is the access was succesfully revoked from the User, else FALSE
    */
   removeUserFromChannel(email: string, id: number): Promise<boolean>;
+  /**
+   * Removes the user with the given email from the set of moderators
+   * The email and channel_id should exist and the user should be a moderator
+   * @param email
+   * @param channel_id
+   * @returns TRUE if the user was successfully removed from moderators, else False
+   */
+  removeModeratorFromChannel(email: string, channel_id: number): Promise<boolean>;
+  /**
+   *
+   * @param email removes the user with the given email from the set of banned users
+   * @param channel_id
+   * @returns TRUE if the user was succesfully removed, else FALSE
+   */
+  removeBannedUserFromChannel(email: string, channel_id: number): Promise<boolean>;
+  /**
+   * Removes the messages of the given user in the given channel
+   * @param email the user whose messages will be removed
+   * @param channel_id the channel in whitch the messages will be removed
+   * @returns TRUE if succesfully removed messages,else False
+   */
+  removeMessagesOfUserInChannel(email: string, channel_id: number): Promise<boolean>;
 
   /**
    * Changes the Display name of a certain Channel. The Channel should exist

@@ -1,4 +1,4 @@
-// @author Briek Morel, Alec Van Deuren, Kobus Michielsen, Thomas Borry, Jens Verherstraeten
+// @author Briek Morel, Alec Van Deuren, Kobus Michielsen, Thomas Borry, Jens Verherstraeten, Laurens Lempens
 // @date 2023-12-01
 
 import readline from 'node:readline';
@@ -181,6 +181,50 @@ async function sortRequest(inputRequest: string) {
       sortResponse(resp);
       break;
     }
+    case '\\makemoderator': {
+      const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.makeModerator(id, email);
+      sortResponse(res);
+      break;
+    }
+    case '\\ban': {
+      const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.banUser(id, email);
+      sortResponse(res);
+      break;
+    }
+    case '\\unban': {
+      const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.unBanUser(id, email);
+      sortResponse(res);
+      break;
+    }
+    case '\\removemessages': {
+      const id = Number(inputRequest.split(' ')[1]);
+      if (Number.isNaN(id)) {
+        console.log('invalid channel ID');
+        break;
+      }
+      const email = String(inputRequest.split(' ')[2]);
+      const res = await conn.removeMessages(id, email);
+      sortResponse(res);
+      break;
+    }
     default: {
       const resp = await conn.sendMessage(inputRequest);
       sortResponse(resp);
@@ -217,6 +261,35 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'invalid_channel_name': {
       console.log('> Give a channel name.');
+      break;
+    }
+    case 'already moderator': {
+      console.log('> user is already a moderator');
+      break;
+    }
+    case 'banned from this channel': {
+      console.log('> You are banned from this channel');
+      break;
+    }
+    case 'notInChannel': {
+      console.log('> You are currently not in a channel.');
+      break;
+    }
+    case 'unban_succes': {
+      console.log('> user unbanned from the channel');
+      break;
+    }
+    case 'removed_messages_from_user_in_channel_succes': {
+      console.log('> The Messages of this user have been removed successfully');
+      break;
+    }
+    case 'other_moderator': {
+      console.log('> other user is a moderator');
+      break;
+    }
+
+    case 'invalid action': {
+      console.log('>invalid action');
       break;
     }
     case 'invalid_channel_id': {
@@ -353,6 +426,22 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'lookup_success': {
       console.log(resp.result);
+      break;
+    }
+    case 'ban_success': {
+      console.log('user banned from the channel');
+      break;
+    }
+    case 'not_banned': {
+      console.log('this user is not banned from the channel');
+      break;
+    }
+    case 'made_moderator_success': {
+      console.log('user was made moderator of the channel');
+      break;
+    }
+    case 'moderator_required': {
+      console.log('only moderators can do this');
       break;
     }
     case 'sendfile_succes': {

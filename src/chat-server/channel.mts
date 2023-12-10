@@ -1,4 +1,4 @@
-//author: Tom Schraepen, Borry Thomas
+//author: Tom Schraepen, Laurens Lempens
 //date: 30/10/2023
 
 export class Channel {
@@ -6,7 +6,8 @@ export class Channel {
   #userIDs: Set<string>;
   #messageIDs: number[];
   #displayName: string;
-  #joinRequests: Set<string>;
+  #moderators: Set<string>;
+  #bannedUsers: Set<string>;
 
   /**
    * Creates a CHANNEL object
@@ -14,14 +15,23 @@ export class Channel {
    * @param userIDs The IDs of the users which have access to this channel
    * @param messageIDs The IDS of the messages send in this channel
    * @param displayName The display-name of the Channel
-   * @param joinRequests The emails that want to join the channel
+   * @param moderators The moderators of the channel
+   * @param bannedUsers The users banned from the channel
    */
-  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string) {
+  constructor(
+    id: number,
+    userIDs: Set<string>,
+    messageIDs: number[],
+    displayName: string,
+    moderators: Set<string>,
+    bannedUsers: Set<string>,
+  ) {
     this.#id = id;
     this.#userIDs = new Set(userIDs);
     this.#messageIDs = messageIDs.slice();
     this.#displayName = displayName;
-    this.#joinRequests = new Set<string>();
+    this.#moderators = new Set(moderators);
+    this.#bannedUsers = new Set(bannedUsers);
   }
 
   /**
@@ -51,6 +61,13 @@ export class Channel {
   get displayName(): string {
     return this.#displayName;
   }
+  get moderators(): Set<string> {
+    return new Set(this.#moderators);
+  }
+
+  get bannedUsers(): Set<string> {
+    return new Set(this.#bannedUsers);
+  }
 
   get joinRequests(): Set<string> {
     return new Set(this.#joinRequests);
@@ -65,7 +82,8 @@ export class Channel {
       userIDs: Array.from(this.#userIDs),
       messageIDs: this.#messageIDs,
       displayName: this.#displayName,
-      joinRequests: Array.from(this.#joinRequests),
+      moderators: Array.from(this.#moderators),
+      bannedUsers: Array.from(this.#bannedUsers),
     };
   }
 
@@ -89,6 +107,30 @@ export class Channel {
     }
     return false;
   }
+  /**
+   * Adds a  moderator to the channel
+   * @param email email of the user who will become moderator
+   * @returns TRUE if succesfull, else FALSE
+   */
+  addModerator(email: string): boolean {
+    if (!this.#moderators.has(email)) {
+      this.#moderators = this.#moderators.add(email);
+      return true;
+    }
+    return false;
+  }
+  /**
+   * Adds a banned user to the channel
+   * @param email emails of the user banned from the channel
+   * @returns
+   */
+  addBannedUser(email: string): boolean {
+    if (!this.#bannedUsers.has(email)) {
+      this.#bannedUsers = this.#bannedUsers.add(email);
+      return true;
+    }
+    return false;
+  }
 
   /**
    * Removes a User from this Channel
@@ -96,7 +138,29 @@ export class Channel {
    * @returns TRUE if Succesfull, else FALSE
    */
   removeUser(email: string): boolean {
+    if (this.#moderators.has(email)) {
+      this.#moderators.delete(email);
+    } // moderators may not contain a removed user
     return this.#userIDs.delete(email);
+  }
+
+  /**
+   * Removes a User from this the set of moderators of the channel
+   * @param email  the email of the user
+   * @returns  TRUE if Succesfull, else FALSE
+   */
+
+  removeModerator(email: string): boolean {
+    return this.#moderators.delete(email);
+  }
+
+  /**
+   * Removes a user as banned from the channel
+   * @param email email of the user
+   * @returns TRUE if succesfull, else FALSE
+   */
+  removeBannedUser(email: string): boolean {
+    return this.#bannedUsers.delete(email);
   }
 
   /**
@@ -151,6 +215,13 @@ export class Channel {
    * @returns A clone of the Channel
    */
   clone(): Channel {
-    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName);
+    return new Channel(
+      this.#id,
+      this.#userIDs,
+      this.#messageIDs,
+      this.#displayName,
+      this.#moderators,
+      this.#bannedUsers,
+    );
   }
 }
