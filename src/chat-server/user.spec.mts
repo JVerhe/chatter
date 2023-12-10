@@ -22,7 +22,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       true,
-      new Set(),
       5,
     );
     expect(user.username).toEqual('Bart');
@@ -70,7 +69,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       false,
-      new Set(),
       3,
     );
     user.addChannelID(5);
@@ -100,7 +98,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       true,
-      new Set(),
       2,
     );
     expect(JSON.stringify(user)).toEqual(
@@ -128,7 +125,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       true,
-      new Set(),
     );
 
     const user_v2: User = user.clone();
@@ -160,7 +156,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       false,
-      new Set(),
     );
 
     user.setActiveChannel(2);
@@ -189,7 +184,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       false,
-      new Set(),
     );
     expect(user.channelIDs).toEqual(new Set([2, 3]));
     expect(user.addChannelID(2)).toEqual(false);
@@ -212,7 +206,6 @@ describe('User', () => {
       channelIds,
       selfDestructAtUtcTimestamp,
       false,
-      new Set(),
       3,
     );
     user.addJoinRequest(1);

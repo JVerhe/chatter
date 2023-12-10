@@ -249,7 +249,6 @@ export class Database implements DatabaseInterface {
           new Set(i.channelIDs),
           i.selfDestructAtUtcTimestamp,
           i.notified,
-          new Set(i.joinRequests),
           i.activeChannel,
         ),
       );
@@ -329,10 +328,7 @@ export class Database implements DatabaseInterface {
 
     // Initiate each Channel-object and add to this.#channels
     for (const i of parsed.data.channels) {
-      this.#channels.set(
-        i.id,
-        new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName, new Set(i.joinRequests)),
-      );
+      this.#channels.set(i.id, new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
     }
 
     return true;
@@ -382,7 +378,6 @@ export class Database implements DatabaseInterface {
         new Set(),
         new Date(Date.now() + expirationTime * 24 * 60 * 60 * 1000),
         false,
-        new Set(),
         null,
       ),
     );
@@ -594,7 +589,7 @@ export class Database implements DatabaseInterface {
     if (this.#channels.has(id)) return false;
 
     // Create a new Channel-object and add it to this.#channels, and save the changes
-    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname, new Set<string>()));
+    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname));
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
     return true;
   }

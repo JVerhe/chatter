@@ -291,7 +291,7 @@ describe('The Database', () => {
     await DB.addUser('userC', 'userC', 'hashedPassC', 2500);
 
     await DB.addUserToJoinRequests('userC', 2);
-    expect((await DB.getUser('userC'))!.joinRequests).toEqual(new Set([2]));
+    expect(await DB.getJoinRequests(2)).toEqual(new Set(['userC']));
 
     expect(await DB.removeChannel(369)).toEqual(false);
     expect(await DB.removeChannel(2)).toEqual(true);

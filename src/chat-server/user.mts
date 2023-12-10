@@ -32,7 +32,6 @@ export class User {
     channelIDs: Set<number>,
     selfDestructAtUtcTimestamp: Date,
     notified: boolean,
-    joinRequests: Set<number>,
     activeChannel?: number | null,
   ) {
     this.#username = username;
@@ -42,7 +41,7 @@ export class User {
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
     this.#notified = notified;
-    this.#joinRequests = joinRequests;
+    this.#joinRequests = new Set<number>();
     if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
       this.#activeChannel = activeChannel;
     } else {
@@ -227,7 +226,6 @@ export class User {
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
         this.#notified,
-        this.#joinRequests,
         null,
       );
     } else {
@@ -239,7 +237,6 @@ export class User {
         this.#channelIDs,
         this.#selfDestructAtUtcTimestamp,
         this.#notified,
-        this.#joinRequests,
         this.#activeChannel,
       );
     }

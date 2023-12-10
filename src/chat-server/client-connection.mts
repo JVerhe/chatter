@@ -371,19 +371,26 @@ export class ClientConnection {
       const acceptingName = await this.server.db.getUsername(this.currentEmail);
       assert(acceptingName !== undefined);
 
+      const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+      if (typeof channelParticipants === 'undefined') {
+        this.sendResponse(req.id, 'invalid_channel_id');
+        return;
+      }
       // Send response to the joining client and all other clients
       for (const client of Array.from(this.server.connectedClients)) {
-        client.sendNotification('newJoinRequestAccepted', {
-          channel_name: channelname,
-          channel_id: req.channel_id,
-          channel_index: channels[0].indexOf(channelname),
-          joiningEmail: req.joiningEmail,
-          acceptingName: acceptingName,
-        });
-        if (client.currentEmail !== null && client.currentEmail === req.joiningEmail) {
-          // Show Last Channel Messages to the joining user
-          await client.sendLastMessages(req.channel_id, this.currentEmail);
-          return;
+        if (client.currentEmail !== null && channelParticipants.has(client.currentEmail)) {
+          client.sendNotification('newJoinRequestAccepted', {
+            channel_name: channelname,
+            channel_id: req.channel_id,
+            channel_index: channels[0].indexOf(channelname),
+            joiningEmail: req.joiningEmail,
+            acceptingName: acceptingName,
+          });
+          if (client.currentEmail !== null && client.currentEmail === req.joiningEmail) {
+            // Show Last Channel Messages to the joining user
+            await client.sendLastMessages(req.channel_id, this.currentEmail);
+            return;
+          }
         }
       }
     } else {

@@ -324,8 +324,7 @@ describe('channelJoinRequest and channelJoin', () => {
     await testconnection.onClientChannelAskToJoinRequest(ws7, askToJoinChannel);
     expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
     expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(true);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(true);
+    expect((await chatServer.db.getJoinRequests(2))?.has('fakeuser@email.com')).toBe(true);
 
     await testconnection.onClientChannelJoinRequest(ws7, joinChannel);
     expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(true);

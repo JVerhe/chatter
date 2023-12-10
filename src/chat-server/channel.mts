@@ -16,12 +16,12 @@ export class Channel {
    * @param displayName The display-name of the Channel
    * @param joinRequests The emails that want to join the channel
    */
-  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string, joinRequests: Set<string>) {
+  constructor(id: number, userIDs: Set<string>, messageIDs: number[], displayName: string) {
     this.#id = id;
     this.#userIDs = new Set(userIDs);
     this.#messageIDs = messageIDs.slice();
     this.#displayName = displayName;
-    this.#joinRequests = joinRequests;
+    this.#joinRequests = new Set<string>();
   }
 
   /**
@@ -151,6 +151,6 @@ export class Channel {
    * @returns A clone of the Channel
    */
   clone(): Channel {
-    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName, this.#joinRequests);
+    return new Channel(this.#id, this.#userIDs, this.#messageIDs, this.#displayName);
   }
 }
