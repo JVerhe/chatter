@@ -165,7 +165,7 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     default: {
-      const resp = await conn.sendMessage(inputRequest);
+      const resp = await conn.sendMessage(censor(inputRequest));
       sortResponse(resp);
       break;
     }
@@ -361,13 +361,7 @@ const conn = await ServerConnection.connect('ws://127.0.0.1:8080/', (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      printReceivedTextMessage(
-        notif.channel_name,
-        notif.channel_id,
-        notif.channel_index,
-        notif.author,
-        censor(notif.contents),
-      );
+      printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents);
       break;
     case 'newFileMessage':
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
