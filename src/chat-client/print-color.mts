@@ -328,3 +328,183 @@ export function printUsersColorStyle(
     );
   }
 }
+
+export function printMakeModeratorInColorStyle(
+  channelName: string,
+  channelID: number,
+  color: string,
+  style: string,
+  newModerator: string,
+  acceptinName: string,
+) {
+  const colors = new Map([
+    ['reset', '\x1b[0m'],
+    ['black', '\x1b[30m'],
+    ['red', '\x1b[31m'],
+    ['green', '\x1b[32m'],
+    ['yellow', '\x1b[33m'],
+    ['blue', '\x1b[34m'],
+    ['magenta', '\x1b[35m'],
+    ['cyan', '\x1b[36m'],
+    ['white', '\x1b[37m'],
+  ]);
+  const styles = new Map([
+    ['reset', '\x1b[0m'],
+    ['bold', '\x1b[1m'],
+    ['fontSizeSmall', '\x1b[2m'],
+    ['italic', '\x1b[3m'],
+    ['underline', '\x1b[4m'],
+  ]);
+
+  const backgroundColors = new Map([
+    ['reset', '\u001b[40m'],
+    ['bright green', '\u001b[42;1m'],
+    ['bright blue', '\u001b[44;1m'],
+    ['bright magenta', '\u001b[45;1m'],
+    ['bright cyan', '\u001b[46;1m'],
+  ]);
+
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  console.log(
+    `${acceptinName} ${'made'} ${newModerator} ${'a moderator in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
+      'reset',
+    )}${' (channel ID ' + channelID + ')'}`,
+  );
+}
+
+export function printBanInColorStyle(
+  channelName: string,
+  channelID: number,
+  color: string,
+  style: string,
+  ban: string,
+  acceptinName: string,
+) {
+  const colors = new Map([
+    ['reset', '\x1b[0m'],
+    ['black', '\x1b[30m'],
+    ['red', '\x1b[31m'],
+    ['green', '\x1b[32m'],
+    ['yellow', '\x1b[33m'],
+    ['blue', '\x1b[34m'],
+    ['magenta', '\x1b[35m'],
+    ['cyan', '\x1b[36m'],
+    ['white', '\x1b[37m'],
+  ]);
+  const styles = new Map([
+    ['reset', '\x1b[0m'],
+    ['bold', '\x1b[1m'],
+    ['fontSizeSmall', '\x1b[2m'],
+    ['italic', '\x1b[3m'],
+    ['underline', '\x1b[4m'],
+  ]);
+
+  const backgroundColors = new Map([
+    ['reset', '\u001b[40m'],
+    ['bright green', '\u001b[42;1m'],
+    ['bright blue', '\u001b[44;1m'],
+    ['bright magenta', '\u001b[45;1m'],
+    ['bright cyan', '\u001b[46;1m'],
+  ]);
+
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  console.log(
+    `${acceptinName} ${'banned'} ${ban} ${'in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
+      ' (channel ID ' + channelID + ')'
+    }`,
+  );
+}
+
+export function printUnBanInColorStyle(
+  channelName: string,
+  channelID: number,
+  color: string,
+  style: string,
+  unBan: string,
+  acceptinName: string,
+) {
+  const colors = new Map([
+    ['reset', '\x1b[0m'],
+    ['black', '\x1b[30m'],
+    ['red', '\x1b[31m'],
+    ['green', '\x1b[32m'],
+    ['yellow', '\x1b[33m'],
+    ['blue', '\x1b[34m'],
+    ['magenta', '\x1b[35m'],
+    ['cyan', '\x1b[36m'],
+    ['white', '\x1b[37m'],
+  ]);
+  const styles = new Map([
+    ['reset', '\x1b[0m'],
+    ['bold', '\x1b[1m'],
+    ['fontSizeSmall', '\x1b[2m'],
+    ['italic', '\x1b[3m'],
+    ['underline', '\x1b[4m'],
+  ]);
+
+  const backgroundColors = new Map([
+    ['reset', '\u001b[40m'],
+    ['bright green', '\u001b[42;1m'],
+    ['bright blue', '\u001b[44;1m'],
+    ['bright magenta', '\u001b[45;1m'],
+    ['bright cyan', '\u001b[46;1m'],
+  ]);
+
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  console.log(
+    `${acceptinName} ${'unbanned'} ${unBan} ${'in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
+      'reset',
+    )}${' (channel ID ' + channelID + ')'}`,
+  );
+}
+
+export function printRemoveMessagesInColorStyle(
+  channelName: string,
+  channelID: number,
+  color: string,
+  style: string,
+  removed: string,
+  acceptinName: string,
+) {
+  const colors = new Map([
+    ['reset', '\x1b[0m'],
+    ['black', '\x1b[30m'],
+    ['red', '\x1b[31m'],
+    ['green', '\x1b[32m'],
+    ['yellow', '\x1b[33m'],
+    ['blue', '\x1b[34m'],
+    ['magenta', '\x1b[35m'],
+    ['cyan', '\x1b[36m'],
+    ['white', '\x1b[37m'],
+  ]);
+  const styles = new Map([
+    ['reset', '\x1b[0m'],
+    ['bold', '\x1b[1m'],
+    ['fontSizeSmall', '\x1b[2m'],
+    ['italic', '\x1b[3m'],
+    ['underline', '\x1b[4m'],
+  ]);
+
+  const backgroundColors = new Map([
+    ['reset', '\u001b[40m'],
+    ['bright green', '\u001b[42;1m'],
+    ['bright blue', '\u001b[44;1m'],
+    ['bright magenta', '\u001b[45;1m'],
+    ['bright cyan', '\u001b[46;1m'],
+  ]);
+
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  console.log(
+    `${acceptinName} ${'removed all messages of'} ${removed} ${'in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
+      'reset',
+    )}${' (channel ID ' + channelID + ')'}`,
+  );
+}
