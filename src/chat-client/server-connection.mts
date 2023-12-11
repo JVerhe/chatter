@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen, Jens Verehrstraeten
+// @author Briek Morel, Kobus Michielsen, Laurens Lempens
 // @date 2023-11-01
 
 import { type Message, FileMessage, TextMessage } from '../chat-server/message.mjs';
@@ -240,6 +240,45 @@ export class ServerConnection {
       channel_id,
     };
     return await this.sendRequest('channelAlive', req);
+  }
+
+  async makeModerator(channel_id: number, email: string): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email,
+    };
+    return await this.sendRequest('makeModerator', req);
+  }
+
+  async banUser(channel_id: number, email: string): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email,
+    };
+    return await this.sendRequest('banUser', req);
+  }
+  async unBanUser(channel_id: number, email: string): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email,
+    };
+    return await this.sendRequest('unBanUser', req);
+  }
+
+  async removeMessages(channel_id: number, email: string): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email,
+    };
+    return await this.sendRequest('removeMessages', req);
+  }
+
+  async showParticipants(channel_id: number): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email: String(this.currentEmail),
+    };
+    return await this.sendRequest('showParticipants', req);
   }
 
   handleServerMessage(data: RawData) {

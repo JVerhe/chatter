@@ -1,4 +1,4 @@
-//author: Tom Schraepen, Robbe Titeca, Borry Thomas
+//author: Tom Schraepen, Robbe Titeca, Laurens Lempens, Borry Thomas
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
@@ -198,6 +198,8 @@ export class Database implements DatabaseInterface {
     userIDs: z.string().array(),
     messageIDs: z.number().array(),
     displayName: z.string(),
+    moderators: z.string().array(),
+    bannedUsers: z.string().array(),
     joinRequests: z.string().array(),
   });
 
@@ -328,7 +330,17 @@ export class Database implements DatabaseInterface {
 
     // Initiate each Channel-object and add to this.#channels
     for (const i of parsed.data.channels) {
-      this.#channels.set(i.id, new Channel(i.id, new Set(i.userIDs), i.messageIDs, i.displayName));
+      this.#channels.set(
+        i.id,
+        new Channel(
+          i.id,
+          new Set(i.userIDs),
+          i.messageIDs,
+          i.displayName,
+          new Set(i.moderators),
+          new Set(i.bannedUsers),
+        ),
+      );
     }
 
     return true;
@@ -384,6 +396,22 @@ export class Database implements DatabaseInterface {
 
     // Save the changes made in this.#users
     await this.saveUsers(this.#folderPath.concat('/users.json'));
+    return true;
+  }
+
+  async removeMessagesOfUserInChannel(email: string, channel_id: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channel_id)) return false;
+    const removedMessageIDs = new Set<number>();
+    const channel = this.#channels.get(channel_id);
+    for (const id of channel!.messagesIDs) {
+      if (this.#messages.get(id)?._senderID === email) {
+        removedMessageIDs.add(id);
+        this.#messages.delete(id);
+        channel?.removeMessage(id);
+      }
+    }
+    await this.saveDB(this.#folderPath);
     return true;
   }
 
@@ -590,7 +618,10 @@ export class Database implements DatabaseInterface {
     if (this.#channels.has(id)) return false;
 
     // Create a new Channel-object and add it to this.#channels, and save the changes
-    this.#channels.set(id, new Channel(id, new Set<string>(), new Array<number>(), displayname));
+    this.#channels.set(
+      id,
+      new Channel(id, new Set<string>(), new Array<number>(), displayname, new Set<string>(), new Set<string>()),
+    );
     await this.saveChannels(this.#folderPath.concat('/channels.json'));
     return true;
   }
@@ -654,6 +685,42 @@ export class Database implements DatabaseInterface {
   getChannelDisplay(id: number): Promise<string | undefined> {
     if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.displayName);
     return Promise.resolve(undefined);
+  }
+
+  getChannelModerators(id: number): Promise<Set<string> | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.moderators);
+    return Promise.resolve(undefined);
+  }
+
+  getChannelBannedUsers(id: number): Promise<Set<string> | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.bannedUsers);
+    return Promise.resolve(undefined);
+  }
+
+  async addModeratorToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+
+    //ToDO: testen dat channel de user bevat
+    if (!this.#channels.get(id)!.userIDs.has(email)) {
+      return false;
+    }
+
+    // Add user to channel moderators
+    const success_C = this.#channels.get(id)!.addModerator(email); //ToDo consistent maken
+    // Save changes of this.#channels
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
+  }
+  async addBannedUserToChannel(email: string, id: number): Promise<boolean> {
+    // Return FALSE if the User or Channel do not exist
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(id)) return false;
+
+    const succesC = this.#channels.get(id)!.addBannedUser(email);
+    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    return true;
   }
 
   getJoinRequests(channelID: number): Promise<Set<string> | undefined> {
@@ -736,6 +803,25 @@ export class Database implements DatabaseInterface {
     // Save all the changes of this.#users, this.#channels and possibly this.#messages, return TRUE
     await this.saveDB(this.#folderPath);
 
+    return true;
+  }
+
+  async removeModeratorFromChannel(email: string, channel_id: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channel_id)) return false;
+    if (!this.#channels.get(channel_id)?.moderators.has(email)) return false;
+    const succes_C = this.#channels.get(channel_id)!.removeModerator(email);
+    await this.saveDB(this.#folderPath);
+    return true;
+  }
+
+  async removeBannedUserFromChannel(email: string, channel_id: number): Promise<boolean> {
+    if (!this.#users.has(email)) return false;
+    if (!this.#channels.has(channel_id)) return false;
+    if (!this.#channels.get(channel_id)?.bannedUsers.has(email)) return false;
+
+    const success_C = this.#channels.get(channel_id)!.removeBannedUser(email);
+    await this.saveDB(this.#folderPath);
     return true;
   }
 

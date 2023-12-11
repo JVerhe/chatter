@@ -89,6 +89,36 @@ export const DeleteUserRequest = BaseClientRequest.extend({
   email: z.string(),
 });
 
+export const MakeModeratorRequest = BaseClientRequest.extend({
+  method: z.literal('makeModerator'),
+  channel_id: z.number(),
+  email: z.string(),
+});
+
+export const BanUserRequest = BaseClientRequest.extend({
+  method: z.literal('banUser'),
+  email: z.string(),
+  channel_id: z.number(),
+});
+
+export const UnbanUserRequest = BaseClientRequest.extend({
+  method: z.literal('unBanUser'),
+  email: z.string(),
+  channel_id: z.number(),
+});
+
+export const RemoveMessagesRequest = BaseClientRequest.extend({
+  method: z.literal('removeMessages'),
+  email: z.string(),
+  channel_id: z.number(),
+});
+
+export const ShowParticipantsRequest = BaseClientRequest.extend({
+  method: z.literal('showParticipants'),
+  email: z.string(),
+  channel_id: z.number(),
+});
+
 export type BaseClientRequest = z.infer<typeof BaseClientRequest>;
 export type LoginRequest = z.infer<typeof LoginRequest>;
 export type LogoutRequest = z.infer<typeof LogoutRequest>;
@@ -105,6 +135,11 @@ export type SentFileRequest = z.infer<typeof SentFileRequest>;
 export type AskFileRequest = z.infer<typeof AskFileRequest>;
 export type DeleteUserRequest = z.infer<typeof DeleteUserRequest>;
 export type CreateChannelRequest = z.infer<typeof CreateChannelRequest>;
+export type MakeModeratorRequest = z.infer<typeof MakeModeratorRequest>;
+export type BanUserRequest = z.infer<typeof BanUserRequest>;
+export type RemoveMessagesRequest = z.infer<typeof RemoveMessagesRequest>;
+export type UnbanUserRequest = z.infer<typeof UnbanUserRequest>;
+export type ShowParticipantsRequest = z.infer<typeof ShowParticipantsRequest>;
 
 export const ClientRequest = z.discriminatedUnion('method', [
   LoginRequest,
@@ -122,6 +157,11 @@ export const ClientRequest = z.discriminatedUnion('method', [
   AskFileRequest,
   DeleteUserRequest,
   CreateChannelRequest,
+  MakeModeratorRequest,
+  BanUserRequest,
+  RemoveMessagesRequest,
+  UnbanUserRequest,
+  ShowParticipantsRequest,
 ]);
 export type ClientRequest = z.infer<typeof ClientRequest>;
 
@@ -141,6 +181,11 @@ export interface IClientRequests {
   askFile: AskFileRequest;
   deleteUser: DeleteUserRequest;
   createChannel: CreateChannelRequest;
+  makeModerator: MakeModeratorRequest;
+  banUser: BanUserRequest;
+  removeMessages: RemoveMessagesRequest;
+  unBanUser: UnbanUserRequest;
+  showParticipants: ShowParticipantsRequest;
 }
 
 export const ServerResultCode = z.enum([
@@ -176,6 +221,21 @@ export const ServerResultCode = z.enum([
   'askfile_succes',
   'askfile_fail',
   'invalid_channel_name',
+  'moderator_required',
+  'made_moderator_success',
+  'ban_success',
+  'invalid action',
+  'already moderator',
+  'banned from this channel',
+  'notInChannel',
+  'unban_succes',
+  'not_banned',
+  'other_moderator',
+  'join_failed_because_banned',
+  'cannot_ban_other_moderator',
+  'messages_from_other_moderator',
+  'removed_messages_from_user_in_channel_succes',
+  'showChannelMembers_success',
 ]);
 export type ServerResultCode = z.infer<typeof ServerResultCode>;
 

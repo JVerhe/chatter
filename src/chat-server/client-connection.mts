@@ -1,4 +1,4 @@
-// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry, Jens Verherstraeten
+// @author Briek Morel, Kobus Michielsen, Robbe Titeca, Thomas Borry, Laurens Lempens
 // @date 2023-12-01
 
 import type { RawData } from 'ws';
@@ -29,6 +29,11 @@ import {
   type FileMessage as ProtoFileMessage,
   type TextMessage as ProtoTextMessage,
   LookupMessageResult,
+  MakeModeratorRequest,
+  BanUserRequest,
+  RemoveMessagesRequest,
+  UnbanUserRequest,
+  ShowParticipantsRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -38,6 +43,7 @@ import assert from 'assert';
 import { User } from './user.mjs';
 import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { channel } from 'diagnostics_channel';
+import { unknown } from 'zod';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -123,6 +129,26 @@ export class ClientConnection {
           await this.onClientLookupRequest(ws, req);
           break;
         }
+        case 'makeModerator': {
+          await this.onClientMakeModeratorRequest(ws, req);
+          break;
+        }
+        case 'banUser': {
+          await this.onClientBanUserRequest(ws, req);
+          break;
+        }
+        case 'unBanUser': {
+          await this.onClientUnBanUserRequest(ws, req);
+          break;
+        }
+        case 'removeMessages': {
+          await this.onClientRemoveMessagesRequest(ws, req);
+          break;
+        }
+        case 'showParticipants': {
+          await this.onClientShowChannelParticipants(ws, req);
+          break;
+        }
       }
     } catch (e) {
       console.error('Client sent invalid message');
@@ -146,6 +172,10 @@ export class ClientConnection {
 
     const ac = await this.server.db.getActiveChannel(req.email);
     if (ac === null) {
+      this.sendResponse(req.id, 'notInChannel');
+      return;
+    }
+    if (typeof ac === 'undefined') {
       this.sendResponse(req.id, 'invalid_channel_id', 'notInChannel');
       return;
     }
@@ -249,6 +279,39 @@ export class ClientConnection {
     this.sendResponse(req.id, 'logout_success');
   }
 
+  async onClientShowChannelParticipants(_ws: IWebSocket, req: ShowParticipantsRequest) {
+    // debug('Received logout request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    } else if (req.channel_id < 0) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
+    } // The target channel must exist. The user is also not in the channel
+    else if (!(await this.server.db.channelExists(req.channel_id))) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+      return;
+    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
+      return;
+    }
+
+    const emails = (await this.server.db.getChannelParticipants(req.channel_id))!;
+    const emailsarray = Array.from(emails);
+    assert(emails !== undefined);
+    const usernames = new Array<string>(emails.size);
+    let i = 0;
+    for (const email of emails) {
+      usernames[i] = (await this.server.db.getUsername(email))!;
+      i++;
+    }
+    const moderators = (await this.server.db.getChannelModerators(req.channel_id))!;
+    const moderatorsarray = Array.from(moderators);
+    const resp = [emailsarray, usernames, moderatorsarray];
+    this.sendResponse(req.id, 'showChannelMembers_success', resp);
+    return;
+  }
+
   /**
    * Make a new channel with a given ID and name. Also make it the user's new active channel
    */
@@ -268,6 +331,7 @@ export class ClientConnection {
     } else {
       await this.server.db.addChannel(req.channel_id, req.displayname);
       await this.server.db.addUserToChannel(req.email, req.channel_id);
+      await this.server.db.addModeratorToChannel(req.email, req.channel_id); //the creator of a channel is always a moderator
       await this.server.db.setActiveChannel(req.email, req.channel_id);
       const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
@@ -303,6 +367,10 @@ export class ClientConnection {
     // Email is already in join requests
     else if ((await this.server.db.getJoinRequests(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'already_in_joinRequests');
+    }
+    // Email is banned
+    else if ((await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'join_failed_because_banned');
     } else {
       await this.server.db.addUserToJoinRequests(req.email, req.channel_id);
       this.sendResponse(req.id, 'join_request_success', req.channel_id);
@@ -359,7 +427,10 @@ export class ClientConnection {
     ) {
       this.sendResponse(req.id, 'invalid_joining_email');
       return;
-    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
+    } /*else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }*/ else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
       await this.server.db.addUserToChannel(req.joiningEmail, req.channel_id);
 
       await this.server.db.setActiveChannel(req.joiningEmail, req.channel_id);
@@ -453,9 +524,10 @@ export class ClientConnection {
     }
     const ac = (await this.server.db.getUser(req.email))?.activeChannel;
     if (ac !== (null && undefined)) {
-      await this.server.db.removeUserFromChannel(req.email, ac!);
+      await this.server.db.removeUserFromChannel(req.email, ac!); //if the user was a moderator of the channel also remove from moderators of channel? ToDO!
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
+      await this.server.db.removeModeratorFromChannel(req.email, ac!);
       await this.server.db.setActiveChannel(req.email, null);
       const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
@@ -480,6 +552,9 @@ export class ClientConnection {
     }
     if (req.channel_id < 0) {
       this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
+    } else if ((await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'banned from this channel');
       return;
     } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
       this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
@@ -552,6 +627,113 @@ export class ClientConnection {
     debug('Client closed connection: %d: %s', code, reason.toString());
 
     this.server.connectedClients.delete(this);
+  }
+  /**
+   * Makes a user a moderator of the channel
+   * @param _ws
+   * @param req
+   * @returns
+   */
+  async onClientMakeModeratorRequest(_ws: IWebSocket, req: MakeModeratorRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }
+    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'unknown_user');
+      return;
+    }
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'already moderator');
+      return;
+    }
+
+    await this.server.db.addModeratorToChannel(req.email, req.channel_id);
+
+    this.sendResponse(req.id, 'made_moderator_success');
+  }
+
+  async onClientBanUserRequest(_ws: IWebSocket, req: BanUserRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }
+    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'unknown_user');
+      return;
+    }
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'cannot_ban_other_moderator');
+      return;
+    }
+    await this.server.db.removeUserFromChannel(req.email, req.channel_id);
+    await this.server.db.addBannedUserToChannel(req.email, req.channel_id);
+    this.sendResponse(req.id, 'ban_success');
+  }
+
+  async onClientUnBanUserRequest(_ws: IWebSocket, req: UnbanUserRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }
+    if (!(await this.server.db.getChannelBannedUsers(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'not_banned');
+      return;
+    }
+    await this.server.db.removeBannedUserFromChannel(req.email, req.channel_id);
+    this.sendResponse(req.id, 'unban_succes');
+  }
+
+  async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest) {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    }
+    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+    }
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'messages_from_other_moderator');
+      return;
+    }
+    if (!(await this.server.db.userExists(req.email))) {
+      this.sendResponse(req.id, 'unknown_user');
+      return;
+    }
+    await this.server.db.removeMessagesOfUserInChannel(req.email, req.channel_id);
+    this.sendResponse(req.id, 'removed_messages_from_user_in_channel_succes');
+    return;
   }
 
   async onClientLookupRequest(_ws: IWebSocket, req: LookupRequest) {
@@ -715,7 +897,7 @@ export class ClientConnection {
       return false;
     }
     const fileChannelNr = fileAsMessage._channelID;
-    const userChannelId = await this.server.db.getActiveChannel(req.email);
+    const userChannelId = await this.server.db.getActiveChannel(req.email); // wat als active channel null is? kan dan niet vergeleken worden
     if (userChannelId !== fileChannelNr) {
       this.sendResponse(req.id, 'askfile_fail', 'no permission');
       return false;
