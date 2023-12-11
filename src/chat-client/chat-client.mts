@@ -15,10 +15,14 @@ import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
 import {
   createChannelsOverview,
+  printBan,
   printJoinRequestAccepted,
+  printMakeModerator,
   printReceivedFileMessage,
   printReceivedJoinRequest,
   printReceivedTextMessage,
+  printRemoveMessages,
+  printUnBan,
 } from './visualization.mjs';
 export const debug = Debug('chatter:ChatClient');
 
@@ -523,6 +527,19 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
         notif.joiningEmail,
         notif.acceptingName,
       );
+      break;
+    case 'newModerator':
+      printMakeModerator(notif.channel_name, notif.channel_id, notif.channel_index, notif.new_moderator, notif.author);
+      break;
+    case 'newBan':
+      printBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.banned, notif.author);
+      break;
+    case 'newUnban':
+      printUnBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.unbanned, notif.author);
+      break;
+    case 'newRemoveMessages':
+      printRemoveMessages(notif.channel_name, notif.channel_id, notif.channel_index, notif.removed, notif.author);
+      break;
   }
 });
 

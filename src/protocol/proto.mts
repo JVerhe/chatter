@@ -312,11 +312,55 @@ export const newJoinRequestAcceptedNotification = z.object({
 });
 export type newJoinRequestAcceptedNotification = z.infer<typeof newJoinRequestAcceptedNotification>;
 
+export const newModeratorNotification = z.object({
+  notification_kind: z.literal('newModerator'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  author: z.string(),
+  new_moderator: z.string(),
+});
+export type newModeratorNotification = z.infer<typeof newModeratorNotification>;
+
+export const newBanNotification = z.object({
+  notification_kind: z.literal('newBan'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  author: z.string(),
+  banned: z.string(),
+});
+export type newBanNotification = z.infer<typeof newBanNotification>;
+
+export const newUnBanNotification = z.object({
+  notification_kind: z.literal('newUnban'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  author: z.string(),
+  unbanned: z.string(),
+});
+export type newUnBanNotification = z.infer<typeof newUnBanNotification>;
+
+export const newRemoveMessagesNotification = z.object({
+  notification_kind: z.literal('newRemoveMessages'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  author: z.string(),
+  removed: z.string(),
+});
+export type newRemoveMessagesNotification = z.infer<typeof newRemoveMessagesNotification>;
+
 export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [
   NewMessageNotification,
   NewFileMessageNotification,
   NewJoinRequestNotification,
   newJoinRequestAcceptedNotification,
+  newModeratorNotification,
+  newBanNotification,
+  newUnBanNotification,
+  newRemoveMessagesNotification,
 ]);
 export type ServerNotificationObject = z.infer<typeof ServerNotificationObject>;
 
@@ -333,6 +377,10 @@ export interface IServerNotifications {
   newFileMessage: NewFileMessageNotification;
   newJoinRequest: NewJoinRequestNotification;
   newJoinRequestAccepted: newJoinRequestAcceptedNotification;
+  newModerator: newModeratorNotification;
+  newBan: newBanNotification;
+  newUnban: newUnBanNotification;
+  newRemoveMessages: newRemoveMessagesNotification;
 }
 
 export const ServerMessage = z.discriminatedUnion('message_type', [ServerResponse, ServerNotification]);

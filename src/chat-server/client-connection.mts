@@ -620,6 +620,35 @@ export class ClientConnection {
       return;
     }
 
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (typeof channelParticipants === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    const username = await this.server.db.getUsername(this.currentEmail);
+    assert(username !== undefined);
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentEmail !== null &&
+        client.currentEmail !== this.currentEmail &&
+        channelParticipants.has(client.currentEmail)
+      ) {
+        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const newModeratorName = await this.server.db.getUsername(req.email);
+        assert(channelname !== undefined);
+        assert(newModeratorName !== undefined);
+        client.sendNotification('newModerator', {
+          author: username,
+          channel_id: req.channel_id,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
+          new_moderator: newModeratorName,
+        });
+      }
+    }
+
     await this.server.db.addModeratorToChannel(req.email, req.channel_id);
 
     this.sendResponse(req.id, 'made_moderator_success');
@@ -649,6 +678,36 @@ export class ClientConnection {
     }
     await this.server.db.removeUserFromChannel(req.email, req.channel_id);
     await this.server.db.addBannedUserToChannel(req.email, req.channel_id);
+
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (typeof channelParticipants === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    const username = await this.server.db.getUsername(this.currentEmail);
+    assert(username !== undefined);
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentEmail !== null &&
+        client.currentEmail !== this.currentEmail &&
+        channelParticipants.has(client.currentEmail)
+      ) {
+        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const newBan = await this.server.db.getUsername(req.email);
+        assert(channelname !== undefined);
+        assert(newBan !== undefined);
+        client.sendNotification('newBan', {
+          author: username,
+          channel_id: req.channel_id,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
+          banned: newBan,
+        });
+      }
+    }
+
     this.sendResponse(req.id, 'ban_success');
   }
 
@@ -670,6 +729,36 @@ export class ClientConnection {
       return;
     }
     await this.server.db.removeBannedUserFromChannel(req.email, req.channel_id);
+
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (typeof channelParticipants === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    const username = await this.server.db.getUsername(this.currentEmail);
+    assert(username !== undefined);
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentEmail !== null &&
+        client.currentEmail !== this.currentEmail &&
+        channelParticipants.has(client.currentEmail)
+      ) {
+        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const newUnban = await this.server.db.getUsername(req.email);
+        assert(channelname !== undefined);
+        assert(newUnban !== undefined);
+        client.sendNotification('newUnban', {
+          author: username,
+          channel_id: req.channel_id,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
+          unbanned: newUnban,
+        });
+      }
+    }
+
     this.sendResponse(req.id, 'unban_succes');
   }
 
@@ -695,6 +784,35 @@ export class ClientConnection {
       return;
     }
     await this.server.db.removeMessagesOfUserInChannel(req.email, req.channel_id);
+
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (typeof channelParticipants === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+
+    const username = await this.server.db.getUsername(this.currentEmail);
+    assert(username !== undefined);
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentEmail !== null &&
+        client.currentEmail !== this.currentEmail &&
+        channelParticipants.has(client.currentEmail)
+      ) {
+        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const messagedRemoved = await this.server.db.getUsername(req.email);
+        assert(channelname !== undefined);
+        assert(messagedRemoved !== undefined);
+        client.sendNotification('newRemoveMessages', {
+          author: username,
+          channel_id: req.channel_id,
+          channel_name: channelname,
+          channel_index: channels[0].indexOf(channelname),
+          removed: messagedRemoved,
+        });
+      }
+    }
     this.sendResponse(req.id, 'removed_messages_from_user_in_channel_succes');
     return;
   }
