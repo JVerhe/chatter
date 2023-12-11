@@ -16,6 +16,7 @@ import type { ServerResponse } from '../protocol/proto.mjs';
 import {
   createChannelsOverview,
   printBan,
+  createParticipantsOverview,
   printJoinRequestAccepted,
   printMakeModerator,
   printReceivedFileMessage,
