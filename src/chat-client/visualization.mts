@@ -9,6 +9,7 @@ import {
   createTextMessageInColorStyle,
   printChannelInColorStyle,
   printMessageInColorStyle,
+  printUsersColorStyle,
 } from './print-color.mjs';
 import { Message, TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
@@ -92,4 +93,10 @@ export function printJoinRequestAccepted(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createJoinRequestAcceptedInColorStyle(channelName, channelID, color, 'underline', JoiningEmail, acceptingName);
+}
+
+export function createParticipantsOverview(emails: string[], names: string[], moderators: string[]) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const moderators_set = new Set(moderators);
+  printUsersColorStyle(emails, names, moderators_set, possibleColors, 'bold');
 }

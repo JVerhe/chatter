@@ -15,6 +15,7 @@ import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
 import {
   createChannelsOverview,
+  createParticipantsOverview,
   printJoinRequestAccepted,
   printReceivedFileMessage,
   printReceivedJoinRequest,
@@ -123,6 +124,12 @@ async function sortRequest(inputRequest: string) {
       printHelpMessage();
       break;
     }
+    case '\\showParticipants': {
+      const resp = await conn.showParticipants(Number(inputRequest.split(' ')[1]) || -1);
+      sortResponse(resp);
+      break;
+    }
+
     case '\\lookup': {
       const datum = inputRequest.split(' ')[1];
       if (typeof datum === 'undefined') {
@@ -361,6 +368,16 @@ function sortResponse(resp: ServerResponse): void {
     }
     case 'logout_success': {
       console.log('> Successfully logged out.');
+      break;
+    }
+    case 'showChannelMembers_success': {
+      const returnvalues = resp.result;
+      assert(Array.isArray(returnvalues) && returnvalues.length === 3);
+      assert(Array.isArray(returnvalues[0]));
+      assert(Array.isArray(returnvalues[1]));
+      assert(Array.isArray(returnvalues[2]));
+      const [emails, names, moderators] = returnvalues as [string[], string[], string[]];
+      createParticipantsOverview(emails, names, moderators);
       break;
     }
     case 'delete_success': {
