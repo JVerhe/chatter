@@ -7,9 +7,12 @@ import {
   createJoinRequestAcceptedInColorStyle,
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
+  printBanInColorStyle,
   printChannelInColorStyle,
+  printMakeModeratorInColorStyle,
   printMessageInColorStyle,
-  printUsersColorStyle,
+  printRemoveMessagesInColorStyle,
+  printUnBanInColorStyle,
 } from './print-color.mjs';
 import { Message, TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
@@ -95,8 +98,50 @@ export function printJoinRequestAccepted(
   createJoinRequestAcceptedInColorStyle(channelName, channelID, color, 'underline', JoiningEmail, acceptingName);
 }
 
-export function createParticipantsOverview(emails: string[], names: string[], moderators: string[]) {
+export function printMakeModerator(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  newModerator: string,
+  acceptingName: string,
+) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const moderators_set = new Set(moderators);
-  printUsersColorStyle(emails, names, moderators_set, possibleColors, 'bold');
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  printMakeModeratorInColorStyle(channelName, channelID, color, 'underline', newModerator, acceptingName);
+}
+
+export function printBan(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  newBan: string,
+  acceptingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  printBanInColorStyle(channelName, channelID, color, 'underline', newBan, acceptingName);
+}
+
+export function printUnBan(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  newUnban: string,
+  acceptingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  printUnBanInColorStyle(channelName, channelID, color, 'underline', newUnban, acceptingName);
+}
+
+export function printRemoveMessages(
+  channelName: string,
+  channelID: number,
+  channelIndex: number,
+  newRemove: string,
+  acceptingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  printRemoveMessagesInColorStyle(channelName, channelID, color, 'underline', newRemove, acceptingName);
 }
