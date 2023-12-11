@@ -123,7 +123,9 @@ export function createByteStream(
     }
     if (progress / inputstring.length > progressMark) {
       // Give information about the compression proces
-      process.stdout.write(' - ' + progressMark.toFixed(2) + '%');
+      const progress_mark2 = progressMark * 100;
+      const progress_print: string = progress_mark2.toFixed(0);
+      process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
     progress++;
@@ -167,7 +169,9 @@ export function createMessage(
     const isCharacter = informationOfCharacters[0];
     if (progress / bitStreamLength > progressMark) {
       // Give information about the compression proces
-      process.stdout.write(' - ' + progressMark.toFixed(2) + '%');
+      const progress_mark2 = progressMark * 100;
+      const progress_print: string = progress_mark2.toFixed(0);
+      process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
     progress++;
