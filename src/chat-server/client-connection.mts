@@ -201,7 +201,7 @@ export class ClientConnection {
         debug('Notified %o of new message', client.currentEmail);
         const channelname = await this.server.db.getChannelDisplay(ac);
         assert(channelname !== undefined);
-        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
         client.sendNotification('newMessage', {
           author: String(await this.server.db.getUsername(this.currentEmail)),
           channel_id: ac,
@@ -402,7 +402,7 @@ export class ClientConnection {
 
       const channelname = await this.server.db.getChannelDisplay(req.channel_id);
       assert(channelname !== undefined);
-      const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+
       const acceptingName = await this.server.db.getUsername(this.currentEmail);
       assert(acceptingName !== undefined);
 
@@ -414,6 +414,7 @@ export class ClientConnection {
       // Send response to the joining client and all other clients
       for (const client of Array.from(this.server.connectedClients)) {
         if (client.currentEmail !== null && channelParticipants.has(client.currentEmail)) {
+          const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
           client.sendNotification('newJoinRequestAccepted', {
             channel_name: channelname,
             channel_id: req.channel_id,
@@ -423,7 +424,7 @@ export class ClientConnection {
           });
           if (client.currentEmail !== null && client.currentEmail === req.joiningEmail) {
             // Show Last Channel Messages to the joining user
-            await client.sendLastMessages(req.channel_id, this.currentEmail);
+            await client.sendLastMessages(req.channel_id, req.joiningEmail);
             return;
           }
         }
@@ -437,7 +438,7 @@ export class ClientConnection {
   /**
    * Helperfunction that sends the last messages
    */
-  private async sendLastMessages(channelID: number, currentEmail: string): Promise<void> {
+  private async sendLastMessages(channelID: number, email: string): Promise<void> {
     const messages: Message[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
     if (messages === undefined) {
       debug('Failed to get messages from channel with ID %d', channelID);
@@ -449,7 +450,7 @@ export class ClientConnection {
         // Text Message
         const channelname = await this.server.db.getChannelDisplay(channelID);
         assert(channelname !== undefined);
-        const channels = await getChannelInformationOfUser(this.server, currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, email);
         this.sendNotification('newMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
@@ -461,7 +462,7 @@ export class ClientConnection {
       } else if (i instanceof FileMessage) {
         // File Message
         const channelname = await this.server.db.getChannelDisplay(channelID);
-        const channels = await getChannelInformationOfUser(this.server, currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, email);
         assert(channelname !== undefined);
         this.sendNotification('newFileMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
@@ -635,7 +636,7 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
         const newModeratorName = await this.server.db.getUsername(req.email);
         assert(channelname !== undefined);
         assert(newModeratorName !== undefined);
@@ -694,7 +695,7 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
         const newBan = await this.server.db.getUsername(req.email);
         assert(channelname !== undefined);
         assert(newBan !== undefined);
@@ -745,7 +746,7 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
         const newUnban = await this.server.db.getUsername(req.email);
         assert(channelname !== undefined);
         assert(newUnban !== undefined);
@@ -800,7 +801,7 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
         const messagedRemoved = await this.server.db.getUsername(req.email);
         assert(channelname !== undefined);
         assert(messagedRemoved !== undefined);
@@ -945,7 +946,7 @@ export class ClientConnection {
         channelParticipants.has(client.currentEmail)
       ) {
         const channelname = await this.server.db.getChannelDisplay(currentChannel);
-        const channels = await getChannelInformationOfUser(this.server, this.currentEmail);
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
         assert(channelname !== undefined);
         client.sendNotification('newFileMessage', {
           author: username,
