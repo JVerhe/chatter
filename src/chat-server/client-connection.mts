@@ -33,6 +33,7 @@ import {
   BanUserRequest,
   RemoveMessagesRequest,
   UnbanUserRequest,
+  ShowParticipantsRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -141,8 +142,11 @@ export class ClientConnection {
           break;
         }
         case 'removeMessages': {
-          console.log('removeMessages test');
           await this.onClientRemoveMessagesRequest(ws, req);
+          break;
+        }
+        case 'showParticipants': {
+          await this.onClientShowChannelParticipants(ws, req);
           break;
         }
       }
@@ -273,6 +277,39 @@ export class ClientConnection {
     // communiceren met database over laatst actieve tijdstip?
 
     this.sendResponse(req.id, 'logout_success');
+  }
+
+  async onClientShowChannelParticipants(_ws: IWebSocket, req: ShowParticipantsRequest) {
+    // debug('Received logout request: %o', req);
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    } else if (req.channel_id < 0) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
+    } // The target channel must exist. The user is also not in the channel
+    else if (!(await this.server.db.channelExists(req.channel_id))) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+      return;
+    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'notJoined');
+      return;
+    }
+
+    const emails = (await this.server.db.getChannelParticipants(req.channel_id))!;
+    const emailsarray = Array.from(emails);
+    assert(emails !== undefined);
+    const usernames = new Array<string>(emails.size);
+    let i = 0;
+    for (const email of emails) {
+      usernames[i] = (await this.server.db.getUsername(email))!;
+      i++;
+    }
+    const moderators = (await this.server.db.getChannelModerators(req.channel_id))!;
+    const moderatorsarray = Array.from(moderators);
+    const resp = [emailsarray, usernames, moderatorsarray];
+    this.sendResponse(req.id, 'showChannelMembers_success', resp);
+    return;
   }
 
   /**

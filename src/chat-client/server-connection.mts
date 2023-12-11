@@ -273,6 +273,14 @@ export class ServerConnection {
     return await this.sendRequest('removeMessages', req);
   }
 
+  async showParticipants(channel_id: number): Promise<ServerResponse> {
+    const req = {
+      channel_id,
+      email: String(this.currentEmail),
+    };
+    return await this.sendRequest('showParticipants', req);
+  }
+
   handleServerMessage(data: RawData) {
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';
