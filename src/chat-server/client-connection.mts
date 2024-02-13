@@ -523,10 +523,10 @@ export class ClientConnection {
     if (ac !== null && ac !== undefined) {
       await this.verifyLeaveAdminTransfer(ac); 
 
-      await this.server.db.removeUserFromChannel(req.email, ac!);
+      await this.server.db.removeUserFromChannel(req.email, ac);
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
-      await this.server.db.removeModeratorFromChannel(req.email, ac!);
+      await this.server.db.removeModeratorFromChannel(req.email, ac);
       await this.server.db.setActiveChannel(req.email, null);
       const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
