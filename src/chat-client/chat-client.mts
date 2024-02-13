@@ -19,6 +19,7 @@ import {
   printBan,
   createParticipantsOverview,
   printJoinRequestAccepted,
+  printJoinRequestRejected,
   printMakeModerator,
   printReceivedFileMessage,
   printReceivedJoinRequest,
@@ -102,6 +103,13 @@ async function sortRequest(inputRequest: string) {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const joiningEmail = String(inputRequest.split(' ')[2]) || '';
       const resp = await conn.channelJoin(channel_id, joiningEmail);
+      sortResponse(resp);
+      break;
+    }
+    case '\\rejectRequest': {
+      const channel_id = Number(inputRequest.split(' ')[1]) || -1;
+      const joiningEmail = String(inputRequest.split(' ')[2]) || '';
+      const resp = await conn.channelRejectRequest(channel_id, joiningEmail);
       sortResponse(resp);
       break;
     }
@@ -544,6 +552,15 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
         notif.channel_index,
         notif.joiningEmail,
         notif.acceptingName,
+      );
+      break;
+    case 'newJoinRequestRejected':
+      printJoinRequestRejected(
+        notif.channel_name,
+        notif.channel_id,
+        notif.channel_index,
+        notif.joiningEmail,
+        notif.rejectingName,
       );
       break;
     case 'newModerator':
