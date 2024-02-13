@@ -1120,12 +1120,16 @@ export class ClientConnection {
       for (const i of participants)
         this.server.db.addModeratorToChannel(i, channelID); 
     }else{
-      for (const i of messages){
+      for (const i of messages.reverse()){
         if (i.senderID !== this.currentEmail && this.server.db.getUser(i.senderID) !== undefined && participants.has(i.senderID)){
           this.server.db.addModeratorToChannel(i.senderID, channelID);
-          break;
+          return;
         }
       }
+      
+      // If No Messages From Active Participants, Make Everyone Moderator
+      for (const i of participants)
+        this.server.db.addModeratorToChannel(i, channelID); 
     }
   }
 }
