@@ -61,6 +61,6 @@ export function doDecompression(
   const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength);
   console.log(' - finished');
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
-  const compressionRate =  message.length/ totalBytes;
+  const compressionRate = message.length / totalBytes;
   return [message, compressionRate];
 }
