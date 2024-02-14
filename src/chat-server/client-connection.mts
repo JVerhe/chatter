@@ -432,10 +432,10 @@ export class ClientConnection {
     ) {
       this.sendResponse(req.id, 'invalid_joining_email');
       return;
-    } /*else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
+    } else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
       this.sendResponse(req.id, 'moderator_required');
       return;
-    }*/ else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
+    } else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
       await this.server.db.addUserToChannel(req.joiningEmail, req.channel_id);
 
       await this.server.db.setActiveChannel(req.joiningEmail, req.channel_id);
@@ -493,8 +493,12 @@ export class ClientConnection {
     ) {
       this.sendResponse(req.id, 'invalid_joining_email');
       return;
+    } else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(req.activeEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
     }
-    //this.server.db.removeJoinRequestFromChannel()
+
+    //this.server.db.removeJoinRequest()
     // Succesvolle remove
     this.sendResponse(req.id, 'reject_success');
     const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
