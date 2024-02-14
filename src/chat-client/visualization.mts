@@ -6,6 +6,7 @@ import {
   createFileMessageInColorStyle,
   createJoinRequestAcceptedInColorStyle,
   createJoinRequestRejectedInColorStyle,
+  createPersonalJoinRequestRejectedInColorStyle,
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printBanInColorStyle,
@@ -109,6 +110,15 @@ export function printJoinRequestRejected(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createJoinRequestRejectedInColorStyle(channelName, channelID, color, 'underline', JoiningEmail, rejectingName);
+}
+export function printPersonalJoinRequestRejected(
+  channelName: string,
+  channelID: number,
+  JoiningEmail: string,
+  rejectingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  createPersonalJoinRequestRejectedInColorStyle(channelName, channelID, 'underline', JoiningEmail, rejectingName);
 }
 
 export function printMakeModerator(

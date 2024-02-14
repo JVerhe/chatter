@@ -517,6 +517,13 @@ export class ClientConnection {
           joiningEmail: req.joiningEmail,
           rejectingName: rejectingName,
         });
+      } else if (client.currentEmail === req.joiningEmail) {
+        client.sendNotification('newPersonalJoinRequestRejected', {
+          channel_name: channelname,
+          channel_id: req.channel_id,
+          joiningEmail: req.joiningEmail,
+          rejectingName: rejectingName,
+        });
       }
     }
     return;

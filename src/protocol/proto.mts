@@ -340,8 +340,17 @@ export const newJoinRequestRejectedNotification = z.object({
   joiningEmail: z.string(),
   rejectingName: z.string(),
 });
+
 export type newJoinRequestRejectedNotification = z.infer<typeof newJoinRequestRejectedNotification>;
 
+export const newPersonalJoinRequestRejectedNotification = z.object({
+  notification_kind: z.literal('newPersonalJoinRequestRejected'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  joiningEmail: z.string(),
+  rejectingName: z.string(),
+});
+export type newPersonalJoinRequestRejectedNotification = z.infer<typeof newPersonalJoinRequestRejectedNotification>;
 export const newModeratorNotification = z.object({
   notification_kind: z.literal('newModerator'),
   channel_id: z.number(),
@@ -388,6 +397,7 @@ export const ServerNotificationObject = z.discriminatedUnion('notification_kind'
   NewJoinRequestNotification,
   newJoinRequestAcceptedNotification,
   newJoinRequestRejectedNotification,
+  newPersonalJoinRequestRejectedNotification,
   newModeratorNotification,
   newBanNotification,
   newUnBanNotification,
@@ -409,6 +419,7 @@ export interface IServerNotifications {
   newJoinRequest: NewJoinRequestNotification;
   newJoinRequestAccepted: newJoinRequestAcceptedNotification;
   newJoinRequestRejected: newJoinRequestRejectedNotification;
+  newPersonalJoinRequestRejected: newPersonalJoinRequestRejectedNotification;
   newModerator: newModeratorNotification;
   newBan: newBanNotification;
   newUnban: newUnBanNotification;

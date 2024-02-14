@@ -20,6 +20,7 @@ import {
   createParticipantsOverview,
   printJoinRequestAccepted,
   printJoinRequestRejected,
+  printPersonalJoinRequestRejected,
   printMakeModerator,
   printReceivedFileMessage,
   printReceivedJoinRequest,
@@ -566,6 +567,9 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
         notif.joiningEmail,
         notif.rejectingName,
       );
+      break;
+    case 'newPersonalJoinRequestRejected':
+      printPersonalJoinRequestRejected(notif.channel_name, notif.channel_id, notif.joiningEmail, notif.rejectingName);
       break;
     case 'newModerator':
       printMakeModerator(notif.channel_name, notif.channel_id, notif.channel_index, notif.new_moderator, notif.author);
