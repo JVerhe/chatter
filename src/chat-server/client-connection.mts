@@ -496,9 +496,16 @@ export class ClientConnection {
     } else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(req.activeEmail)) {
       this.sendResponse(req.id, 'moderator_required');
       return;
+    } else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
+      return;
     }
-
-    //this.server.db.removeJoinRequest()
+    // remove Join Request van User en Channel
+    const bool = this.server.db.removeBothJoinRequests(req.channel_id, req.joiningEmail);
+    if (!bool) {
+      this.sendResponse(req.id, 'invalid_joining_email');
+      return;
+    }
     // Succesvolle remove
     this.sendResponse(req.id, 'reject_success');
     const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);

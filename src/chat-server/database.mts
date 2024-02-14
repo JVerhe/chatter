@@ -1057,6 +1057,12 @@ export class Database implements DatabaseInterface {
     return [data, data_length, frequency_table, file_name];
   }
 
+  removeBothJoinRequests(channelID: number, email: string): boolean {
+    const a = this.#users.get(email)!.removeJoinRequest(channelID);
+    const b = this.#channels.get(channelID)!.removeJoinRequest(email);
+    return a && b;
+  }
+
   /**
    * Changes the Folder-path for Internal SaveDB()-calls (DEBUG and TEST-only)
    * @param path The new Folder-path
