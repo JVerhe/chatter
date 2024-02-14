@@ -425,6 +425,10 @@ function sortResponse(resp: ServerResponse): void {
       createChannelsOverview(channels, numberOfMessages);
       break;
     }
+    case 'reject_success': {
+      console.log('> Request succesfully rejected.');
+      break;
+    }
     case 'leave_success': {
       const returnvalues = resp.result;
       assert(Array.isArray(returnvalues) && returnvalues.length === 2);
