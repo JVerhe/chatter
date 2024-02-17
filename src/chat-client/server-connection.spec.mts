@@ -9,16 +9,18 @@ import {
   ChannelJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
+  ClientRequest,
   CreateChannelRequest,
   DeleteUserRequest,
   LoginRequest,
   LogoutRequest,
   LookupRequest,
-  MessageSendRequest,
+  SendMessageRequest,
   SentFileRequest,
   ServerResponse,
   SignUpRequest,
 } from '../protocol/proto.mjs';
+import type { z } from 'zod';
 
 function connectMock(url: string, notification: NotificationHandler): Promise<[ServerConnection, MockWebSocket]> {
   return new Promise((resolve, _reject) => {
@@ -46,6 +48,11 @@ function setupMockServer(url: string): [Promise<unknown>, MockWebSocketServer] {
   return [receiveJson(server), server];
 }
 
+function parseRequest<T>(req_obj: unknown, req_schema: z.ZodType<T>): [ClientRequest, T] {
+  const req = ClientRequest.parse(req_obj);
+  return [req, req_schema.parse(req.request)];
+}
+
 describe('ServerConnection', () => {
   it('login', async () => {
     const testEmail = 'example@example.com';
@@ -55,13 +62,13 @@ describe('ServerConnection', () => {
 
     const [serverConnection, mockWs] = await connectMock('ws://login', (_notification) => {});
     const loggedIn = serverConnection.login(testEmail, testPassword);
-    const json = await jsonPromise;
-    const request = LoginRequest.parse(json);
+    const [req, request] = parseRequest(await jsonPromise, LoginRequest);
+    // const [req, request] = parseRequest(json, LoginRequest);
 
     expect(request.email).toEqual(testEmail);
-    expect(request.password).toEqual(testPassword);
+    expect(request.hashedPassword).toEqual(testPassword);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id, response: {} };
     mockWs.receive(JSON.stringify(response));
     await loggedIn;
   });
@@ -74,11 +81,11 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const loggedOut = serverConnection.logout();
     const json = await jsonPromise;
-    const request = LogoutRequest.parse(json);
+    const [req, request] = parseRequest(json, LogoutRequest);
 
-    expect(request.email).toEqual(testEmail);
+    // expect(request.email).toEqual(testEmail);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await loggedOut;
   });
@@ -92,13 +99,13 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://signup', (_notification) => {});
     const signedUp = serverConnection.signUp(testEmail, testNick, testPassword);
     const json = await jsonPromise;
-    const request = SignUpRequest.parse(json);
+    const [req, request] = parseRequest(json, SignUpRequest);
 
     expect(request.email).toEqual(testEmail);
     expect(request.nickname).toEqual(testNick);
     expect(request.password).toEqual(testPassword);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await signedUp;
   });
@@ -111,11 +118,11 @@ describe('ServerConnection', () => {
     serverConnection.currentEmail = testEmail;
     const signedUp = serverConnection.deleteUser();
     const json = await jsonPromise;
-    const request = DeleteUserRequest.parse(json);
+    const [req, request] = parseRequest(json, DeleteUserRequest);
 
-    expect(request.email).toEqual(testEmail);
+    // expect(request.email).toEqual(testEmail);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await signedUp;
   });
@@ -128,26 +135,27 @@ describe('ServerConnection', () => {
     const lookedUp = serverConnection.lookupMessages(date);
     const json = await jsonPromise;
     // console.log(json);
-    const request = LookupRequest.parse(json);
+    const [req, request] = parseRequest(json, LookupRequest);
 
     expect(request.date).toEqual(date.getTime());
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success', result: [] };
+    const response: ServerResponse = { status: 'success', id: req.id, response: [] };
     mockWs.receive(JSON.stringify(response));
-    expect((await lookedUp).messages).toEqual([]);
+    expect(await lookedUp).toMatchObject({ status: 'success', response: [] });
   });
   it('sendMessage', async () => {
     const [jsonPromise, _mockWsServer] = setupMockServer('ws://sendMessage');
 
     const [serverConnection, mockWs] = await connectMock('ws://sendMessage', (_notification) => {});
+    serverConnection.currentEmail = 'hello@world';
     const sent = serverConnection.sendMessage('Hello World!');
     const json = await jsonPromise;
     // console.log(json);
-    const request = MessageSendRequest.parse(json);
+    const [req, request] = parseRequest(json, SendMessageRequest);
 
     expect(request.message).toEqual('Hello World!');
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await sent;
   });
@@ -160,12 +168,12 @@ describe('ServerConnection', () => {
     const created = serverConnection.createChannel(channelId, 'Hello World!');
     const json = await jsonPromise;
     // console.log(json);
-    const request = CreateChannelRequest.parse(json);
+    const [req, request] = parseRequest(json, CreateChannelRequest);
 
     expect(request.channel_id).toEqual(channelId);
     expect(request.displayname).toEqual('Hello World!');
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await created;
   });
@@ -177,11 +185,11 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://joinRequestChannel', (_notification) => {});
     const joinRequest = serverConnection.channelJoinRequest(channelId);
     const json = await jsonPromise;
-    const request = ChannelAskToJoinRequest.parse(json);
+    const [req, request] = parseRequest(json, ChannelAskToJoinRequest);
 
     expect(request.channel_id).toEqual(channelId);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'join_request_success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await joinRequest;
   });
@@ -194,11 +202,11 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://joinChannel', (_notification) => {});
     const join = serverConnection.channelJoin(channelId, email);
     const json = await jsonPromise;
-    const request = ChannelJoinRequest.parse(json);
+    const [req, request] = parseRequest(json, ChannelJoinRequest);
 
     expect(request.joiningEmail).toEqual(email);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'join_success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await join;
   });
@@ -212,11 +220,11 @@ describe('ServerConnection', () => {
     const left = serverConnection.channelLeave();
     const json = await jsonPromise;
     // console.log(json);
-    const request = ChannelLeaveRequest.parse(json);
+    const [req, request] = parseRequest(json, ChannelLeaveRequest);
 
     expect(request.email).toEqual(testEmail);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await left;
   });
@@ -230,12 +238,12 @@ describe('ServerConnection', () => {
     const switched = serverConnection.channelSwitch(42);
     const json = await jsonPromise;
     // console.log(json);
-    const request = ChannelSwitchRequest.parse(json);
+    const [req, request] = parseRequest(json, ChannelSwitchRequest);
 
     expect(request.email).toEqual(testEmail);
     expect(request.channel_id).toEqual(42);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await switched;
   });
@@ -249,7 +257,7 @@ describe('ServerConnection', () => {
     const switched = serverConnection.sendText('hello.txt', [], 0, []);
     const json = await jsonPromise;
     // console.log(json);
-    const request = SentFileRequest.parse(json);
+    const [req, request] = parseRequest(json, SentFileRequest);
 
     expect(request.email).toEqual(testEmail);
     expect(request.bitLength).toEqual(0);
@@ -257,7 +265,7 @@ describe('ServerConnection', () => {
     expect(request.filename).toEqual('hello.txt');
     expect(request.frequencyTable).toEqual([]);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await switched;
   });
@@ -271,12 +279,12 @@ describe('ServerConnection', () => {
     const switched = serverConnection.askText(0);
     const json = await jsonPromise;
     // console.log(json);
-    const request = AskFileRequest.parse(json);
+    const [req, request] = parseRequest(json, AskFileRequest);
 
     expect(request.email).toEqual(testEmail);
     expect(request.message_id).toEqual(0);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await switched;
   });
@@ -290,11 +298,11 @@ describe('ServerConnection', () => {
     const switched = serverConnection.channelActive();
     const json = await jsonPromise;
     // console.log(json);
-    const request = ChannelActiveRequest.parse(json);
+    const [req, request] = parseRequest(json, ChannelActiveRequest);
 
     expect(request.email).toEqual(testEmail);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await switched;
   });
@@ -309,11 +317,11 @@ describe('ServerConnection', () => {
     const switched = serverConnection.channelAlive(0);
     const json = await jsonPromise;
     // console.log(json);
-    const request = ChannelAliveRequest.parse(json);
+    const [req, request] = parseRequest(json, ChannelAliveRequest);
 
     expect(request.channel_id).toEqual(0);
 
-    const response: ServerResponse = { id: request.id, message_type: 'response', result_code: 'success' };
+    const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(JSON.stringify(response));
     await switched;
   });
