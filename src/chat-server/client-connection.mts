@@ -13,6 +13,7 @@ import {
   ServerResultCode,
   ChannelJoinRequest,
   ChannelAskToJoinRequest,
+  ChannelRejectRequest,
   ChannelLeaveRequest,
   ChannelActiveRequest,
   ChannelAliveRequest,
@@ -84,6 +85,10 @@ export class ClientConnection {
         }
         case 'channelJoin': {
           await this.onClientChannelJoinRequest(ws, req);
+          break;
+        }
+        case 'channelReject': {
+          await this.onClientChannelRejectRequest(ws, req);
           break;
         }
         case 'channelJoinRequest': {
@@ -427,7 +432,7 @@ export class ClientConnection {
     } /*else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
       this.sendResponse(req.id, 'moderator_required');
       return;
-    }*/ else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
+    } */ else if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
       await this.server.db.addUserToChannel(req.joiningEmail, req.channel_id);
 
       await this.server.db.setActiveChannel(req.joiningEmail, req.channel_id);
@@ -469,6 +474,69 @@ export class ClientConnection {
     }
   }
 
+  async onClientChannelRejectRequest(ws: IWebSocket, req: ChannelRejectRequest): Promise<void> {
+    if (this.currentEmail === null) {
+      this.sendResponse(req.id, 'login required');
+      return;
+    } else if (req.channel_id < 0) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'channel<0');
+      return;
+    } else if (!(await this.server.db.channelExists(req.channel_id))) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'nonExistingChannel');
+      return;
+    } else if (
+      req.joiningEmail === undefined ||
+      !(await this.server.db.getJoinRequests(req.channel_id))?.has(req.joiningEmail)
+    ) {
+      this.sendResponse(req.id, 'invalid_joining_email');
+      return;
+    } /* else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(req.activeEmail)) {
+      this.sendResponse(req.id, 'moderator_required');
+      return;
+      
+    } */ else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joiningEmail)) {
+      this.sendResponse(req.id, 'invalid_channel_id', 'alreadyInChannel');
+      return;
+    }
+    // remove Join Request van User en Channel
+    const bool = this.server.db.removeBothJoinRequests(req.channel_id, req.joiningEmail);
+    if (!bool) {
+      this.sendResponse(req.id, 'invalid_joining_email');
+      return;
+    }
+    // Succesvolle remove
+    this.sendResponse(req.id, 'reject_success');
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (typeof channelParticipants === 'undefined') {
+      this.sendResponse(req.id, 'invalid_channel_id');
+      return;
+    }
+    const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+    assert(channelname !== undefined);
+
+    const rejectingName = await this.server.db.getUsername(this.currentEmail);
+    assert(rejectingName !== undefined);
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (client.currentEmail !== null && channelParticipants.has(client.currentEmail)) {
+        const channels = await getChannelInformationOfUser(this.server, client.currentEmail);
+        client.sendNotification('newJoinRequestRejected', {
+          channel_name: channelname,
+          channel_id: req.channel_id,
+          channel_index: channels[0].indexOf(channelname),
+          joiningEmail: req.joiningEmail,
+          rejectingName: rejectingName,
+        });
+      } else if (client.currentEmail === req.joiningEmail) {
+        client.sendNotification('newPersonalJoinRequestRejected', {
+          channel_name: channelname,
+          channel_id: req.channel_id,
+          joiningEmail: req.joiningEmail,
+          rejectingName: rejectingName,
+        });
+      }
+    }
+    return;
+  }
   /**
    * Helperfunction that sends the last messages
    */

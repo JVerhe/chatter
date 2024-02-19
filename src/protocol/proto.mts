@@ -31,6 +31,12 @@ export const ChannelAskToJoinRequest = BaseClientRequest.extend({
   channel_id: z.number(),
   email: z.string(),
 });
+export const ChannelRejectRequest = BaseClientRequest.extend({
+  method: z.literal('channelReject'),
+  channel_id: z.number(),
+  joiningEmail: z.string(),
+  activeEmail: z.string(),
+});
 export const ChannelJoinRequest = BaseClientRequest.extend({
   method: z.literal('channelJoin'),
   channel_id: z.number(),
@@ -124,6 +130,7 @@ export type LoginRequest = z.infer<typeof LoginRequest>;
 export type LogoutRequest = z.infer<typeof LogoutRequest>;
 export type MessageSendRequest = z.infer<typeof MessageSendRequest>;
 export type ChannelAskToJoinRequest = z.infer<typeof ChannelAskToJoinRequest>;
+export type ChannelRejectRequest = z.infer<typeof ChannelRejectRequest>;
 export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
 export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
@@ -146,6 +153,7 @@ export const ClientRequest = z.discriminatedUnion('method', [
   LogoutRequest,
   MessageSendRequest,
   ChannelJoinRequest,
+  ChannelRejectRequest,
   ChannelAskToJoinRequest,
   ChannelLeaveRequest,
   ChannelSwitchRequest,
@@ -171,6 +179,7 @@ export interface IClientRequests {
   sendMessage: MessageSendRequest;
   channelJoinRequest: ChannelAskToJoinRequest;
   channelJoin: ChannelJoinRequest;
+  channelReject: ChannelRejectRequest;
   channelLeave: ChannelLeaveRequest;
   channelSwitch: ChannelSwitchRequest;
   channelActive: ChannelActiveRequest;
@@ -192,6 +201,7 @@ export const ServerResultCode = z.enum([
   // Default success is for messages
   'success',
   'accept_success',
+  'reject_success',
   'invalid_joining_email',
   'already_in_channel',
   'already_in_joinRequests',
@@ -322,6 +332,25 @@ export const newJoinRequestAcceptedNotification = z.object({
 });
 export type newJoinRequestAcceptedNotification = z.infer<typeof newJoinRequestAcceptedNotification>;
 
+export const newJoinRequestRejectedNotification = z.object({
+  notification_kind: z.literal('newJoinRequestRejected'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  channel_index: z.number(),
+  joiningEmail: z.string(),
+  rejectingName: z.string(),
+});
+
+export type newJoinRequestRejectedNotification = z.infer<typeof newJoinRequestRejectedNotification>;
+
+export const newPersonalJoinRequestRejectedNotification = z.object({
+  notification_kind: z.literal('newPersonalJoinRequestRejected'),
+  channel_id: z.number(),
+  channel_name: z.string(),
+  joiningEmail: z.string(),
+  rejectingName: z.string(),
+});
+export type newPersonalJoinRequestRejectedNotification = z.infer<typeof newPersonalJoinRequestRejectedNotification>;
 export const newModeratorNotification = z.object({
   notification_kind: z.literal('newModerator'),
   channel_id: z.number(),
@@ -367,6 +396,8 @@ export const ServerNotificationObject = z.discriminatedUnion('notification_kind'
   NewFileMessageNotification,
   NewJoinRequestNotification,
   newJoinRequestAcceptedNotification,
+  newJoinRequestRejectedNotification,
+  newPersonalJoinRequestRejectedNotification,
   newModeratorNotification,
   newBanNotification,
   newUnBanNotification,
@@ -387,6 +418,8 @@ export interface IServerNotifications {
   newFileMessage: NewFileMessageNotification;
   newJoinRequest: NewJoinRequestNotification;
   newJoinRequestAccepted: newJoinRequestAcceptedNotification;
+  newJoinRequestRejected: newJoinRequestRejectedNotification;
+  newPersonalJoinRequestRejected: newPersonalJoinRequestRejectedNotification;
   newModerator: newModeratorNotification;
   newBan: newBanNotification;
   newUnban: newUnBanNotification;

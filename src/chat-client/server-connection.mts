@@ -172,6 +172,14 @@ export class ServerConnection {
     };
     return await this.sendRequest('channelJoinRequest', req);
   }
+  async channelRejectRequest(channel_id: number, joiningEmail: string): Promise<ServerResponse> {
+    const req = {
+      channel_id: channel_id,
+      joiningEmail: joiningEmail,
+      activeEmail: String(this.currentEmail),
+    };
+    return await this.sendRequest('channelReject', req);
+  }
 
   async channelJoin(channel_id: number, joiningEmail: string): Promise<ServerResponse> {
     const req = {

@@ -3,6 +3,7 @@
 import { User } from './user.mjs';
 import { FileMessage, Message, TextMessage } from './message.mjs';
 import { Channel } from './channel.mjs';
+import { boolean } from 'zod';
 
 export interface DatabaseInterface {
   /**
@@ -451,4 +452,12 @@ export interface DatabaseInterface {
    * @returns An Array with the int8-encoded-content, the bit-array-length, the used frequency-table and the file name, or UNDEFINED is messageID is not a File Message
    */
   getFileFromDatabase(messageID: number): Promise<[Uint8Array, number, [string, number][], string] | undefined>;
+
+  /**
+   * Removes the Join Request from both the user and the channel object
+   * @param channelID The ID of the Channel
+   * @param email The email of the user
+   * @returns A boolean value indicating whether or not the removal has succeeded.
+   */
+  removeBothJoinRequests(channelID: number, email: string): boolean;
 }
