@@ -137,7 +137,8 @@ export class ClientConnection {
         case 'unBanUser': {
           await this.onClientUnBanUserRequest(ws, req);
           break;
-        } case 'removeMessages': {
+        }
+        case 'removeMessages': {
           await this.onClientRemoveMessagesRequest(ws, req);
           break;
         }
@@ -521,7 +522,7 @@ export class ClientConnection {
     }
     const ac = (await this.server.db.getUser(req.email))?.activeChannel;
     if (ac !== null && ac !== undefined) {
-      await this.verifyLeaveAdminTransfer(ac); 
+      await this.verifyLeaveAdminTransfer(ac);
 
       await this.server.db.removeUserFromChannel(req.email, ac);
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
@@ -1041,10 +1042,10 @@ export class ClientConnection {
       this.sendResponse(req.id, 'users do not match');
       return;
     }
-    
+
     // Verify admin deleting
     await this.verifyDeleteAdminTransfer();
-  
+
     await this.server.db.removeUser(req.email);
     this.currentEmail = null;
     this.sendResponse(req.id, 'delete_success');
@@ -1070,42 +1071,41 @@ export class ClientConnection {
   }
 
   /**
-  * 
-  */
+   *
+   */
 
-  async verifyLeaveAdminTransfer(channelID: number){
+  async verifyLeaveAdminTransfer(channelID: number) {
     if (this.currentEmail === null) return;
 
     const channel = await this.server.db.getChannel(channelID);
-    if(channel === undefined) return;
+    if (channel === undefined) return;
 
-    if(!channel.moderators.has(this.currentEmail) && channel.moderators.size > 1) return;
+    if (!channel.moderators.has(this.currentEmail) && channel.moderators.size > 1) return;
 
     // Transfer Admin
     await this.transferAdmin(channelID);
   }
 
   /**
-  * 
-  */
+   *
+   */
 
-  async verifyDeleteAdminTransfer(){
+  async verifyDeleteAdminTransfer() {
     if (this.currentEmail === null) return;
     const user = await this.server.db.getUser(this.currentEmail);
 
-    if(user === undefined) return;
+    if (user === undefined) return;
     const channelIDs = user.channelIDs;
-    
-    for(const i of channelIDs){
-      const channel = await this.server.db.getChannel(i);
-      if(channel === undefined) continue;
 
-      if(channel.moderators.has(this.currentEmail) && channel.moderators.size === 1)
-        await this.transferAdmin(i);
+    for (const i of channelIDs) {
+      const channel = await this.server.db.getChannel(i);
+      if (channel === undefined) continue;
+
+      if (channel.moderators.has(this.currentEmail) && channel.moderators.size === 1) await this.transferAdmin(i);
     }
   }
 
-  async transferAdmin(channelID : number){
+  async transferAdmin(channelID: number) {
     if (this.currentEmail === null) return;
 
     const channel = await this.server.db.getChannel(channelID);
@@ -1117,19 +1117,21 @@ export class ClientConnection {
     // If No Messages Sent, Everyone Becomes Admin
     const messages = await this.server.db.getChannelMessages(channelID);
     if (messages === undefined) {
-      for (const i of participants)
-        this.server.db.addModeratorToChannel(i, channelID); 
-    }else{
-      for (const i of messages.reverse()){
-        if (i.senderID !== this.currentEmail && this.server.db.getUser(i.senderID) !== undefined && participants.has(i.senderID)){
-          this.server.db.addModeratorToChannel(i.senderID, channelID);
+      for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
+    } else {
+      for (const i of messages.reverse()) {
+        if (
+          i.senderID !== this.currentEmail &&
+          this.server.db.getUser(i.senderID) !== undefined &&
+          participants.has(i.senderID)
+        ) {
+          await this.server.db.addModeratorToChannel(i.senderID, channelID);
           return;
         }
       }
-      
+
       // If No Messages From Active Participants, Make Everyone Moderator
-      for (const i of participants)
-        this.server.db.addModeratorToChannel(i, channelID); 
+      for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
     }
   }
 }
