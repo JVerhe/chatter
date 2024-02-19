@@ -40,10 +40,7 @@ import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 import assert from 'assert';
-import { User } from './user.mjs';
 import { getChannelInformationOfUser } from './user-channel-information.mjs';
-import { channel } from 'diagnostics_channel';
-import { unknown } from 'zod';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -524,11 +521,13 @@ export class ClientConnection {
       return;
     }
     const ac = (await this.server.db.getUser(req.email))?.activeChannel;
-    if (ac !== (null && undefined)) {
-      await this.server.db.removeUserFromChannel(req.email, ac!); //if the user was a moderator of the channel also remove from moderators of channel? ToDO!
+    if (ac !== null && ac !== undefined) {
+      await this.verifyLeaveAdminTransfer(ac);
+
+      await this.server.db.removeUserFromChannel(req.email, ac);
       // (await this.server.db.getUser(req.email))?.setActiveChannel(null);
       // PAST NIETS AAN IN DE DATABASE GEZIEN GETUSER EEN KOPIE GEEFT! -. Tom
-      await this.server.db.removeModeratorFromChannel(req.email, ac!);
+      await this.server.db.removeModeratorFromChannel(req.email, ac);
       await this.server.db.setActiveChannel(req.email, null);
       const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
         this.server,
@@ -1043,6 +1042,10 @@ export class ClientConnection {
       this.sendResponse(req.id, 'users do not match');
       return;
     }
+
+    // Verify admin deleting
+    await this.verifyDeleteAdminTransfer();
+
     await this.server.db.removeUser(req.email);
     this.currentEmail = null;
     this.sendResponse(req.id, 'delete_success');
@@ -1065,5 +1068,70 @@ export class ClientConnection {
       notification,
     };
     this.ws.send(JSON.stringify(notif));
+  }
+
+  /**
+   *
+   */
+
+  async verifyLeaveAdminTransfer(channelID: number) {
+    if (this.currentEmail === null) return;
+
+    const channel = await this.server.db.getChannel(channelID);
+    if (channel === undefined) return;
+
+    if (!channel.moderators.has(this.currentEmail) && channel.moderators.size > 1) return;
+
+    // Transfer Admin
+    await this.transferAdmin(channelID);
+  }
+
+  /**
+   *
+   */
+
+  async verifyDeleteAdminTransfer() {
+    if (this.currentEmail === null) return;
+    const user = await this.server.db.getUser(this.currentEmail);
+
+    if (user === undefined) return;
+    const channelIDs = user.channelIDs;
+
+    for (const i of channelIDs) {
+      const channel = await this.server.db.getChannel(i);
+      if (channel === undefined) continue;
+
+      if (channel.moderators.has(this.currentEmail) && channel.moderators.size === 1) await this.transferAdmin(i);
+    }
+  }
+
+  async transferAdmin(channelID: number) {
+    if (this.currentEmail === null) return;
+
+    const channel = await this.server.db.getChannel(channelID);
+    if (channel === undefined) return;
+
+    const participants = await this.server.db.getChannelParticipants(channelID);
+    if (participants === undefined || participants.size <= 1) return;
+
+    // If No Messages Sent, Everyone Becomes Admin
+    const messages = await this.server.db.getChannelMessages(channelID);
+    if (messages === undefined) {
+      for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
+    } else {
+      for (const i of messages.reverse()) {
+        if (
+          i.senderID !== this.currentEmail &&
+          this.server.db.getUser(i.senderID) !== undefined &&
+          participants.has(i.senderID)
+        ) {
+          await this.server.db.addModeratorToChannel(i.senderID, channelID);
+          return;
+        }
+      }
+
+      // If No Messages From Active Participants, Make Everyone Moderator
+      for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
+    }
   }
 }
