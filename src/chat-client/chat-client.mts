@@ -517,7 +517,7 @@ function sortResponse(resp: ServerResponse): void {
           console.log(err);
         }
 
-        writeToNewFile('assets/txtfiles/DEMO/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
+        writeToNewFile('assets/txtfiles/', String(filename).substring(0, String(filename).length - 4), text); // De .txt eraf kappen
         console.log(`> Succesfully retrieved your file. It is saved in the directory assets/txtfiles/DEMO/.`);
       }
       break;
@@ -542,22 +542,15 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      rl.write(null, { ctrl: true, name: 'u' }); // Deletes all characters on the line
       printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents); // Write message
-      rl.write(currentPrompt); // Rewrite all characters to the line
       break;
     case 'newFileMessage':
-      rl.write(null, { ctrl: true, name: 'u' });
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
-      rl.write(currentPrompt);
       break;
     case 'newJoinRequest':
-      rl.write(null, { ctrl: true, name: 'u' });
       printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.channel_index, notif.joiningEmail);
-      rl.write(currentPrompt);
       break;
     case 'newJoinRequestAccepted':
-      rl.write(null, { ctrl: true, name: 'u' });
       printJoinRequestAccepted(
         notif.channel_name,
         notif.channel_id,
@@ -565,7 +558,6 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
         notif.joiningEmail,
         notif.acceptingName,
       );
-      rl.write(currentPrompt);
       break;
     case 'newJoinRequestRejected':
       printJoinRequestRejected(
@@ -580,24 +572,16 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
       printPersonalJoinRequestRejected(notif.channel_name, notif.channel_id, notif.joiningEmail, notif.rejectingName);
       break;
     case 'newModerator':
-      rl.write(null, { ctrl: true, name: 'u' });
       printMakeModerator(notif.channel_name, notif.channel_id, notif.channel_index, notif.new_moderator, notif.author);
-      rl.write(currentPrompt);
       break;
     case 'newBan':
-      rl.write(null, { ctrl: true, name: 'u' });
       printBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.banned, notif.author);
-      rl.write(currentPrompt);
       break;
     case 'newUnban':
-      rl.write(null, { ctrl: true, name: 'u' });
       printUnBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.unbanned, notif.author);
-      rl.write(currentPrompt);
       break;
     case 'newRemoveMessages':
-      rl.write(null, { ctrl: true, name: 'u' });
       printRemoveMessages(notif.channel_name, notif.channel_id, notif.channel_index, notif.removed, notif.author);
-      rl.write(currentPrompt);
       break;
   }
 });
@@ -620,30 +604,6 @@ const rl = readline.createInterface({
  * On line event: sortRequest()
  * DEBUG: console.log()
  */
-
-readline.emitKeypressEvents(process.stdin);
-
-if (process.stdin.setRawMode !== null) {
-  process.stdin.setRawMode(true);
-}
-
-let currentPrompt = '';
-
-process.stdin.on('keypress', (str, key) => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-  if (key.name === 'backspace') {
-    currentPrompt = currentPrompt.substring(0, currentPrompt.length - 1);
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-  else if (key.name === 'return') {
-    currentPrompt = '';
-  } else {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    currentPrompt += str;
-  }
-  // console.log(currentPrompt);
-});
 
 rl.on('line', (input) => {
   // void console.log(input);
