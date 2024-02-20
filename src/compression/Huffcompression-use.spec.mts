@@ -2,8 +2,8 @@
 // 2023-11-18
 
 import { expect, describe, it } from 'vitest';
-import { doCompression, doDecompression } from './compression-use.mjs';
-import { MakeFrequencyTable } from './compression-functions.mjs';
+import { doCompression, doDecompression } from './Huffcompression-use.mjs';
+import { MakeFrequencyTable } from './Huffcompression-functions.mjs';
 
 /*
  * Testen doCompression

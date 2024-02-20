@@ -16,7 +16,7 @@ import {
 import WebSocket, { type RawData } from 'ws';
 import assert from 'assert';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
-import { doDecompression } from '../compression/compression-use.mjs';
+import { doDecompression } from '../compression/Huffcompression-use.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
 import Debug from 'debug';

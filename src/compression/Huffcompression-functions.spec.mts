@@ -13,8 +13,8 @@ import {
   createByteStream,
   createMessage,
   getInformationOfCharacters,
-} from './compression-functions.mjs';
-import { Node } from '../compression/node.mjs';
+} from './Huffcompression-functions.mjs';
+import { Node } from './node.mjs';
 
 /**
  * Testen sortTable
