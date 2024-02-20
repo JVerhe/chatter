@@ -6,6 +6,8 @@ assets/test/messages.json
 assets/test/channels.json
 assets/test/users.json
 assets/database/
+assets/certificates/server.crt
+assets/certificates/server.key
 
 .DS_Store
 Thumbs.db
