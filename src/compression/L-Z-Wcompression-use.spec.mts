@@ -1,5 +1,5 @@
 // @author Kobus Michielsen
-// 2023-11-18
+// 2024-02-21
 
 import { expect, describe, it } from 'vitest';
 import { doCompression, doDecompression } from './L-Z-Wcompression-use.mjs';

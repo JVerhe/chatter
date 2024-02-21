@@ -1,3 +1,6 @@
+// @author Kobus Michielsen
+// 2024-02-21
+
 /**
  * @param message the message you want to encode
  * @param dictionary the starting library

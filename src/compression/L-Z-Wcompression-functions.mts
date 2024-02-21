@@ -1,3 +1,6 @@
+// @author Kobus Michielsen
+// 2024-02-21
+
 /**
  * @returns dictionary used for L-Z-W compression
  * Not currently in use
