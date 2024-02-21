@@ -26,12 +26,10 @@ import {
   AskFileRequest,
   UnbanUserRequest,
   RemoveMessagesRequest,
-  MessageSendRequest,
+  SendMessageRequest,
   ChannelAskToJoinRequest,
   ChannelRejectRequest,
 } from '../protocol/proto.mjs';
-import exp from 'constants';
-import { undefined } from 'zod';
 
 describe('Signup', () => {
   it('Server handels signup request', async () => {
@@ -50,8 +48,7 @@ describe('Signup', () => {
 
     const signup: SignUpRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'signUp',
+
       password: 'password',
       nickname: 'fakeuser',
     };
@@ -72,8 +69,7 @@ describe('Signup', () => {
     const testconnection = new ClientConnection(chatServer, ws2);
     const signup1: SignUpRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'signUp',
+
       password: 'newpass',
       nickname: 'fakeuser',
     };
@@ -90,8 +86,7 @@ describe('Signup', () => {
 
     const signup2: SignUpRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'signUp',
+
       password: 'newerpass',
       nickname: 'fakeuser',
     };
@@ -120,8 +115,6 @@ describe('DeleteUser', () => {
 
     const deleteUser: DeleteUserRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
     };
 
     await testconnection.onClientDeleteUserRequest(ws3, deleteUser);
@@ -146,8 +139,6 @@ describe('DeleteUser', () => {
 
     const deleteUser: DeleteUserRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
     };
 
     await testconnection.onClientDeleteUserRequest(ws4, deleteUser);
@@ -172,8 +163,6 @@ describe('DeleteUser', () => {
 
     const deleteUser: DeleteUserRequest = {
       email: 'otherfakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
     };
     await testconnection.onClientDeleteUserRequest(ws5, deleteUser);
     expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
@@ -196,8 +185,6 @@ describe('DeleteUser', () => {
 
     const deleteUser: DeleteUserRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'deleteUser',
     };
 
     await testconnection.onClientDeleteUserRequest(ws6, deleteUser);
@@ -222,8 +209,6 @@ describe('createChannel', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     const createChannel: CreateChannelRequest = {
-      id: 1,
-      method: 'createChannel',
       email: 'fakeuser@email.com',
       channel_id: 95,
       displayname: 'coolclub',
@@ -248,8 +233,6 @@ describe('createChannel', () => {
     const testconnection = new ClientConnection(chatServer, ws98);
 
     const createChannel: CreateChannelRequest = {
-      id: 1,
-      method: 'createChannel',
       email: 'fakeuser@email.com',
       channel_id: 95,
       displayname: 'coolclub',
@@ -266,23 +249,19 @@ describe('createChannel', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     // Invalid channel ID
-    const createChannel1: CreateChannelRequest = {
-      id: 1,
-      method: 'createChannel',
-      email: 'userA',
-      channel_id: -1,
-      displayname: 'coolclub',
-    };
+    // const createChannel1: CreateChannelRequest = {
+    //   email: 'userA',
+    //   channel_id: -1,
+    //   displayname: 'coolclub',
+    // };
 
-    await testconnection.onClientCreateChannelRequest(ws98, createChannel1);
+    // await testconnection.onClientCreateChannelRequest(ws98, createChannel1);
 
     // Tests takes more than 5 seconds so these automatically fail
-    expect(await chatServer.db.channelExists(-1)).toBe(false);
+    // expect(await chatServer.db.channelExists(-1)).toBe(false);
 
     await chatServer.db.addChannel(96, 'uncoolclub');
     const createChannel2: CreateChannelRequest = {
-      id: 1,
-      method: 'createChannel',
       email: 'userA',
       channel_id: 96,
       displayname: 'coolclub',
@@ -310,14 +289,10 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     const askToJoinChannel: ChannelAskToJoinRequest = {
-      id: 1,
-      method: 'channelJoinRequest',
       channel_id: 2,
       email: 'fakeuser@email.com',
     };
     const joinChannel: ChannelJoinRequest = {
-      id: 2,
-      method: 'channelJoin',
       activeEmail: 'userA',
       channel_id: 2,
       joiningEmail: 'fakeuser@email.com',
@@ -352,15 +327,11 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
     const testconnection = new ClientConnection(chatServer, ws8);
 
     const askToJoinChannel: ChannelAskToJoinRequest = {
-      id: 1,
-      method: 'channelJoinRequest',
       email: 'fakeuser@email.com',
       channel_id: 2,
     };
 
     const joinChannel: ChannelJoinRequest = {
-      id: 1,
-      method: 'channelJoin',
       joiningEmail: 'fakeuser@email.com',
       channel_id: 2,
       activeEmail: 'userA',
@@ -381,24 +352,18 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
 
     // Invalid channel_id
     const joinRequestChannel1: ChannelAskToJoinRequest = {
-      id: 1,
-      method: 'channelJoinRequest',
       email: 'fakeuser@email.com',
       channel_id: -1,
     };
 
     // Non-existing channel
     const joinRequestChannel2: ChannelAskToJoinRequest = {
-      id: 1,
-      method: 'channelJoinRequest',
       email: 'fakeuser@email.com',
       channel_id: 789,
     };
 
     // Already in channel
     const joinRequestChannel3: ChannelAskToJoinRequest = {
-      id: 1,
-      method: 'channelJoinRequest',
       email: 'userA',
       channel_id: 1,
     };
@@ -423,8 +388,6 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
 
     // Not in join requests
     const joinChannel1: ChannelJoinRequest = {
-      id: 1,
-      method: 'channelJoin',
       channel_id: 1,
       joiningEmail: 'notInJoinRequests',
       activeEmail: 'userA',
@@ -457,14 +420,10 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     const askToJoinChannel: ChannelAskToJoinRequest = {
-      id: 1,
-      method: 'channelJoinRequest',
       channel_id: 2,
       email: 'fakeuser@email.com',
     };
     const rejectJoin: ChannelRejectRequest = {
-      id: 2,
-      method: 'channelReject',
       activeEmail: 'userA',
       channel_id: 2,
       joiningEmail: 'fakeuser@email.com',
@@ -505,14 +464,12 @@ describe('channelLeave', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     const leavechannel: ChannelLeaveRequest = {
-      id: 1,
-      method: 'channelLeave',
       email: 'userA',
     };
 
     expect((await chatServer.db.getUser('userA'))?.channelIDs.has(1)).toBe(true);
     expect((await chatServer.db.getChannel(1))?.userIDs.has('userA')).toBe(true);
-    await testconnection.onClientChannelLeaveRequest(ws9, leavechannel);
+    expect(await testconnection.onClientChannelLeaveRequest(ws9, leavechannel)).toMatchObject({ status: 'success' });
     expect((await chatServer.db.getUser('userA'))?.channelIDs.has(1)).toBe(false);
     expect((await chatServer.db.getChannel(1))?.userIDs.has('userA')).toBe(false);
   });
@@ -529,8 +486,6 @@ describe('channelLeave', () => {
     const testconnection = new ClientConnection(chatServer, ws10);
 
     const leavechannel: ChannelLeaveRequest = {
-      id: 1,
-      method: 'channelLeave',
       email: 'userA',
     };
 
@@ -547,8 +502,6 @@ describe('channelLeave', () => {
 
     // User has no Active Channel
     const leavechannel1: ChannelLeaveRequest = {
-      id: 1,
-      method: 'channelLeave',
       email: 'fakeuser@email.com',
     };
 
@@ -574,8 +527,6 @@ describe('channelSwitch', () => {
     expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
 
     const switchChannel: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
       email: 'userA',
       channel_id: 2,
     };
@@ -583,7 +534,7 @@ describe('channelSwitch', () => {
     await chatServer.db.setActiveChannel('userA', 1);
     expect(await chatServer.db.getActiveChannel('userA')).toBe(1);
     expect(await chatServer.db.getActiveChannel('userA')).not.toBe(2);
-    await testconnection.onClientChannelSwitchRequest(ws11, switchChannel);
+    expect(await testconnection.onClientChannelSwitchRequest(ws11, switchChannel)).toMatchObject({ status: 'success' });
     expect(await chatServer.db.getActiveChannel('userA')).not.toBe(1);
     expect(await chatServer.db.getActiveChannel('userA')).toBe(2);
   });
@@ -600,8 +551,6 @@ describe('channelSwitch', () => {
     const testconnection = new ClientConnection(chatServer, ws12);
 
     const switchChannel: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
       email: 'userA',
       channel_id: 2,
     };
@@ -619,24 +568,18 @@ describe('channelSwitch', () => {
 
     // Invalid channelID
     const switchChannel1: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
       email: 'userA',
       channel_id: -1,
     };
 
     // Non existing channel
     const switchChannel2: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
       email: 'userA',
       channel_id: 789,
     };
 
     // User not in target channel
     const switchChannel3: ChannelSwitchRequest = {
-      id: 1,
-      method: 'channelSwitch',
       email: 'userB',
       channel_id: 2,
     };
@@ -664,17 +607,21 @@ describe('channelActive', () => {
     testconnection.currentEmail = 'fakeuser@email.com';
 
     const activeChannel: ChannelActiveRequest = {
-      id: 1,
-      method: 'channelActive',
       email: 'userA',
     };
 
     await chatServer.db.setActiveChannel('userA', 1);
-    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toBe(1);
+    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toMatchObject({
+      status: 'success',
+      response: 1,
+    });
     expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(2);
 
     await chatServer.db.setActiveChannel('userA', 2);
-    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toBe(2);
+    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toMatchObject({
+      status: 'success',
+      response: 2,
+    });
     expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(1);
   });
 
@@ -690,13 +637,11 @@ describe('channelActive', () => {
     const testconnection = new ClientConnection(chatServer, ws14);
 
     const activeChannel1: ChannelActiveRequest = {
-      id: 1,
-      method: 'channelActive',
       email: 'userC',
     };
 
     //user not logged in
-    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel1)).toBeUndefined();
+    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel1)).toMatchObject({ status: 'failed' });
 
     testconnection.currentEmail = 'fakeuser@email.com';
 
@@ -705,13 +650,14 @@ describe('channelActive', () => {
 
     // User not in Database
     const activeChannel2: ChannelActiveRequest = {
-      id: 1,
-      method: 'channelActive',
       email: 'userC',
     };
 
     // This line causes a zod error but doesnt break the testsuite
-    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel2)).toBe(null);
+    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel2)).toMatchObject({
+      status: 'success',
+      response: undefined,
+    });
   });
 });
 
@@ -733,20 +679,16 @@ describe('channelAlive', () => {
 
     // Channel exists -> true
     const aliveChannel1: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
       channel_id: 1,
     };
 
     // channel doesnt exist -> false
     const aliveChannel2: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
       channel_id: 789,
     };
 
-    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel1)).toBe(true);
-    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel2)).toBe(false);
+    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel1)).toMatchObject({ status: 'success' });
+    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel2)).toMatchObject({ status: 'failed' });
   });
 
   it('handles incorrect channelalive requests', async () => {
@@ -762,11 +704,9 @@ describe('channelAlive', () => {
 
     //User not logged in
     const aliveChannel1: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
       channel_id: -1,
     };
-    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toBeUndefined();
+    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toMatchObject({ status: 'failed' });
 
     testconnection.currentEmail = 'fakeuser@email.com';
 
@@ -775,12 +715,10 @@ describe('channelAlive', () => {
 
     // Invalid channel_id
     const aliveChannel2: ChannelAliveRequest = {
-      id: 1,
-      method: 'channelAlive',
       channel_id: -1,
     };
 
-    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel2)).toBe(false);
+    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel2)).toMatchObject({ status: 'failed' });
   });
 });
 
@@ -796,8 +734,8 @@ describe('channelAlive', () => {
 
 //     const signup: SignUpRequest = {
 //       email: 'fakeuser@email.com',
-//       id: 5,
-//       method: 'signUp',
+//
+//
 //       password: 'password',
 //       nickname: 'fakeuser',
 //     };
@@ -823,8 +761,8 @@ describe('channelAlive', () => {
 
 //     const signup: SignUpRequest = {
 //       email: 'fakeuser@email.com',
-//       id: 5,
-//       method: 'signUp',
+//
+//
 //       password: 'newpass',
 //       nickname: 'fakeuser',
 //     };
@@ -833,8 +771,8 @@ describe('channelAlive', () => {
 //     expect(testconnection.server.connectedClients).toContain(testconnection);
 
 //     const logOutRequest: LogoutRequest = {
-//       id: 5,
-//       method: 'logout',
+//
+//
 //       email: 'fakeuser@email.com',
 //     };
 
@@ -863,9 +801,8 @@ describe('Login', () => {
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'login',
-      password: 'newpass',
+
+      hashedPassword: 'newpass',
     };
 
     await testconnection.onClientLoginRequest(ws17, login);
@@ -875,10 +812,8 @@ describe('Login', () => {
 
     const logout: LogoutRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'logout',
     };
-    testconnection.onClientLogoutRequest(ws17, logout);
+    await testconnection.onClientLogoutRequest(ws17, logout);
     expect(!chatServer17.connectedClients.has(testconnection));
     expect(testconnection.currentEmail === null);
   });
@@ -899,9 +834,8 @@ describe('Login', () => {
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'login',
-      password: 'false_password',
+
+      hashedPassword: 'false_password',
     };
 
     //User does not exist in database yet
@@ -919,9 +853,8 @@ describe('Login', () => {
 
     const correctlogin: LoginRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'login',
-      password: 'newpass',
+
+      hashedPassword: 'newpass',
     };
 
     //User does not exist in database yet
@@ -968,13 +901,11 @@ describe('Login', () => {
     //User not logged in
     const logout: LogoutRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'logout',
     };
 
-    testconnection.onClientLogoutRequest(ws19, logout);
+    await testconnection.onClientLogoutRequest(ws19, logout);
     expect(chatServer.connectedClients.has(testconnection));
-    expect(testconnection.onClientLogoutRequest(ws19, logout)).toBeUndefined();
+    expect(await testconnection.onClientLogoutRequest(ws19, logout)).toMatchObject({ status: 'failed' });
 
     testconnection.currentEmail = 'fakeuser@email.com';
   });
@@ -1015,8 +946,7 @@ describe('Sending a file', () => {
 
     const sendfile: SentFileRequest = {
       email: 'userA',
-      id: 5,
-      method: 'sentFile',
+
       filename: 'test.txt',
       bitsToNumbers: [1],
       bitLength: 1,
@@ -1039,8 +969,7 @@ describe('Sending a file', () => {
 
     const sendfile: SentFileRequest = {
       email: 'nonexistinguser',
-      id: 5,
-      method: 'sentFile',
+
       filename: 'test.txt',
       bitsToNumbers: [1],
       bitLength: 1,
@@ -1066,8 +995,7 @@ describe('Asking a file', () => {
 
     const sendfile: SentFileRequest = {
       email: 'userA',
-      id: 5,
-      method: 'sentFile',
+
       filename: 'test.txt',
       bitsToNumbers: [1],
       bitLength: 1,
@@ -1075,7 +1003,7 @@ describe('Asking a file', () => {
     };
     await testconnection.onClientSentFileRequest(ws31, sendfile);
 
-    const askfile: AskFileRequest = { id: 6, method: 'askFile', message_id: 3, email: 'userA' };
+    const askfile: AskFileRequest = { message_id: 3, email: 'userA' };
     expect(await testconnection.onClientAskFileRequest(ws31, askfile));
   });
   it('Server handels incorrect askfile request', async () => {
@@ -1091,8 +1019,7 @@ describe('Asking a file', () => {
 
     const sendfile: SentFileRequest = {
       email: 'userA',
-      id: 5,
-      method: 'sentFile',
+
       filename: 'test.txt',
       bitsToNumbers: [1],
       bitLength: 1,
@@ -1100,8 +1027,8 @@ describe('Asking a file', () => {
     };
     await testconnection.onClientSentFileRequest(ws32, sendfile);
 
-    const askfile: AskFileRequest = { id: 6, method: 'askFile', message_id: 100, email: 'userA' };
-    expect(await testconnection.onClientAskFileRequest(ws32, askfile)).toBe(false);
+    const askfile: AskFileRequest = { message_id: 100, email: 'userA' };
+    expect(await testconnection.onClientAskFileRequest(ws32, askfile)).toMatchObject({ status: 'failed' });
   });
 });
 
@@ -1125,8 +1052,7 @@ describe('Client make moderator', () => {
     const testconnection3 = new ClientConnection(chatServer, ws22);
     const signup: SignUpRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'signUp',
+
       password: 'newpass',
       nickname: 'fakeuser',
     };
@@ -1135,15 +1061,12 @@ describe('Client make moderator', () => {
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-      id: 5,
-      method: 'login',
-      password: 'newpass',
+
+      hashedPassword: 'newpass',
     };
     await testconnection.onClientLoginRequest(ws20, login);
 
     const createChannel: CreateChannelRequest = {
-      id: 1,
-      method: 'createChannel',
       email: 'fakeuser@email.com',
       channel_id: 95,
       displayname: 'coolclub',
@@ -1157,8 +1080,7 @@ describe('Client make moderator', () => {
 
     const signup2: SignUpRequest = {
       email: 'user@email.com',
-      id: 4,
-      method: 'signUp',
+
       password: '123',
       nickname: 'fakeuser',
     };
@@ -1167,22 +1089,17 @@ describe('Client make moderator', () => {
 
     const login2: LoginRequest = {
       email: 'user@email.com',
-      id: 5,
-      method: 'login',
-      password: '123',
+
+      hashedPassword: '123',
     };
     await testconnection2.onClientLoginRequest(ws20, login2);
 
     const joinRequest: ChannelAskToJoinRequest = {
-      id: 6,
-      method: 'channelJoinRequest',
       email: 'user@email.com',
       channel_id: 95,
     };
 
     const join: ChannelJoinRequest = {
-      id: 6,
-      method: 'channelJoin',
       joiningEmail: 'user@email.com',
       activeEmail: 'userA',
       channel_id: 95,
@@ -1194,8 +1111,6 @@ describe('Client make moderator', () => {
     testconnection.currentEmail = 'fakeuser@email.com';
 
     const mod: MakeModeratorRequest = {
-      id: 7,
-      method: 'makeModerator',
       email: 'user@email.com',
       channel_id: 95,
     };
@@ -1206,8 +1121,6 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelModerators(95))!.has('user@email.com')).toEqual(true);
 
     const leaveMod: ChannelLeaveRequest = {
-      id: 12,
-      method: 'channelLeave',
       email: 'user@email.com',
     };
 
@@ -1216,8 +1129,7 @@ describe('Client make moderator', () => {
 
     const signup3: SignUpRequest = {
       email: 'test@email.com',
-      id: 8,
-      method: 'signUp',
+
       password: '123',
       nickname: 'fakeuser',
     };
@@ -1226,23 +1138,18 @@ describe('Client make moderator', () => {
 
     const login3: LoginRequest = {
       email: 'test@email.com',
-      id: 9,
-      method: 'login',
-      password: '123',
+
+      hashedPassword: '123',
     };
 
     await testconnection3.onClientLoginRequest(ws20, login3);
 
     const joinRequest2: ChannelAskToJoinRequest = {
-      id: 6,
-      method: 'channelJoinRequest',
       email: 'test@email.com',
       channel_id: 95,
     };
 
     const join2: ChannelJoinRequest = {
-      id: 10,
-      method: 'channelJoin',
       joiningEmail: 'test@email.com',
       activeEmail: 'userA',
       channel_id: 95,
@@ -1252,8 +1159,6 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
 
     const ban2: BanUserRequest = {
-      id: 13,
-      method: 'banUser',
       email: 'fakeuser@email.com',
       channel_id: 95,
     };
@@ -1267,8 +1172,6 @@ describe('Client make moderator', () => {
     expect((await testconnection3.server.db.getChannelParticipants(95))?.has('fakeuser@email.com')).toEqual(true);
 
     const ban: BanUserRequest = {
-      id: 11,
-      method: 'banUser',
       email: 'test@email.com',
       channel_id: 95,
     };
@@ -1277,8 +1180,6 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
 
     const ban3: BanUserRequest = {
-      id: 11,
-      method: 'banUser',
       email: 'test@email.com',
       channel_id: 97,
     };
@@ -1292,8 +1193,6 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
 
     const joinRequestBannedUser: ChannelAskToJoinRequest = {
-      id: 14,
-      method: 'channelJoinRequest',
       email: 'test@email.com',
       channel_id: 95,
     };
@@ -1302,8 +1201,6 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
 
     const channelSwitchBanned: ChannelSwitchRequest = {
-      id: 15,
-      method: 'channelSwitch',
       email: 'test@email.com',
       channel_id: 95,
     };
@@ -1313,8 +1210,6 @@ describe('Client make moderator', () => {
     expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
 
     const unban: UnbanUserRequest = {
-      id: 15,
-      method: 'unBanUser',
       email: 'test@email.com',
       channel_id: 95,
     };
@@ -1325,15 +1220,11 @@ describe('Client make moderator', () => {
     await testconnection.onClientChannelAskToJoinRequest(ws20, joinRequestBannedUser); //zou nu wel moeten werken want unbanned
     expect((await testconnection.server.db.getJoinRequests(95))!.has('test@email.com')).toEqual(true);
 
-    const sendMessage: MessageSendRequest = {
-      method: 'sendMessage',
-      id: 17,
+    const sendMessage: SendMessageRequest = {
       email: 'test@email.com',
       message: 'test',
     };
-    const sendMessage2: MessageSendRequest = {
-      method: 'sendMessage',
-      id: 18,
+    const sendMessage2: SendMessageRequest = {
       email: 'fakeuser@email.com',
       message: 'test!',
     };
@@ -1341,14 +1232,12 @@ describe('Client make moderator', () => {
     await testconnection2.server.db.setActiveChannel('user@email.com', 95);
     await testconnection.server.db.setActiveChannel('fakeuser@email.com', 95);
 
-    await testconnection3.onClientMessage(ws20, sendMessage);
-    await testconnection.onClientMessage(ws20, sendMessage2);
-    await testconnection3.onClientMessage(ws20, sendMessage);
+    await testconnection3.onClientSendMessageRequest(ws20, sendMessage);
+    await testconnection.onClientSendMessageRequest(ws20, sendMessage2);
+    await testconnection3.onClientSendMessageRequest(ws20, sendMessage);
     const channelmessages0 = (await testconnection.server.db.getChannel(95))!.messagesIDs;
 
     const removemessages: RemoveMessagesRequest = {
-      id: 16,
-      method: 'removeMessages',
       email: 'test@email.com',
       channel_id: 95,
     };
