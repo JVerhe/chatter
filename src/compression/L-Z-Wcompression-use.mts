@@ -3,7 +3,7 @@ import { prepareDictionary } from './L-Z-Wcompression-functions.mjs';
 export function doCompression(message: string, dictionary: Map<string, number>): Array<number> {
   const end = message.length;
   let position = 0;
-  let nextNumber = 27;
+  let nextNumber = dictionary.size + 1;
   const output = new Array<number>();
   while (position < end) {
     let substring = message.charAt(position);
