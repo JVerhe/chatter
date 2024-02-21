@@ -1,3 +1,8 @@
+/**
+ * @returns dictionary used for L-Z-W compression
+ * Not currently in use
+ *
+ */
 export function prepareDictionary(): Map<string, number> {
   const dict = new Map<string, number>();
 
@@ -32,6 +37,11 @@ export function prepareDictionary(): Map<string, number> {
   return dict;
 }
 
+/**
+ * @returns dictionary used for L-Z-W decompression
+ * Not currently in use
+ *
+ */
 export function prepareInverseDictionary(): Map<number, string> {
   const dict = new Map<number, string>();
 
