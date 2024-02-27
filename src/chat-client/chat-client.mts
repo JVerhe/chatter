@@ -59,8 +59,16 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
       if (resp.status === 'success') {
         console.log('> Logged in successfully');
-      } else {
-        console.error('> Login failed');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Already logged in.') {
+          console.error('> Already logged in.');
+        } else if (resp.pretty_error === 'Unknown user') {
+          console.error('> Unknown user');
+        } else if (resp.pretty_error === 'Invalid password') {
+          console.error('> Invalid password');
+        } else {
+          console.error('> Login failed');
+        }
       }
       break;
     }
