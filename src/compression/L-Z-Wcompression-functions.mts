@@ -99,4 +99,12 @@ export function binaryToDecimal(binary: string): number {
   const decimal = parseInt(binary, 2);
   return decimal;
 }
+
+export function lowestPowerAbove(test: number): number {
+  let testnumber = 1;
+  while (testnumber < test) {
+    testnumber = testnumber ** 2;
+  }
+  return testnumber;
+}
 //Buffer.from(str,'base64')

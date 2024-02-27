@@ -1,6 +1,9 @@
 // @author Kobus Michielsen
 // 2024-02-21
 
+import { log } from 'console';
+import { decimalToBinary, lowestPowerAbove, binaryToDecimal } from './L-Z-Wcompression-functions.mjs';
+
 /**
  * @param message the message you want to encode
  * @param dictionary the starting library
@@ -19,6 +22,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
   let position = 0;
   let nextNumber = dictionary.size;
   const output = new Array<number>();
+  let bitoutput = '';
   while (position < end) {
     let substring = message.charAt(position);
 
@@ -28,6 +32,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
     }
 
     output.push(dictionary.get(substring)!);
+    bitoutput = bitoutput.concat(decimalToBinary(dictionary.get(substring)!, lowestPowerAbove(dictionary.size)));
 
     if (position < end) {
       dictionary.set(substring.concat(message.charAt(position + 1)), nextNumber);
@@ -36,6 +41,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
     nextNumber++;
     position++;
   }
+  console.log(bitoutput);
   return output;
 }
 
