@@ -213,8 +213,12 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.channelLeave();
       if (resp.status === 'success') {
         console.log('> Left channel');
-      } else {
-        console.error('> Failed to leave channel');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to leave channel, please login first');
+        } else {
+          console.error('> Failed to leave channel');
+        }
       }
       break;
     }
@@ -222,8 +226,18 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Switched channel');
-      } else {
-        console.error('> Failed to switch channels');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to switch channels, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to switch channels, please use a valid channel ID');
+        } else if (resp.pretty_error === 'You are banned from this channel') {
+          console.error('> Failed to switch channels, you are banned from this channel');
+        } else if (resp.pretty_error === 'You are not in this channel') {
+          console.error('> Failed to switch channels, you are not in this channel');
+        } else {
+          console.error('> Failed to switch channels');
+        }
       }
       break;
     }
@@ -233,8 +247,12 @@ async function sortRequest(inputRequest: string) {
         console.log(
           '> You are currently in channel %i with name "%i"' /* TODO: switch all this active channel stuff to client side */,
         );
-      } else {
-        console.error('> Login failed');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to get active channel, please login first');
+        } else {
+          console.error('> Login failed');
+        }
       }
       break;
     }
@@ -242,8 +260,16 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Channel is alive');
-      } else {
-        console.error('> Failed to check liveness of channel');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to check liveness of channel, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to check liveness of channel, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Channel not alive') {
+          console.error('> Channel is not alive');
+        } else {
+          console.error('> Channel is not alive');
+        }
       }
       break;
     }
@@ -257,8 +283,18 @@ async function sortRequest(inputRequest: string) {
         // const names = resp.response.members.map((item) => item.username);
         // TODO
         // const
-      } else {
-        console.error('> Failed to fetch channel member list.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to fetch channel member list, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to fetch channel member list, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Channel does not exist') {
+          console.error('> Failed to fetch channel member list, this channel does not exist');
+        } else if (resp.pretty_error === 'Did not join channel') {
+          console.error('> Failed to fetch channel member list, you are not in this channel');
+        } else {
+          console.error('> Failed to fetch channel member list');
+        }
       }
       // sortResponse(resp);
       break;

@@ -690,7 +690,7 @@ export class ClientConnection {
         return success(undefined);
       }
       case false: {
-        return failure('TODO write error messages');
+        return failure('Channel not alive');
       }
     }
   }
