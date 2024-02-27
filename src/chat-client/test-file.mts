@@ -8,7 +8,8 @@ const rl = readline.createInterface({
 
 rl.on('line', (line) => {
   console.log(`Received: ${line}`);
-  line = line.replace('    ', '');
+  console.log(line.length);
+  line = line.replace(/\t/g, '');
   console.log(`Received: ${line}`);
   console.log(line.length);
 });
