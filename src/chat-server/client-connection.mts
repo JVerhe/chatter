@@ -288,6 +288,9 @@ export class ClientConnection {
     if (hashedPassword === undefined) {
       return failure('Unknown user');
     }
+    if (hashedPassword === '') {
+      return failure('No username');
+    }
 
     if (!(await verifyPassword(hashedPassword, req.hashedPassword))) {
       return failure('Invalid password');
