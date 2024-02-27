@@ -342,8 +342,18 @@ async function sortRequest(inputRequest: string) {
   }
 }
 
+// At Start; Check if the User had given an URL, else connect to Localhost
+// Extra arguments are returned in process.argv, staring from index 2
+let serverURL = 'wss://127.0.0.1:8080/';
+if (process.argv.length > 2) {
+  serverURL = process.argv[2]!;
+  console.log(`Connecting to ${serverURL}`);
+} else {
+  console.log(`Connecting to LocalHost ${serverURL}`);
+}
+
 // Connect to the server
-const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => {
+const conn = await ServerConnection.connect(serverURL, (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
