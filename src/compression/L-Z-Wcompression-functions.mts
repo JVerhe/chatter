@@ -1,6 +1,8 @@
 // @author Kobus Michielsen
 // 2024-02-21
 
+import { modifyBytes } from './byte-operations.mjs';
+
 /**
  * @returns dictionary used for L-Z-W compression
  * Not currently in use
@@ -78,3 +80,23 @@ export function prepareInverseDictionary(): Map<number, string> {
 
   return dict;
 }
+/** 
+export function createByteStream(inputArray: Array<number>, startingSize: number): Uint8Array {
+  for (const codeNumber of inputArray) {
+    let i = startingSize;
+    while (i > 1) {}
+  }
+
+  return byteStream;
+}
+*/
+export function decimalToBinary(decimal: number, length: number): string {
+  const binary = decimal.toString(2);
+  return binary.padStart(length, '0');
+}
+
+export function binaryToDecimal(binary: string): number {
+  const decimal = parseInt(binary, 2);
+  return decimal;
+}
+//Buffer.from(str,'base64')

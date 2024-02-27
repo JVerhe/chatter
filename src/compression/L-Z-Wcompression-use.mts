@@ -58,9 +58,9 @@ export function doDecompression(encodedMessage: Array<number>, inverseDictionary
   output = output.concat(startfragment);
 
   while (position < end) {
+    // Dit werkt, want in het geval dat char-groep nog niet in dict begint het met de vorige char-groep en eindigt het
+    // met de eerste letter van de vorige char-groep.
     endfragment = inverseDictionary.get(encodedMessage[position]!) || startfragment.concat(startfragment.charAt(0));
-    //console.log(inverseDictionary, endfragment, position, encodedMessage[position]);
-    //console.log('startfragment', startfragment, 'endfragment', endfragment);
     output = output.concat(endfragment);
 
     inverseDictionary.set(nextNumber, startfragment.concat(endfragment.charAt(0)));
