@@ -32,6 +32,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
     if (position < end) {
       dictionary.set(substring.concat(message.charAt(position + 1)), nextNumber);
     }
+
     nextNumber++;
     position++;
   }
@@ -55,8 +56,11 @@ export function doDecompression(encodedMessage: Array<number>, inverseDictionary
 
   startfragment = inverseDictionary.get(encodedMessage[0]!)!;
   output = output.concat(startfragment);
+
   while (position < end) {
-    endfragment = inverseDictionary.get(encodedMessage[position]!)!;
+    endfragment = inverseDictionary.get(encodedMessage[position]!) || startfragment.concat(startfragment.charAt(0));
+    //console.log(inverseDictionary, endfragment, position, encodedMessage[position]);
+    //console.log('startfragment', startfragment, 'endfragment', endfragment);
     output = output.concat(endfragment);
 
     inverseDictionary.set(nextNumber, startfragment.concat(endfragment.charAt(0)));
