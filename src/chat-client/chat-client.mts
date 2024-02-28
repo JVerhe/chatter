@@ -56,11 +56,27 @@ async function sortRequest(inputRequest: string) {
   const requestType = inputRequest.split(' ')[0];
   switch (requestType) {
     case '\\login': {
+      const username = inputRequest.split(' ')[1] || '';
+      const password = inputRequest.split(' ')[2] || '';
+      if (username === '') {
+        console.error('> Please enter an email');
+        break;
+      }
       const resp = await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
       if (resp.status === 'success') {
         console.log('> Logged in successfully');
-      } else {
-        console.error('> Login failed');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Already logged in.') {
+          console.error('> Already logged in.');
+        } else if (resp.pretty_error === 'Unknown email') {
+          console.error('> Unknown email');
+        } else if (password === '') {
+          console.error('> Please enter a password');
+        } else if (resp.pretty_error === 'Invalid password') {
+          console.error('> Invalid password');
+        } else {
+          console.error('> Login failed');
+        }
       }
       break;
     }
