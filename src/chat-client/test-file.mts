@@ -9,13 +9,11 @@ const rl = readline.createInterface({
 rl.on('line', (line) => {
   console.log(`Received: ${line}`);
   console.log(line.length);
-  line = line.replace(/\t/g, '');
-  console.log(`Received: ${line}`);
-  console.log(line.length);
+  // line = line.replace(/\t/g, ''); Filter tabs from input
 });
 
 function completer(line: string) {
-  const completions = '/join /leave /login /signup .error .exit .help .q .wtf .omgomgomg'.split(' ');
+  const completions = '/join /leave /login /signup .error .exit .help .q .quit .wtf .omgomgomg'.split(' ');
   const hits = completions.filter((c) => c.startsWith(line));
   // Show all completions if none found
   return [hits.length ? hits : completions, line];
@@ -48,12 +46,11 @@ process.stdin.on('keypress', (str, key) => {
 });
 
 function printSuggestions(current: string | string[]) {
-  let length = 24;
   process.stdout.write('\t\t\t');
 
   for (const suggestion of current) {
     process.stdout.write(suggestion);
-    length += suggestion.length;
+    process.stdout.write(' ');
   }
-  readline.moveCursor(process.stdout, -length, 0);
+  readline.cursorTo(process.stdout, rl.line.length);
 }
