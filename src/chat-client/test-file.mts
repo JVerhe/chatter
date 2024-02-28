@@ -15,38 +15,45 @@ rl.on('line', (line) => {
 });
 
 function completer(line: string) {
-  const completions = '.help .error .exit .quit .q'.split(' ');
+  const completions = '/join /leave /login /signup .error .exit .help .q .wtf .omgomgomg'.split(' ');
   const hits = completions.filter((c) => c.startsWith(line));
   // Show all completions if none found
   return [hits.length ? hits : completions, line];
 }
 
 readline.emitKeypressEvents(process.stdin, rl); // Creates event when user types something
-
 if (process.stdin.setRawMode !== null) {
-  // Necessary for TTY terminals
   process.stdin.setRawMode(true);
 }
 
+// Add protetction for repeated tabbing
 process.stdin.on('keypress', (str, key) => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
   if (key.name === 'tab') {
-    // Slice tab from input
-    const current = rl.line.slice(0, -1);
+    rl.write(null, { name: 'backspace' });
+    const current = rl.line;
+    const completions = completer(rl.line);
 
-    // process.stdout.write(current);
-    // Search in completions for input
-    const completions = completer(current);
-
-    // Only 1 completion possible
     if (completions[0]?.length === 1) {
-      readline.cursorTo(process.stdout, 0);
-      process.stdout.write(String(completions[0][0]));
-      // console.log(process.stdin);
-      // rl.write(String(completions[0][0]));
+      // Only 1 completion possible
+      const suggestion = String(completions[0][0]);
+      const addition = suggestion.substring(current.length);
+
+      readline.cursorTo(process.stdout, current.length);
+      rl.write(addition);
     } else {
-      // next line is not necessary
-      process.stdout.write(String(completions));
+      printSuggestions(completions[0]!);
     }
   }
 });
+
+function printSuggestions(current: string | string[]) {
+  let length = 24;
+  process.stdout.write('\t\t\t');
+
+  for (const suggestion of current) {
+    process.stdout.write(suggestion);
+    length += suggestion.length;
+  }
+  readline.moveCursor(process.stdout, -length, 0);
+}
