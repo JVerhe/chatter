@@ -180,8 +180,8 @@ export function createTextMessageInColorStyle(
   const selectedStyle = styles.get(style) || colors.get('reset');
 
   console.log(
-    `${'New message send in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
-      ' (channel ID ' + channelID + ')' + ' < ' + MessageAuthor + ': ' + MessageContent
+    `${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
+      ' (' + channelID + ')' + ' < ' + MessageAuthor + ': ' + MessageContent
     }`,
   );
 }

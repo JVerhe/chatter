@@ -56,11 +56,27 @@ async function sortRequest(inputRequest: string) {
   const requestType = inputRequest.split(' ')[0];
   switch (requestType) {
     case '\\login': {
+      const username = inputRequest.split(' ')[1] || '';
+      const password = inputRequest.split(' ')[2] || '';
+      if (username === '') {
+        console.error('> Please enter an email');
+        break;
+      }
       const resp = await conn.login(inputRequest.split(' ')[1] || '', inputRequest.split(' ')[2] || '');
       if (resp.status === 'success') {
         console.log('> Logged in successfully');
-      } else {
-        console.error('> Login failed');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Already logged in.') {
+          console.error('> Already logged in.');
+        } else if (resp.pretty_error === 'Unknown email') {
+          console.error('> Unknown email');
+        } else if (password === '') {
+          console.error('> Please enter a password');
+        } else if (resp.pretty_error === 'Invalid password') {
+          console.error('> Invalid password');
+        } else {
+          console.error('> Login failed');
+        }
       }
       break;
     }
@@ -342,8 +358,19 @@ async function sortRequest(inputRequest: string) {
   }
 }
 
+// At Start; Check if the User had given an URL, else connect to Localhost
+// Extra arguments are returned in process.argv, staring from index 2
+let serverURL = 'wss://127.0.0.1:8080/';
+if (process.argv.length > 2) {
+  serverURL = process.argv[2]!;
+  console.log(`Connecting to ${serverURL}`);
+} else {
+  console.log(`Connecting to LocalHost ${serverURL}`);
+}
+
 // Connect to the server
-const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => {
+
+const conn = await ServerConnection.connect(serverURL, (notif) => {
   const prompt = saveCommandLine();
   switch (notif.notification_kind) {
     case 'newMessage':
