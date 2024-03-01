@@ -2,7 +2,8 @@
 // 2024-02-21
 
 import { log } from 'console';
-import { decimalToBinary, lowestPowerAbove, binaryToDecimal } from './L-Z-Wcompression-functions.mjs';
+import { decimalToBinary, binaryDigits, binaryToDecimal } from './L-Z-Wcompression-functions.mjs';
+import { convertToBase64 } from './L-Z-Wcompression-functions.mjs';
 
 /**
  * @param message the message you want to encode
@@ -22,7 +23,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
   let position = 0;
   let nextNumber = dictionary.size;
   const output = new Array<number>();
-  let bitoutput = '';
+  //let bitoutput = '';
   while (position < end) {
     let substring = message.charAt(position);
 
@@ -32,7 +33,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
     }
 
     output.push(dictionary.get(substring)!);
-    bitoutput = bitoutput.concat(decimalToBinary(dictionary.get(substring)!, lowestPowerAbove(dictionary.size)));
+    //bitoutput = bitoutput.concat(decimalToBinary(dictionary.get(substring)!, lowestPowerAbove(dictionary.size)));
 
     if (position < end) {
       dictionary.set(substring.concat(message.charAt(position + 1)), nextNumber);
@@ -41,7 +42,12 @@ export function doCompression(message: string, dictionary: Map<string, number>):
     nextNumber++;
     position++;
   }
-  console.log(bitoutput);
+  //console.log(bitoutput);
+  const u8 = new Uint8Array(output);
+  console.log(Buffer.from(u8).toString('base64'));
+  console.log('=======================================');
+  console.log(convertToBase64(output, dictionary.size));
+  console.log(output);
   return output;
 }
 

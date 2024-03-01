@@ -1,6 +1,7 @@
 // @author Kobus Michielsen
 // 2024-02-21
 
+import { number } from 'zod';
 import { modifyBytes } from './byte-operations.mjs';
 
 /**
@@ -90,21 +91,109 @@ export function createByteStream(inputArray: Array<number>, startingSize: number
   return byteStream;
 }
 */
+
+/**
+ * @param decimal the number in decimal
+ * @param length the resulting length of the string
+ * @returns a string containing 1 and 0, the number in binary padded with 0's to fit the length
+ */
 export function decimalToBinary(decimal: number, length: number): string {
   const binary = decimal.toString(2);
   return binary.padStart(length, '0');
 }
 
+/**
+ * @param binary a string containing 1 and 0
+ * @returns the decimal number corresponding to the 1 and 0 in binary
+ */
 export function binaryToDecimal(binary: string): number {
   const decimal = parseInt(binary, 2);
   return decimal;
 }
 
-export function lowestPowerAbove(test: number): number {
-  let testnumber = 1;
-  while (testnumber < test) {
-    testnumber = testnumber ** 2;
+/**
+ * @param test any non-negative number
+ *
+ * @returns how many binary digits are needed to display this number
+ */
+export function binaryDigits(test: number): number {
+  if (test === 0) {
+    return 1;
   }
-  return testnumber;
+  let testnumber = 1;
+  let iterations = 0;
+  while (testnumber <= test) {
+    testnumber = testnumber * 2;
+    iterations++;
+  }
+  return iterations;
 }
-//Buffer.from(str,'base64')
+
+/**
+ * Does not work yet Does not work yet Does not work yet Does not work yet Does not work yet
+ * inefficient converter
+ * @param numberArray numberArray to be converted to base64
+ * @returns
+ */
+export function inEffConvertToBase64(numberArray: number[]): string {
+  const uInt8Array = new Uint8Array(numberArray);
+  const buffer64 = Buffer.from(uInt8Array).toString('base64');
+  return buffer64;
+}
+/**
+ * Does not work yet Does not work yet Does not work yet Does not work yet Does not work yet
+ * inefficient converter
+ * @param base64 base64 number to be converted
+ * @returns
+ */
+export function inEffConvertToNumberArray(base64: string): Array<number> {
+  const uInt8Array = Uint8Array.from(base64, (v) => v.charCodeAt(0));
+  const array = Array.from(uInt8Array);
+  return array;
+}
+
+/**
+ * @param numberArray the array of numbers you want to convert to base64
+ * @param dictionarySize the initial size of the dictionary
+ * @returns
+ */
+export function convertToBase64(numberArray: number[], dictionarySize: number): string {
+  const byteLength = 8;
+  let bitStreamLength = 0;
+  let maxlength = dictionarySize;
+  let bitStream = new Array<number>();
+  //console.log(numberArray);
+
+  for (const number of numberArray) {
+    maxlength++;
+    const bitRepresentation = decimalToBinary(number, binaryDigits(maxlength));
+    //console.log(number, bitRepresentation, maxlength);
+    for (const bit of bitRepresentation) {
+      switch (bit) {
+        case '1':
+          bitStream.push(1);
+          break;
+        case '0':
+          bitStream.push(0);
+          break;
+      }
+      bitStreamLength++;
+    }
+  }
+  bitStream = bitStream.slice(0, bitStreamLength);
+  let byteStreamLength = -1;
+  if (bitStreamLength % byteLength === 0) {
+    byteStreamLength = bitStreamLength / byteLength;
+  } else {
+    byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
+  }
+
+  const byteStream = new Uint8Array(byteStreamLength);
+  modifyBytes(bitStream, byteStream);
+  const b64 = Buffer.from(byteStream).toString('base64');
+  return b64;
+}
+
+export function convertToNumberArray(base64: string, dictionarySize: number): Array<number> {
+  return [1];
+}
