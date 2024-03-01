@@ -13,7 +13,6 @@ import { doDecompression } from '../compression/compression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
-import { censor } from '../censor/censor.mjs';
 import {
   createChannelsOverview,
   printBan,
@@ -349,7 +348,7 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     default: {
-      const resp = await conn.sendMessage(censor(inputRequest));
+      const resp = await conn.sendMessage(inputRequest);
       if (resp.status !== 'success') {
         console.error('Failed to send message.');
       }
