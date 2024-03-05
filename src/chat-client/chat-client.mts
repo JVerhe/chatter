@@ -37,9 +37,6 @@ async function printHelpMessage(command: string) {
     const message = readFileSync('src/chat-client/help.txt', 'utf-8');
     console.log(message);
   } else {
-    //const filePath = 'src/chat-client/help-commands/' + command + '.txt';
-    //console.log(filePath);
-
     try {
       console.log(await readFile('src/chat-client/help-commands/' + command + '.txt', 'utf-8'));
     } catch (err) {
@@ -124,7 +121,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\deleteuser': {
+    case '\\deleteUser': {
       const resp = await conn.deleteUser();
       if (resp.status === 'success') {
         console.log('> Account deleted');
@@ -369,7 +366,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\sendfile': {
+    case '\\sendFile': {
       const filepath = inputRequest.split(' ')[1] ?? '';
       const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
       try {
@@ -396,7 +393,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\askfile': {
+    case '\\askFile': {
       const id = Number(inputRequest.split(' ')[1]);
       const resp = await conn.askText(id);
       if (resp.status === 'success') {
@@ -415,7 +412,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\makemoderator': {
+    case '\\makeModerator': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
@@ -467,7 +464,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\unban': {
+    case '\\unBan': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
@@ -492,7 +489,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\removemessages': {
+    case '\\removeMessages': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
