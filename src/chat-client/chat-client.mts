@@ -6,10 +6,10 @@ import { ServerConnection, type Response } from './server-connection.mjs';
 import { readFileSync } from 'node:fs';
 // import {doCompressed} from '../compression/compression-use.mjs'
 // import {readFile} from 'somewhere'
-import { doCompression } from '../compression/compression-use.mjs';
+import { doCompression } from '../compression/Huffcompression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
-import { doDecompression } from '../compression/compression-use.mjs';
+import { doDecompression } from '../compression/Huffcompression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';

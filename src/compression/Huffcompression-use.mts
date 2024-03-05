@@ -21,7 +21,7 @@ import {
   assignBits,
   createByteStream,
   createMessage,
-} from './compression-functions.mjs';
+} from './Huffcompression-functions.mjs';
 
 /*
  * This function translates a message to a corresponding bit stream using Huffman coding
