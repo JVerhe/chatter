@@ -22,6 +22,6 @@
 \makeModerator <channelID> <email>          Makes the given user moderator of the given channel (only moderators)
 \ban <channelID> <email>                    Removes user from the channel (only moderators)
 \unBan <channelID> <email>                  Unbans a user (only moderators)
-\removeMessages <channelID> <email>         Removes the message of a user in a channel (only moderators)
+\removeMessages <channelID> <email>         Removes the messages of a user in a channel (only moderators)
 \help                                       View the list of commands
 \help <command>                             View documantation of this specific command

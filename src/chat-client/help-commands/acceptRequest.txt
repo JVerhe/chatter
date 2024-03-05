@@ -1,6 +1,6 @@
 \acceptRequest <channelID> <email>
 
-Accept the join request of this user in your active channel, Where <email> is the email of the user that wants to join, and channelID is the ID of the channel that he requested to join. This command can only be used by moderators of that channel.
+Accept the join request of this user in your active channel.
 
 Example: 'bert' with email bert@gmail.com wants to join channel 'family' with channelID 2780
 \acceptrequest 2780 bert@gmail.com
