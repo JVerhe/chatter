@@ -27,11 +27,25 @@ import {
   printRemoveMessages,
   printUnBan,
 } from './visualization.mjs';
+import { FILE } from 'node:dns';
+import { File } from 'node:buffer';
+import { readFile } from 'node:fs/promises';
 export const debug = Debug('chatter:ChatClient');
 
-function printHelpMessage() {
-  const message = readFileSync('src/chat-client/help.txt', 'utf-8');
-  console.log(message);
+async function printHelpMessage(command: string) {
+  if (command === 'undefined' || command === '') {
+    const message = readFileSync('src/chat-client/help.txt', 'utf-8');
+    console.log(message);
+  } else {
+    //const filePath = 'src/chat-client/help-commands/' + command + '.txt';
+    //console.log(filePath);
+
+    try {
+      console.log(await readFile('src/chat-client/help-commands/' + command + '.txt', 'utf-8'));
+    } catch (err) {
+      console.error('> %s is not a known command', command);
+    }
+  }
 }
 
 /**
@@ -289,7 +303,8 @@ async function sortRequest(inputRequest: string) {
       break;
     }
     case '\\help': {
-      printHelpMessage();
+      const command = String(inputRequest.split(' ')[1]) || '';
+      await printHelpMessage(command);
       break;
     }
     case '\\showParticipants': {

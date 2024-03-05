@@ -1,0 +1,1 @@
+\signup <email> <nickname> <password>       Create an account with the given credentials
