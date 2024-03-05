@@ -26,7 +26,8 @@ import {
   printReceivedTextMessage,
   printRemoveMessages,
   printUnBan,
-} from './visualization.mjs';
+} from '../ui-tools/visualization.mjs';
+import { startTabCompletion } from '../ui-tools/tab-completion.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -588,6 +589,11 @@ const rl = readline.createInterface({
   output: process.stdout,
   prompt: '',
 });
+
+// Autocomplete does only work on TTY terminals, not the case on windows
+if (process.stdout.isTTY === true) {
+  startTabCompletion(rl);
+}
 
 /**
  * Returns the user's current prompt and prepares the command line to print an incoming message
