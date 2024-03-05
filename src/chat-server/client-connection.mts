@@ -711,22 +711,22 @@ export class ClientConnection {
       return failure('Login required');
     }
     if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
-      return failure('TODO write error messages');
+      return failure('Not a moderator');
     }
 
     if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentEmail)) {
-      return failure('TODO write error messages');
+      return failure('Not a moderator');
     }
-    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
-      return failure('TODO write error messages');
-    }
-    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
-      return failure('TODO write error messages');
-    }
-
     const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
     if (typeof channelParticipants === 'undefined') {
-      return failure('TODO write error messages');
+      return failure('Not in this channel');
+    }
+
+    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.email)) {
+      return failure('Not in this channel');
+    }
+    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.email)) {
+      return failure('Already moderator');
     }
 
     const username = await this.server.db.getUsername(this.currentEmail);

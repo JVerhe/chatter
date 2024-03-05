@@ -374,11 +374,11 @@ async function sortRequest(inputRequest: string) {
         // console.log('> Logged in successfully');
       } else if (resp.status === 'failed') {
         if (resp.pretty_error === 'Login required') {
-          console.error('> Failed to send file, please login first');
+          console.error('> Failed to access file, please login first');
         } else if (resp.pretty_error === 'File does not exist') {
-          console.error('> Failed to send file, there is no active channel');
+          console.error('> Failed to access file, there is no such file');
         } else if (resp.pretty_error === 'No permission') {
-          console.error('> Failed to send file, there is no active channel');
+          console.error('> You do not have permission to access this file');
         } else {
           console.error('> Failed to lookup file');
         }
@@ -392,11 +392,21 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       const email = String(inputRequest.split(' ')[2]);
-      const res = await conn.makeModerator(id, email);
-      if (res.status === 'success') {
+      const resp = await conn.makeModerator(id, email);
+      if (resp.status === 'success') {
         console.log('> %s is now a moderator.', email);
-      } else {
-        console.log('> Failed to make %s a moderator.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to make %s a moderator, please login first', email);
+        } else if (resp.pretty_error === 'Not a moderator') {
+          console.error('> Failed to make %s a moderator, you have to be a moderator to use this command', email);
+        } else if (resp.pretty_error === 'Not in this channel') {
+          console.error('> Failed to make %s a moderator, they are not a member of this channel', email);
+        } else if (resp.pretty_error === 'Already moderator') {
+          console.error('> Failed to make %s a moderator, they are already a moderator of this channel', email);
+        } else {
+          console.log('> Failed to make %s a moderator', email);
+        }
       }
       break;
     }
@@ -407,11 +417,23 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       const email = String(inputRequest.split(' ')[2]);
-      const res = await conn.banUser(id, email);
-      if (res.status === 'success') {
+      const resp = await conn.banUser(id, email);
+      if (resp.status === 'success') {
         console.log('> Banned user.');
-      } else {
-        console.error('> Failed to ban user.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to ban %s, please login first', email);
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to ban %s, please use a valid channel id', email);
+        } else if (resp.pretty_error === 'Insufficient permission') {
+          console.error('> Failed to ban %s, you have to be a moderator to use this command', email);
+        } else if (resp.pretty_error === 'Unknown user') {
+          console.error('> Failed to ban %s, they are not a member of this channel', email);
+        } else if (resp.pretty_error === 'Cannot ban moderator') {
+          console.error('> Failed to ban %s, moderators cannot be banned', email);
+        } else {
+          console.log('> Failed to ban %s', email);
+        }
       }
       break;
     }
@@ -422,11 +444,21 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       const email = String(inputRequest.split(' ')[2]);
-      const res = await conn.unBanUser(id, email);
-      if (res.status === 'success') {
+      const resp = await conn.unBanUser(id, email);
+      if (resp.status === 'success') {
         console.log('> Unbanned user.');
-      } else {
-        console.error('> Failed to unban user.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to unban %s, please login first', email);
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to unban %s, please use a valid channel id', email);
+        } else if (resp.pretty_error === 'Insufficient permission') {
+          console.error('> Failed to unban %s, you have to be a moderator to use this command', email);
+        } else if (resp.pretty_error === 'User not banned') {
+          console.error('> Failed to unban %s, they are not banned in this channel', email);
+        } else {
+          console.log('> Failed to unban %s', email);
+        }
       }
       break;
     }
@@ -440,8 +472,18 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.removeMessages(id, email);
       if (resp.status === 'success') {
         console.log('> Removed messages');
-      } else {
-        console.error('> Failed to remove messages');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to remove messages, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to remove messages, please use a valid channel id');
+        } else if (resp.pretty_error === 'Insufficient permission') {
+          console.error('> Failed to remove messages, you have to be a moderator to use this command');
+        } else if (resp.pretty_error === 'Unknown user') {
+          console.error('> Failed to remove messages, %s does not exist', email);
+        } else {
+          console.log('> Failed to remove messages');
+        }
       }
       break;
     }
