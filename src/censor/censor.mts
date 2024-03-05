@@ -1,7 +1,12 @@
 // @author Kobus Michielsen
 // @date 2023-12-04
+/**
+ *  DO NOT USE THESE FUNTIONS
+ *
+ */
 
 /**
+ * DO NOT USE THESE FUNTIONS
  * Generates a copy of a text with all words that need to be censored censored
  *
  * @param text the original text containing evil words
@@ -19,6 +24,7 @@ export function censor(text: string): string {
 }
 
 /**
+ * DO NOT USE THESE FUNTIONS
  * Creates a string of mumbeling with certain length
  *
  * @param length the length of the mumbeling
