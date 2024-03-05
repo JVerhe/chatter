@@ -143,7 +143,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\joinRequest': {
+    case '/joinRequest': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       if (channel_id === -1) {
         console.error('> Failed to send join request, please enter a channel ID');
