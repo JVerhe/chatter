@@ -3,7 +3,6 @@
 
 import { log } from 'console';
 import { decimalToBinary, binaryDigits, binaryToDecimal } from './L-Z-Wcompression-functions.mjs';
-import { convertToBase64 } from './L-Z-Wcompression-functions.mjs';
 
 /**
  * @param message the message you want to encode
