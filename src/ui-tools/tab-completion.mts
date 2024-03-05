@@ -2,8 +2,8 @@ import readline from 'node:readline';
 
 /**
  * TODO:
- *  Bug when pressing tab after entering '/'
  *  Print grey letters of suggestion
+ *  Make tab cycle through options?
  */
 export function startTabCompletion(rl: readline.Interface): void {
   process.stdin.on('keypress', (str, key) => {
@@ -12,7 +12,7 @@ export function startTabCompletion(rl: readline.Interface): void {
       rl.write(null, { name: 'backspace' });
       const current = rl.line;
       const completions = completer(rl.line);
-      const stopCompletions = current.includes(' '); // Function can only autocomplete the command
+      const stopCompletions = current.includes(' ') || rl.line.length === 0; // Function can only autocomplete the command
 
       if (completions[0]?.length === 1 && !stopCompletions) {
         // Only 1 completion possible
@@ -21,8 +21,8 @@ export function startTabCompletion(rl: readline.Interface): void {
 
         readline.cursorTo(process.stdout, current.length);
         rl.write(addition);
+        rl.write(' ');
       } else if (!stopCompletions) {
-        // make tab cycle through options?
         printSuggestions(completions[0]!);
       }
     }
@@ -46,12 +46,22 @@ export function startTabCompletion(rl: readline.Interface): void {
    * HELPER-function
    * Prints suggestions when multiple suggestions are possible
    */
-  function printSuggestions(current: string | string[]) {
-    process.stdout.write('\t\t\t');
+  function printSuggestions(suggestions: string | string[]) {
+    process.stdout.write(' '.repeat(15));
 
-    for (const suggestion of current) {
-      process.stdout.write(suggestion);
-      process.stdout.write(' ');
+    let suggestionsLeft = suggestions.length; // Keep track of suggestions that are not printed
+    let cursorX = rl.line.length + 15; // Used to not print on next line
+
+    for (const s of suggestions) {
+      if (cursorX + s.length + 1 < process.stdout.columns - 30) {
+        process.stdout.write(s);
+        process.stdout.write(' ');
+        suggestionsLeft -= 1;
+        cursorX += s.length + 1;
+      }
+    }
+    if (suggestionsLeft >= 1) {
+      process.stdout.write(`and ${suggestionsLeft} more...`);
     }
     readline.cursorTo(process.stdout, rl.line.length);
   }
