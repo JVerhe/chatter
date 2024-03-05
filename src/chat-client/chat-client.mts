@@ -122,31 +122,77 @@ async function sortRequest(inputRequest: string) {
     case '\\create': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const channel_name = String(inputRequest.split(' ')[2]) || '';
+      if (channel_id === -1) {
+        console.error('> Failed to create channel, please enter a channel ID');
+        break;
+      } else if (channel_name === '') {
+        console.error('> Failed to create channel, please enter a channel name');
+        break;
+      }
       const resp = await conn.createChannel(channel_id, channel_name);
       if (resp.status === 'success') {
         console.log('> Created channel');
-      } else {
-        console.error('> Failed to create channel');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Channel already exists') {
+          console.error('> Channel already exists, please use another channel ID');
+        } else if (resp.pretty_error === 'Weird channel name') {
+          console.error('> Failed to create channel, please use a valid channel name');
+        } else {
+          console.error('> Failed to create channel');
+        }
       }
       break;
     }
     case '\\joinRequest': {
+      const channel_id = Number(inputRequest.split(' ')[1]) || -1;
+      if (channel_id === -1) {
+        console.error('> Failed to send join request, please enter a channel ID');
+        break;
+      }
       const resp = await conn.channelJoinRequest(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Sent join request');
-      } else {
-        console.error('> Failed to send join request');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to send join request, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to send join request, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Already in channel') {
+          console.error('> You are already in this channel');
+        } else if (resp.pretty_error === 'Already sent a join request') {
+          console.error('> You already sent a join request to this channel');
+        } else if (resp.pretty_error === 'You are banned') {
+          console.error('> Failed to send join request, you have been banned from this channel');
+        } else {
+          console.error('> Failed to send join request');
+        }
       }
       break;
     }
+
     case '\\acceptRequest': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const joiningEmail = String(inputRequest.split(' ')[2]) || '';
+      if (channel_id === -1) {
+        console.error('> Failed to accept join request, please enter a channel ID');
+        break;
+      } else if (joiningEmail === '') {
+        console.error('> Failed to accept join request, please enter the email adress of the joining user');
+        break;
+      }
       const resp = await conn.channelJoin(channel_id, joiningEmail);
       if (resp.status === 'success') {
         console.log('> Accepted join request');
-      } else {
-        console.error('> Failed to accept join request');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to accept join request, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to accept join request, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Invalid email') {
+          console.error('> Failed to accept join request, please use a valid email');
+        } else {
+          console.error('> Failed to accept join request');
+        }
       }
       break;
     }
@@ -154,10 +200,27 @@ async function sortRequest(inputRequest: string) {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const joiningEmail = String(inputRequest.split(' ')[2]) || '';
       const resp = await conn.channelRejectRequest(channel_id, joiningEmail);
+      if (channel_id === -1) {
+        console.error('> Failed to reject join request, please enter a channel ID');
+        break;
+      } else if (joiningEmail === '') {
+        console.error('> Failed to reject join request, please enter the email adress of the joining user');
+        break;
+      }
       if (resp.status === 'success') {
         console.log('> Rejected join request');
-      } else {
-        console.error('> Failed to reject join request');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to reject join request, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to reject join request, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Invalid email') {
+          console.error('> Failed to reject join request, please use a valid email');
+        } else if (resp.pretty_error === 'Already in channel') {
+          console.error('> Failed to reject join request, this user is already in this channel');
+        } else {
+          console.error('> Failed to reject join request');
+        }
       }
       break;
     }
@@ -165,8 +228,12 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.channelLeave();
       if (resp.status === 'success') {
         console.log('> Left channel');
-      } else {
-        console.error('> Failed to leave channel');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to leave channel, please login first');
+        } else {
+          console.error('> Failed to leave channel');
+        }
       }
       break;
     }
@@ -174,8 +241,18 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Switched channel');
-      } else {
-        console.error('> Failed to switch channels');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to switch channels, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to switch channels, please use a valid channel ID');
+        } else if (resp.pretty_error === 'You are banned from this channel') {
+          console.error('> Failed to switch channels, you are banned from this channel');
+        } else if (resp.pretty_error === 'You are not in this channel') {
+          console.error('> Failed to switch channels, you are not in this channel');
+        } else {
+          console.error('> Failed to switch channels');
+        }
       }
       break;
     }
@@ -185,8 +262,12 @@ async function sortRequest(inputRequest: string) {
         console.log(
           '> You are currently in channel %i with name "%i"' /* TODO: switch all this active channel stuff to client side */,
         );
-      } else {
-        console.error('> Login failed');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to get active channel, please login first');
+        } else {
+          console.error('> Login failed');
+        }
       }
       break;
     }
@@ -194,8 +275,16 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Channel is alive');
-      } else {
-        console.error('> Failed to check liveness of channel');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to check liveness of channel, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to check liveness of channel, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Channel not alive') {
+          console.error('> Channel is not alive');
+        } else {
+          console.error('> Channel is not alive');
+        }
       }
       break;
     }
@@ -209,8 +298,18 @@ async function sortRequest(inputRequest: string) {
         // const names = resp.response.members.map((item) => item.username);
         // TODO
         // const
-      } else {
-        console.error('> Failed to fetch channel member list.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to fetch channel member list, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to fetch channel member list, please use a valid channel ID');
+        } else if (resp.pretty_error === 'Channel does not exist') {
+          console.error('> Failed to fetch channel member list, this channel does not exist');
+        } else if (resp.pretty_error === 'Did not join channel') {
+          console.error('> Failed to fetch channel member list, you are not in this channel');
+        } else {
+          console.error('> Failed to fetch channel member list');
+        }
       }
       // sortResponse(resp);
       break;
@@ -268,8 +367,14 @@ async function sortRequest(inputRequest: string) {
         const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
         if (resp.status === 'success') {
           console.log('> Sent file');
-        } else {
-          console.error('> Failed to send file');
+        } else if (resp.status === 'failed') {
+          if (resp.pretty_error === 'Login required') {
+            console.error('> Failed to send file, please login first');
+          } else if (resp.pretty_error === 'No active channel') {
+            console.error('> Failed to send file, there is no active channel');
+          } else {
+            console.error('> Failed to send file');
+          }
         }
       } catch (error) {
         console.log('> Something went wrong, try checking if your filepath is correct.');
@@ -282,8 +387,16 @@ async function sortRequest(inputRequest: string) {
       if (resp.status === 'success') {
         // TODO
         // console.log('> Logged in successfully');
-      } else {
-        console.error('> Failed to lookup file');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to access file, please login first');
+        } else if (resp.pretty_error === 'File does not exist') {
+          console.error('> Failed to access file, there is no such file');
+        } else if (resp.pretty_error === 'No permission') {
+          console.error('> You do not have permission to access this file');
+        } else {
+          console.error('> Failed to lookup file');
+        }
       }
       break;
     }
@@ -294,11 +407,21 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       const email = String(inputRequest.split(' ')[2]);
-      const res = await conn.makeModerator(id, email);
-      if (res.status === 'success') {
+      const resp = await conn.makeModerator(id, email);
+      if (resp.status === 'success') {
         console.log('> %s is now a moderator.', email);
-      } else {
-        console.log('> Failed to make %s a moderator.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to make %s a moderator, please login first', email);
+        } else if (resp.pretty_error === 'Not a moderator') {
+          console.error('> Failed to make %s a moderator, you have to be a moderator to use this command', email);
+        } else if (resp.pretty_error === 'Not in this channel') {
+          console.error('> Failed to make %s a moderator, they are not a member of this channel', email);
+        } else if (resp.pretty_error === 'Already moderator') {
+          console.error('> Failed to make %s a moderator, they are already a moderator of this channel', email);
+        } else {
+          console.log('> Failed to make %s a moderator', email);
+        }
       }
       break;
     }
@@ -309,11 +432,23 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       const email = String(inputRequest.split(' ')[2]);
-      const res = await conn.banUser(id, email);
-      if (res.status === 'success') {
+      const resp = await conn.banUser(id, email);
+      if (resp.status === 'success') {
         console.log('> Banned user.');
-      } else {
-        console.error('> Failed to ban user.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to ban %s, please login first', email);
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to ban %s, please use a valid channel id', email);
+        } else if (resp.pretty_error === 'Insufficient permission') {
+          console.error('> Failed to ban %s, you have to be a moderator to use this command', email);
+        } else if (resp.pretty_error === 'Unknown user') {
+          console.error('> Failed to ban %s, they are not a member of this channel', email);
+        } else if (resp.pretty_error === 'Cannot ban moderator') {
+          console.error('> Failed to ban %s, moderators cannot be banned', email);
+        } else {
+          console.log('> Failed to ban %s', email);
+        }
       }
       break;
     }
@@ -324,11 +459,21 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       const email = String(inputRequest.split(' ')[2]);
-      const res = await conn.unBanUser(id, email);
-      if (res.status === 'success') {
+      const resp = await conn.unBanUser(id, email);
+      if (resp.status === 'success') {
         console.log('> Unbanned user.');
-      } else {
-        console.error('> Failed to unban user.');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to unban %s, please login first', email);
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to unban %s, please use a valid channel id', email);
+        } else if (resp.pretty_error === 'Insufficient permission') {
+          console.error('> Failed to unban %s, you have to be a moderator to use this command', email);
+        } else if (resp.pretty_error === 'User not banned') {
+          console.error('> Failed to unban %s, they are not banned in this channel', email);
+        } else {
+          console.log('> Failed to unban %s', email);
+        }
       }
       break;
     }
@@ -342,8 +487,18 @@ async function sortRequest(inputRequest: string) {
       const resp = await conn.removeMessages(id, email);
       if (resp.status === 'success') {
         console.log('> Removed messages');
-      } else {
-        console.error('> Failed to remove messages');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to remove messages, please login first');
+        } else if (resp.pretty_error === 'Invalid channel id') {
+          console.error('> Failed to remove messages, please use a valid channel id');
+        } else if (resp.pretty_error === 'Insufficient permission') {
+          console.error('> Failed to remove messages, you have to be a moderator to use this command');
+        } else if (resp.pretty_error === 'Unknown user') {
+          console.error('> Failed to remove messages, %s does not exist', email);
+        } else {
+          console.log('> Failed to remove messages');
+        }
       }
       break;
     }
