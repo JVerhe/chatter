@@ -1,10 +1,11 @@
 import readline from 'node:readline';
 
-// process.stdout.write('\x1b[2m' + suggestion + '\x1b[0m');
 /**
- * TODO:
- *  Print grey letters of suggestion
- *  Make tab cycle through options?
+ * MAIN-function
+ * Records key inputs and suggests different things:
+ *    line 10-18 prints the possible commands automatically to the terminal
+ *    line 22-34 is responsible for the autocompletion when only 1 suggestion is possible
+ *    line 36-38 gives all the commands when multiple suggestions are possible
  */
 export function startTabCompletion(rl: readline.Interface): void {
   process.stdin.on('keypress', (str, key) => {
@@ -32,15 +33,15 @@ export function startTabCompletion(rl: readline.Interface): void {
         readline.cursorTo(process.stdout, current.length);
         rl.write(addition);
         rl.write(' ');
+      } else if (!stopCompletions) {
+        printSuggestions(completions[0]!);
       }
-      // } else if (!stopCompletions) {
-      //   printSuggestions(completions[0]!);
-      // }
     }
   });
 
   function printAutocompletion(addition: string): void {
     process.stdout.write('\x1b[2m' + addition + '\x1b[0m');
+    readline.moveCursor(process.stdout, -addition.length, 0);
   }
 
   /**
