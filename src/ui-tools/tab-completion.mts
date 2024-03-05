@@ -1,5 +1,6 @@
 import readline from 'node:readline';
 
+// process.stdout.write('\x1b[2m' + suggestion + '\x1b[0m');
 /**
  * TODO:
  *  Print grey letters of suggestion
@@ -7,13 +8,22 @@ import readline from 'node:readline';
  */
 export function startTabCompletion(rl: readline.Interface): void {
   process.stdin.on('keypress', (str, key) => {
+    const input = rl.line;
+    const autocompletions = completer(input);
+    const stopAutocompletions = !input.includes('/');
+    if (autocompletions[0]?.length === 1 && !stopAutocompletions) {
+      // Dimly write rest of command if 1 option left
+      const suggestion = String(autocompletions[0][0]);
+      const addition = suggestion.substring(input.length);
+      printAutocompletion(addition);
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (key.name === 'tab') {
       rl.write(null, { name: 'backspace' });
       const current = rl.line;
       const completions = completer(rl.line);
       const stopCompletions = current.includes(' ') || rl.line.length === 0; // Function can only autocomplete the command
-
       if (completions[0]?.length === 1 && !stopCompletions) {
         // Only 1 completion possible
         const suggestion = String(completions[0][0]);
@@ -22,14 +32,19 @@ export function startTabCompletion(rl: readline.Interface): void {
         readline.cursorTo(process.stdout, current.length);
         rl.write(addition);
         rl.write(' ');
-      } else if (!stopCompletions) {
-        printSuggestions(completions[0]!);
       }
+      // } else if (!stopCompletions) {
+      //   printSuggestions(completions[0]!);
+      // }
     }
   });
 
+  function printAutocompletion(addition: string): void {
+    process.stdout.write('\x1b[2m' + addition + '\x1b[0m');
+  }
+
   /**
-   * HELPER-function
+   * HELPER-function for Tab-completion
    * Searches for command completions
    */
   function completer(line: string) {
@@ -43,10 +58,10 @@ export function startTabCompletion(rl: readline.Interface): void {
   }
 
   /**
-   * HELPER-function
+   * HELPER-function for Tab-completion
    * Prints suggestions when multiple suggestions are possible
    */
-  function printSuggestions(suggestions: string | string[]) {
+  function printSuggestions(suggestions: string | string[]): void {
     process.stdout.write(' '.repeat(15));
 
     let suggestionsLeft = suggestions.length; // Keep track of suggestions that are not printed
