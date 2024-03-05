@@ -27,7 +27,8 @@ import {
   printReceivedTextMessage,
   printRemoveMessages,
   printUnBan,
-} from './visualization.mjs';
+} from '../ui-tools/visualization.mjs';
+import { startTabCompletion } from '../ui-tools/tab-completion.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -399,11 +400,17 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
 // // await conn.signUp('joe@mail', 'jb', '123');
 
 console.log('> Type \\help for a List of Commands');
+
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
   prompt: '',
 });
+
+// Autocomplete does not work on windows
+if (process.platform !== 'win32') {
+  startTabCompletion(rl);
+}
 
 /**
  * On line event: sortRequest()
