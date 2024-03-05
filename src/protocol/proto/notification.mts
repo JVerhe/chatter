@@ -2,10 +2,11 @@
 // @date 2024-02-17
 
 import { z } from 'zod';
+import { Snowflake } from '../common.mjs';
 
 export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
@@ -15,36 +16,36 @@ export type NewMessageNotification = z.infer<typeof NewMessageNotification>;
 
 export const NewFileMessageNotification = z.object({
   notification_kind: z.literal('newFileMessage'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
-  file_id: z.number(),
+  file_id: Snowflake,
 });
 export type NewFileMessageNotification = z.infer<typeof NewFileMessageNotification>;
 
 export const NewJoinRequestNotification = z.object({
   notification_kind: z.literal('newJoinRequest'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
-  joiningEmail: z.string(),
+  joining_id: Snowflake,
 });
 export type NewJoinRequestNotification = z.infer<typeof NewJoinRequestNotification>;
 
 export const newJoinRequestAcceptedNotification = z.object({
   notification_kind: z.literal('newJoinRequestAccepted'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
-  joiningEmail: z.string(),
+  joining_id: Snowflake,
   acceptingName: z.string(),
 });
 export type newJoinRequestAcceptedNotification = z.infer<typeof newJoinRequestAcceptedNotification>;
 
 export const newModeratorNotification = z.object({
   notification_kind: z.literal('newModerator'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
@@ -54,7 +55,7 @@ export type newModeratorNotification = z.infer<typeof newModeratorNotification>;
 
 export const newBanNotification = z.object({
   notification_kind: z.literal('newBan'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
@@ -64,7 +65,7 @@ export type newBanNotification = z.infer<typeof newBanNotification>;
 
 export const newUnBanNotification = z.object({
   notification_kind: z.literal('newUnban'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
@@ -74,7 +75,7 @@ export type newUnBanNotification = z.infer<typeof newUnBanNotification>;
 
 export const newRemoveMessagesNotification = z.object({
   notification_kind: z.literal('newRemoveMessages'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
@@ -84,10 +85,10 @@ export type newRemoveMessagesNotification = z.infer<typeof newRemoveMessagesNoti
 
 export const newJoinRequestRejectedNotification = z.object({
   notification_kind: z.literal('newJoinRequestRejected'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
-  joiningEmail: z.string(),
+  joining_id: Snowflake,
   rejectingName: z.string(),
 });
 
@@ -95,9 +96,9 @@ export type newJoinRequestRejectedNotification = z.infer<typeof newJoinRequestRe
 
 export const newPersonalJoinRequestRejectedNotification = z.object({
   notification_kind: z.literal('newPersonalJoinRequestRejected'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
   channel_name: z.string(),
-  joiningEmail: z.string(),
+  joining_id: Snowflake,
   rejectingName: z.string(),
 });
 export type newPersonalJoinRequestRejectedNotification = z.infer<typeof newPersonalJoinRequestRejectedNotification>;

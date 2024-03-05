@@ -1,6 +1,8 @@
 // @author Thomas Borry
 // 2023-11-27
 
+import type { Snowflake } from '../protocol/common.mjs';
+
 /*
  * This functions needs to print a channelname in a certain style and give extra info.
  * It prints a given string in the console in a certain color and style. If the color or style doesn't exists, it will use the default settings.
@@ -98,11 +100,11 @@ export function printMessageInColorStyle(
 
 export function createFileMessageInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
   MessageAuthor: string,
-  FileID: number,
+  FileID: Snowflake,
 ) {
   const colors = new Map([
     ['reset', '\x1b[0m'],
@@ -143,7 +145,7 @@ export function createFileMessageInColorStyle(
 
 export function createTextMessageInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
   MessageAuthor: string,
@@ -188,10 +190,10 @@ export function createTextMessageInColorStyle(
 
 export function createJoinRequestInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
-  joiningEmail: string,
+  joiningEmail: Snowflake,
 ) {
   const colors = new Map([
     ['reset', '\x1b[0m'],
@@ -232,10 +234,10 @@ export function createJoinRequestInColorStyle(
 
 export function createJoinRequestAcceptedInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
-  joiningEmail: string,
+  joiningEmail: Snowflake,
   acceptinName: string,
 ) {
   const colors = new Map([
@@ -276,10 +278,10 @@ export function createJoinRequestAcceptedInColorStyle(
 }
 export function createJoinRequestRejectedInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
-  joiningEmail: string,
+  joiningEmail: Snowflake,
   rejectingName: string,
 ) {
   const colors = new Map([
@@ -320,9 +322,9 @@ export function createJoinRequestRejectedInColorStyle(
 }
 export function createPersonalJoinRequestRejectedInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   style: string,
-  joiningEmail: string,
+  joiningEmail: Snowflake,
   rejectingName: string,
 ) {
   const colors = new Map([
@@ -363,9 +365,9 @@ export function createPersonalJoinRequestRejectedInColorStyle(
 }
 
 export function printUsersColorStyle(
-  emails: string[],
+  emails: Snowflake[],
   names: string[],
-  moderators: Set<string>,
+  moderators: Set<Snowflake>,
   possibleColors: string[],
   style: string,
 ) {
@@ -418,7 +420,7 @@ export function printUsersColorStyle(
 
 export function printMakeModeratorInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
   newModerator: string,
@@ -463,7 +465,7 @@ export function printMakeModeratorInColorStyle(
 
 export function printBanInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
   ban: string,
@@ -508,7 +510,7 @@ export function printBanInColorStyle(
 
 export function printUnBanInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
   unBan: string,
@@ -553,7 +555,7 @@ export function printUnBanInColorStyle(
 
 export function printRemoveMessagesInColorStyle(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   color: string,
   style: string,
   removed: string,

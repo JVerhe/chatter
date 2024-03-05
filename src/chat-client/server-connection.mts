@@ -19,12 +19,15 @@ import {
   LoginResponse,
   LookupMessageResult,
   ShowParticipantsResponse,
+  SignUpResponse,
+  CreateChannelResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
 
 import Debug from 'debug';
 import { z } from 'zod';
+import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
 const debug = Debug('ServerConnection');
 
 // Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
@@ -52,8 +55,8 @@ export class ServerConnection {
   }
 
   ws: IWebSocket;
-  currentEmail: string | null = null;
-  activeChannel: number | null = null;
+  currentUserID: Snowflake | null = null;
+  activeChannel: Snowflake | null = null;
   messageId = 0;
   pendingResponses = new Map<number, (result: RealServerResponse | ServerError) => void>();
   notificationHandler: NotificationHandler;
@@ -73,7 +76,8 @@ export class ServerConnection {
     obj: IClientRequests[T],
   ): Promise<Response<IServerResponses[T]>> {
     const request: ClientRequest = { method: req, id: this.messageId++, request: obj };
-    const msg = JSON.stringify(request);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    const msg = JSON.stringify(request, (key, value) => (typeof value === 'bigint' ? value.toString() : value));
     this.ws.send(Buffer.from(msg, 'utf-8'));
     return new Promise((resolve, _reject) => {
       const timeoutHandle = setTimeout(() => {
@@ -83,11 +87,16 @@ export class ServerConnection {
         }
       }, 2000);
       this.pendingResponses.set(request.id, (obj) => {
+        debug('Response: %o', obj);
         clearTimeout(timeoutHandle);
         const schema: z.ZodType<IServerResponses[T]> = respMap[req][1];
         if (obj.status === 'success') {
-          const response = schema.parse(obj.response);
-          resolve({ response, status: obj.status });
+          try {
+            const response = schema.parse(obj.response);
+            resolve({ response, status: obj.status });
+          } catch (e) {
+            resolve({ status: 'failed', pretty_error: 'Parsing with Zod failed' });
+          }
         } else {
           resolve(obj);
         }
@@ -102,12 +111,12 @@ export class ServerConnection {
     };
     const resp = await this.sendRequest('login', req);
     if (resp.status === 'success') {
-      this.currentEmail = req.email;
+      this.currentUserID = resp.response.id;
     }
     return resp;
   }
 
-  async signUp(email: string, nickname: string, password: string): Promise<Response<void>> {
+  async signUp(email: string, nickname: string, password: string): Promise<Response<SignUpResponse>> {
     const req = {
       email,
       password,
@@ -115,18 +124,23 @@ export class ServerConnection {
     };
     const resp = await this.sendRequest('signup', req);
     if (resp.status === 'success') {
-      this.currentEmail = req.email;
+      this.currentUserID = resp.response.user_id;
     }
     return resp;
   }
 
   async deleteUser(): Promise<Response<void>> {
+    if (this.currentUserID === null) {
+      return { status: 'failed', pretty_error: 'Not logged in' };
+    }
     const req = {
-      email: String(this.currentEmail),
+      id: this.currentUserID,
+      // id: this.current
+      // email: String(this.currentEmail),
     };
     const rc = await this.sendRequest('deleteUser', req);
     if (rc.status === 'success') {
-      this.currentEmail = null;
+      this.currentUserID = null;
       this.activeChannel = null;
     }
     return rc;
@@ -134,17 +148,17 @@ export class ServerConnection {
 
   async logout(): Promise<Response<void>> {
     const req = {
-      email: String(this.currentEmail),
+      email: String(this.currentUserID),
     };
     const resp = await this.sendRequest('logout', req);
     if (resp.status === 'success') {
-      this.currentEmail = null;
+      this.currentUserID = null;
     }
     return resp;
   }
 
   async lookupMessages(date: Date): Promise<Response<LookupMessageResult>> {
-    const req = { date: date.getTime() };
+    const req = { channel_id: this.activeChannel!, around: flakeFromDate(date.getTime()), amount: 10 };
     const result = await this.sendRequest('lookupMessage', req);
     // const messages = LookupMessageResult.parse(result.response);
     //text: string, id: number, senderID: string, channelID: number, timestamp: Date
@@ -152,52 +166,48 @@ export class ServerConnection {
   }
 
   async sendMessage(message: string): Promise<ServerResponse> {
-    if (this.currentEmail !== null) {
+    if (this.currentUserID !== null && this.activeChannel !== null) {
       const req = {
-        email: this.currentEmail,
+        channel_id: this.activeChannel,
         message,
       };
       return await this.sendRequest('sendMessage', req);
     } else {
-      // Only way I could make this work, since sendRequest doenst allow null;
       return { status: 'failed', pretty_error: 'You are not logged in' };
     }
   }
 
-  async createChannel(channel_id: number, displayname: string): Promise<ServerResponse> {
+  async createChannel(displayname: string): Promise<Response<CreateChannelResponse>> {
     const req = {
-      channel_id,
+      // channel_id,
       displayname,
-      email: String(this.currentEmail),
     };
     const resp = await this.sendRequest('createChannel', req);
     if (resp.status === 'success') {
-      this.activeChannel = req.channel_id;
+      this.activeChannel = resp.response.channel_id;
     }
     return resp;
   }
 
-  async channelJoinRequest(channel_id: number): Promise<ServerResponse> {
+  async channelJoinRequest(channel_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id,
-      email: String(this.currentEmail),
     };
     return await this.sendRequest('channelJoinRequest', req);
   }
-  async channelRejectRequest(channel_id: number, joiningEmail: string): Promise<ServerResponse> {
+
+  async channelRejectRequest(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id: channel_id,
-      joiningEmail: joiningEmail,
-      activeEmail: String(this.currentEmail),
+      joining_id: user_id,
     };
     return await this.sendRequest('channelReject', req);
   }
 
-  async channelJoin(channel_id: number, joiningEmail: string): Promise<ServerResponse> {
+  async channelJoin(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id: channel_id,
-      joiningEmail: joiningEmail,
-      activeEmail: String(this.currentEmail),
+      joining_id: user_id,
     };
 
     const resp = await this.sendRequest('channelJoin', req);
@@ -208,92 +218,95 @@ export class ServerConnection {
   }
 
   async channelLeave(): Promise<ServerResponse> {
-    const req = {
-      email: String(this.currentEmail),
-    };
-    const resp = await this.sendRequest('channelLeave', req);
-    if (resp.status === 'success') {
-      this.activeChannel = null;
+    if (this.activeChannel) {
+      const req = {
+        channel_id: this.activeChannel,
+      };
+      const resp = await this.sendRequest('channelLeave', req);
+      if (resp.status === 'success') {
+        this.activeChannel = null;
+      }
+      return resp;
+    } else {
+      return { status: 'failed', pretty_error: 'No active channel' };
     }
-    return resp;
   }
 
-  async channelSwitch(channel_id: number): Promise<ServerResponse> {
-    const req = {
-      channel_id,
-      email: String(this.currentEmail),
-    };
-    const resp = await this.sendRequest('channelSwitch', req);
-    if (resp.status === 'success') {
-      this.activeChannel = req.channel_id;
-    }
-    return resp;
+  async channelSwitch(channel_id: Snowflake): Promise<ServerResponse> {
+    this.activeChannel = channel_id;
+    return Promise.resolve({ status: 'success', response: undefined });
   }
 
-  async sendText(filename: string, bitsToNumbers: number[], bitLength: number, frequencyTable: [string, number][]) {
-    const req = {
-      filename,
-      bitsToNumbers,
-      bitLength,
-      frequencyTable,
-      email: String(this.currentEmail),
-    };
-    return await this.sendRequest('sendFile', req);
+  async sendText(
+    filename: string,
+    bitsToNumbers: number[],
+    bitLength: number,
+    frequencyTable: [string, number][],
+  ): Promise<Response<Snowflake>> {
+    if (this.activeChannel) {
+      const req = {
+        filename,
+        bitsToNumbers,
+        bitLength,
+        frequencyTable,
+        channel_id: this.activeChannel,
+      };
+      return await this.sendRequest('sendFile', req);
+    } else {
+      return { status: 'failed', pretty_error: 'no active channel' };
+    }
   }
-  async askText(message_id: number): Promise<ServerResponse> {
+  async askText(message_id: Snowflake): Promise<Response<unknown>> {
     const req = {
       message_id,
-      email: String(this.currentEmail),
+      email: String(this.currentUserID),
     };
     return await this.sendRequest('askFile', req);
   }
 
-  async channelActive(): Promise<ServerResponse> {
-    const req = {
-      email: String(this.currentEmail),
-    };
-    return await this.sendRequest('channelActive', req);
+  async channelActive(): Promise<Response<Snowflake | null>> {
+    return Promise.resolve({ status: 'success', response: this.activeChannel });
   }
 
-  async channelAlive(channel_id: number): Promise<ServerResponse> {
+  async channelAlive(channel_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id,
     };
     return await this.sendRequest('channelAlive', req);
   }
 
-  async makeModerator(channel_id: number, email: string): Promise<ServerResponse> {
+  async makeModerator(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id,
-      email,
+      new_moderator_id: user_id,
     };
     return await this.sendRequest('makeModerator', req);
   }
 
-  async banUser(channel_id: number, email: string): Promise<ServerResponse> {
+  async banUser(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id,
-      email,
+      user_to_ban: user_id,
     };
     return await this.sendRequest('banUser', req);
   }
-  async unBanUser(channel_id: number, email: string): Promise<ServerResponse> {
+  async unBanUser(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id,
-      email,
+      user_to_unban: user_id,
     };
     return await this.sendRequest('unbanUser', req);
   }
 
-  async removeMessages(channel_id: number, email: string): Promise<ServerResponse> {
+  async removeMessages(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
     const req = {
       channel_id,
-      email,
+      user_id,
     };
     return await this.sendRequest('removeMessages', req);
   }
 
-  async showParticipants(channel_id: number): Promise<Response<ShowParticipantsResponse>> {
+  async showParticipants(channel_id: Snowflake): Promise<Response<ShowParticipantsResponse>> {
     const req = {
       channel_id,
     };
