@@ -3,6 +3,7 @@
 
 import { number } from 'zod';
 import { modifyBytes } from './byte-operations.mjs';
+import { readBytes } from './byte-operations.mjs';
 
 /**
  * @returns dictionary used for L-Z-W compression
@@ -135,21 +136,9 @@ export function binaryDigits(test: number): number {
  * @param numberArray numberArray to be converted to base64
  * @returns
  */
-export function inEffConvertToBase64(numberArray: number[]): string {
+export function inEffConvertToUint8Array(numberArray: number[]): Uint8Array {
   const uInt8Array = new Uint8Array(numberArray);
-  const buffer64 = Buffer.from(uInt8Array).toString('base64');
-  return buffer64;
-}
-/**
- * Does not work yet Does not work yet Does not work yet Does not work yet Does not work yet
- * inefficient converter
- * @param base64 base64 number to be converted
- * @returns
- */
-export function inEffConvertToNumberArray(base64: string): Array<number> {
-  const uInt8Array = Uint8Array.from(base64, (v) => v.charCodeAt(0));
-  const array = Array.from(uInt8Array);
-  return array;
+  return uInt8Array;
 }
 
 /**
@@ -157,7 +146,7 @@ export function inEffConvertToNumberArray(base64: string): Array<number> {
  * @param dictionarySize the initial size of the dictionary
  * @returns
  */
-export function convertToBase64(numberArray: number[], dictionarySize: number): string {
+export function convertToUint8Array(numberArray: number[], dictionarySize: number): Uint8Array {
   const byteLength = 8;
   let bitStreamLength = 0;
   let maxlength = dictionarySize;
@@ -190,10 +179,68 @@ export function convertToBase64(numberArray: number[], dictionarySize: number): 
 
   const byteStream = new Uint8Array(byteStreamLength);
   modifyBytes(bitStream, byteStream);
-  const b64 = Buffer.from(byteStream).toString('base64');
-  return b64;
+  return byteStream;
 }
 
-export function convertToNumberArray(base64: string, dictionarySize: number): Array<number> {
-  return [1];
+/*
+ * This function translates a given byte stream back to the original Number array
+ * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
+ * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
+ */
+export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: number): Array<number> {
+  const byteLength = 8;
+  let bitStreamLength = 0;
+  let maxlength = dictionarySize;
+  const bitStream = new Array<number>();
+  const numberStream = new Array<number>();
+
+  for (const byte of byteStream) {
+    maxlength++;
+    const bitRepresentation = decimalToBinary(byte, byteLength);
+    for (const bit of bitRepresentation) {
+      switch (bit) {
+        case '1':
+          bitStream.push(1);
+          break;
+        case '0':
+          bitStream.push(0);
+          break;
+      }
+      bitStreamLength++;
+    }
+
+    while (bitStreamLength >= binaryDigits(maxlength + 1)) {
+      bitStreamLength -= binaryDigits(maxlength + 1);
+      let byteString = '';
+      const newBits: Array<number> = bitStream.splice(0, binaryDigits(maxlength + 1));
+      for (const bit of newBits) {
+        switch (bit) {
+          case 1:
+            byteString = byteString.concat('1');
+            break;
+          case 0:
+            byteString = byteString.concat('0');
+            break;
+        }
+      }
+      numberStream.push(binaryToDecimal(byteString));
+    }
+  }
+  return numberStream;
+}
+
+/**
+ * @param base64 the base64 encoded string
+ * @returns a Uint8Array containing the same information bitwise
+ */
+export function base64ToBytes(base64: string): Uint8Array {
+  return Uint8Array.from(base64, (m) => m.codePointAt(0)!);
+}
+
+/**
+ * @param bytes the Uint8array
+ * @returns a base64 encode string containing the same information
+ */
+export function bytesToBase64(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => String.fromCodePoint(byte)).join('');
 }
