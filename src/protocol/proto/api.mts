@@ -2,6 +2,7 @@
 // @date 2023-12-02
 
 import { z } from 'zod';
+import { Snowflake } from '../common.mjs';
 
 export type encodedFile = z.infer<typeof encodedFile>;
 export const encodedFile = z.object({
@@ -11,9 +12,9 @@ export const encodedFile = z.object({
   data: z.number().array(),
 });
 export const FileMessage = z.object({
-  id: z.number(),
-  senderID: z.string(),
-  channelID: z.number(),
+  id: Snowflake,
+  senderID: Snowflake,
+  channelID: Snowflake,
   sendAtUtcTimestamp: z.number(),
   path: z.string(),
   message_type: z.literal('FileMessage'),
@@ -21,9 +22,9 @@ export const FileMessage = z.object({
 });
 export type FileMessage = z.infer<typeof FileMessage>;
 export const TextMessage = z.object({
-  id: z.number(),
-  senderID: z.string(),
-  channelID: z.number(),
+  id: Snowflake,
+  senderID: Snowflake,
+  channelID: Snowflake,
   sendAtUtcTimestamp: z.number(),
   text: z.string(),
   message_type: z.literal('TextMessage'),
@@ -42,113 +43,112 @@ export const PreLoginRequest = z.object({
 });
 export const PreLoginResponse = z.object({});
 
-export type PreLoginResponse = z.infer<typeof PreLoginResponse>;
-
 export const LoginRequest = z.object({
   email: z.string(),
   hashedPassword: z.string(),
 });
 
-export const LoginResponse = z.object({});
+export const LoginResponse = z.object({
+  id: Snowflake,
+});
 
 export const LogoutRequest = z.object({});
 export const SendMessageRequest = z.object({
   message: z.string(),
-  email: z.string(),
-  // channel_id: z.number(),
+  channel_id: Snowflake,
 });
 export const ChannelAskToJoinRequest = z.object({
-  // method: z.literal('channelJoinRequest'),
-  channel_id: z.number(),
-  email: z.string(),
+  channel_id: Snowflake,
+  // user_id: Snowflake,
 });
 export const ChannelJoinRequest = z.object({
-  // method: z.literal('channelJoin'),
-  channel_id: z.number(),
-  joiningEmail: z.string(),
-  activeEmail: z.string(),
+  channel_id: Snowflake,
+  joining_id: Snowflake,
 });
 export const ChannelRejectRequest = z.object({
-  // method: z.literal('channelReject'),
-  channel_id: z.number(),
-  joiningEmail: z.string(),
-  activeEmail: z.string(),
+  channel_id: Snowflake,
+  joining_id: Snowflake,
 });
 export const ChannelLeaveRequest = z.object({
-  // channel_id: z.number(),
-  email: z.string(),
+  channel_id: Snowflake,
 });
-export const ChannelSwitchRequest = z.object({
-  // method: z.literal('channelSwitch'),
-  channel_id: z.number(),
-  email: z.string(),
-});
-export const ChannelActiveRequest = z.object({
-  // method: z.literal('channelActive'),
-  email: z.string(),
-});
+// export const ChannelSwitchRequest = z.object({
+//   channel_id: z.number(),
+//   email: z.string(),
+// });
+// export const ChannelActiveRequest = z.object({
+//   email: z.string(),
+// });
 export const ChannelAliveRequest = z.object({
-  // method: z.literal('channelAlive'),
-  channel_id: z.number(),
+  channel_id: Snowflake,
 });
 
 export const LookupRequest = z.object({
-  date: z.number(),
-  // around: Snowflake.optional(),
-  // before: Snowflake.optional(),
-  // after: Snowflake.optional(),
+  channel_id: Snowflake,
+  around: Snowflake.optional(),
+  before: Snowflake.optional(),
+  after: Snowflake.optional(),
+  amount: z.number(),
 });
 export const SignUpRequest = z.object({
   nickname: z.string(),
   email: z.string(),
   password: z.string(),
 });
+export const SignUpResponse = z.object({
+  user_id: Snowflake,
+});
 export const SentFileRequest = z.object({
+  channel_id: Snowflake,
   filename: z.string(),
   bitsToNumbers: z.array(z.number()),
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
-  email: z.string(),
+  // email: z.string(),
 });
 export const CreateChannelRequest = z.object({
-  channel_id: z.number(),
+  // channel_id: Snow,
   displayname: z.string(),
-  email: z.string(),
+  // email: z.string(),
+});
+export const CreateChannelResponse = z.object({
+  channel_id: Snowflake,
 });
 export const AskFileRequest = z.object({
-  message_id: z.number(),
-  email: z.string(),
+  message_id: Snowflake,
+  // email: z.string(),
 });
 export const DeleteUserRequest = z.object({
-  email: z.string(),
+  id: Snowflake,
 });
 
 export const MakeModeratorRequest = z.object({
-  channel_id: z.number(),
-  email: z.string(),
+  channel_id: Snowflake,
+  new_moderator_id: Snowflake,
 });
 
 export const BanUserRequest = z.object({
-  email: z.string(),
-  channel_id: z.number(),
+  user_to_ban: Snowflake,
+  channel_id: Snowflake,
 });
 
 export const UnbanUserRequest = z.object({
-  email: z.string(),
-  channel_id: z.number(),
+  user_to_unban: Snowflake,
+  channel_id: Snowflake,
 });
 
 export const RemoveMessagesRequest = z.object({
-  email: z.string(),
-  channel_id: z.number(),
+  user_id: Snowflake,
+  channel_id: Snowflake,
 });
 
 export const ShowParticipantsRequest = z.object({
-  channel_id: z.number(),
+  channel_id: Snowflake,
 });
 export const ShowParticipantsResponse = z.object({
   members: z.array(
     z.object({
+      user_id: Snowflake,
       username: z.string(),
       is_moderator: z.boolean(),
     }),
@@ -163,8 +163,8 @@ export type ChannelAskToJoinRequest = z.infer<typeof ChannelAskToJoinRequest>;
 export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
 export type ChannelRejectRequest = z.infer<typeof ChannelRejectRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
-export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
-export type ChannelActiveRequest = z.infer<typeof ChannelActiveRequest>;
+// export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
+// export type ChannelActiveRequest = z.infer<typeof ChannelActiveRequest>;
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 export type LookupRequest = z.infer<typeof LookupRequest>;
 export type SignUpRequest = z.infer<typeof SignUpRequest>;
@@ -178,8 +178,11 @@ export type RemoveMessagesRequest = z.infer<typeof RemoveMessagesRequest>;
 export type UnbanUserRequest = z.infer<typeof UnbanUserRequest>;
 export type ShowParticipantsRequest = z.infer<typeof ShowParticipantsRequest>;
 
+export type PreLoginResponse = z.infer<typeof PreLoginResponse>;
 export type LoginResponse = z.infer<typeof LoginResponse>;
+export type SignUpResponse = z.infer<typeof SignUpResponse>;
 export type ShowParticipantsResponse = z.infer<typeof ShowParticipantsResponse>;
+export type CreateChannelResponse = z.infer<typeof CreateChannelResponse>;
 
 export type IClientRequests = {
   [Prop in keyof Api]: Parameters<Api[Prop]>[0];
@@ -190,7 +193,7 @@ export type IServerResponses = {
 };
 
 export interface Api {
-  signup(req: SignUpRequest): void;
+  signup(req: SignUpRequest): SignUpResponse;
   prelogin(req: PreLoginRequest): PreLoginResponse;
   login(req: LoginRequest): LoginResponse;
   logout(req: LogoutRequest): void;
@@ -199,16 +202,16 @@ export interface Api {
   channelJoinRequest(req: ChannelAskToJoinRequest): void;
   channelJoin(req: ChannelJoinRequest): void;
   channelReject(req: ChannelRejectRequest): void;
-  channelSwitch(req: ChannelSwitchRequest): void;
-  channelActive(req: ChannelActiveRequest): void;
+  // channelSwitch(req: ChannelSwitchRequest): void;
+  // channelActive(req: ChannelActiveRequest): void;
   channelAlive(req: ChannelAliveRequest): void;
 
   sendMessage(req: SendMessageRequest): void;
   channelLeave(req: ChannelLeaveRequest): void;
   lookupMessage(req: LookupRequest): LookupMessageResult;
-  sendFile(req: SentFileRequest): void;
-  askFile(req: AskFileRequest): void;
-  createChannel(req: CreateChannelRequest): void;
+  sendFile(req: SentFileRequest): Snowflake;
+  askFile(req: AskFileRequest): unknown;
+  createChannel(req: CreateChannelRequest): CreateChannelResponse;
   makeModerator(req: MakeModeratorRequest): void;
   banUser(req: BanUserRequest): void;
   unbanUser(req: UnbanUserRequest): void;
@@ -224,25 +227,25 @@ export const respMap: RespMap = {
   prelogin: [PreLoginRequest, PreLoginResponse],
   login: [LoginRequest, LoginResponse],
   logout: [LogoutRequest, z.void()],
-  signup: [SignUpRequest, z.void()],
+  signup: [SignUpRequest, SignUpResponse],
   deleteUser: [DeleteUserRequest, z.void()],
   sendMessage: [SendMessageRequest, z.void()],
   channelLeave: [ChannelLeaveRequest, z.void()],
   lookupMessage: [LookupRequest, LookupMessageResult],
-  sendFile: [SentFileRequest, z.void()],
-  askFile: [AskFileRequest, z.void()],
-  createChannel: [CreateChannelRequest, z.void()],
+  sendFile: [SentFileRequest, Snowflake],
+  askFile: [AskFileRequest, z.unknown()],
+  createChannel: [CreateChannelRequest, CreateChannelResponse],
   makeModerator: [MakeModeratorRequest, z.void()],
   banUser: [BanUserRequest, z.void()],
-  unbanUser: [BanUserRequest, z.void()],
+  unbanUser: [UnbanUserRequest, z.void()],
   removeMessages: [RemoveMessagesRequest, z.void()],
   showParticipants: [ShowParticipantsRequest, ShowParticipantsResponse],
   channelJoinRequest: [ChannelAskToJoinRequest, z.void()],
-  channelActive: [ChannelActiveRequest, z.void()],
+  // channelActive: [ChannelActiveRequest, z.void()],
   channelAlive: [ChannelAliveRequest, z.void()],
   channelJoin: [ChannelJoinRequest, z.void()],
   channelReject: [ChannelRejectRequest, z.void()],
-  channelSwitch: [ChannelSwitchRequest, z.void()],
+  // channelSwitch: [ChannelSwitchRequest, z.void()],
 };
 
 export function isValidMethod(m: string): m is keyof Api {

@@ -1,14 +1,16 @@
 //author: Tom Schraepen, Laurens Lempens, Borry Thomas
 //date: 30/10/2023
 
+import type { Snowflake } from '../protocol/common.mjs';
+
 export class Channel {
-  #id: number;
-  #userIDs: Set<string>;
-  #messageIDs: number[];
+  #id: Snowflake;
+  #userIDs: Set<Snowflake>;
+  #messageIDs: Snowflake[];
   #displayName: string;
-  #moderators: Set<string>;
-  #bannedUsers: Set<string>;
-  #joinRequests: Set<string>;
+  #moderators: Set<Snowflake>;
+  #bannedUsers: Set<Snowflake>;
+  #joinRequests: Set<Snowflake>;
 
   /**
    * Creates a CHANNEL object
@@ -21,12 +23,12 @@ export class Channel {
    * @param joinRequests The emails that want to join the channel
    */
   constructor(
-    id: number,
-    userIDs: Set<string>,
-    messageIDs: number[],
+    id: Snowflake,
+    userIDs: Set<Snowflake>,
+    messageIDs: Snowflake[],
     displayName: string,
-    moderators: Set<string>,
-    bannedUsers: Set<string>,
+    moderators: Set<Snowflake>,
+    bannedUsers: Set<Snowflake>,
   ) {
     this.#id = id;
     this.#userIDs = new Set(userIDs);
@@ -34,27 +36,27 @@ export class Channel {
     this.#displayName = displayName;
     this.#moderators = new Set(moderators);
     this.#bannedUsers = new Set(bannedUsers);
-    this.#joinRequests = new Set<string>();
+    this.#joinRequests = new Set<Snowflake>();
   }
 
   /**
    * Returns the ID of this Channel [KEY]
    */
-  get id(): number {
+  get id(): Snowflake {
     return this.#id;
   }
 
   /**
    * Returns an array of the IDs of the users which have access to this channel
    */
-  get userIDs(): Set<string> {
+  get userIDs(): Set<Snowflake> {
     return new Set(this.#userIDs);
   }
 
   /**
    * Returns an array of the IDs of the messages send in this channel
    */
-  get messagesIDs(): number[] {
+  get messagesIDs(): Snowflake[] {
     return this.#messageIDs.slice();
   }
 
@@ -64,15 +66,15 @@ export class Channel {
   get displayName(): string {
     return this.#displayName;
   }
-  get moderators(): Set<string> {
+  get moderators(): Set<Snowflake> {
     return new Set(this.#moderators);
   }
 
-  get bannedUsers(): Set<string> {
+  get bannedUsers(): Set<Snowflake> {
     return new Set(this.#bannedUsers);
   }
 
-  get joinRequests(): Set<string> {
+  get joinRequests(): Set<Snowflake> {
     return new Set(this.#joinRequests);
   }
 
@@ -81,13 +83,13 @@ export class Channel {
    */
   toJSON() {
     return {
-      id: this.#id,
-      userIDs: Array.from(this.#userIDs),
-      messageIDs: this.#messageIDs,
+      id: this.#id.toString(),
+      userIDs: Array.from(this.#userIDs).map((id) => id.toString()),
+      messageIDs: this.#messageIDs.map((id) => id.toString()),
       displayName: this.#displayName,
-      moderators: Array.from(this.#moderators),
-      bannedUsers: Array.from(this.#bannedUsers),
-      joinRequests: Array.from(this.#joinRequests),
+      moderators: Array.from(this.#moderators).map((id) => id.toString()),
+      bannedUsers: Array.from(this.#bannedUsers).map((id) => id.toString()),
+      joinRequests: Array.from(this.#joinRequests).map((id) => id.toString()),
     };
   }
 
@@ -101,24 +103,24 @@ export class Channel {
 
   /**
    * Adds a User to this Channel
-   * @param email The email of the User [KEY]
+   * @param user_id The email of the User [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  addUser(email: string): boolean {
-    if (!this.#userIDs.has(email)) {
-      this.#userIDs = this.#userIDs.add(email);
+  addUser(user_id: Snowflake): boolean {
+    if (!this.#userIDs.has(user_id)) {
+      this.#userIDs = this.#userIDs.add(user_id);
       return true;
     }
     return false;
   }
   /**
    * Adds a  moderator to the channel
-   * @param email email of the user who will become moderator
+   * @param user_id email of the user who will become moderator
    * @returns TRUE if succesfull, else FALSE
    */
-  addModerator(email: string): boolean {
-    if (!this.#moderators.has(email)) {
-      this.#moderators = this.#moderators.add(email);
+  addModerator(user_id: Snowflake): boolean {
+    if (!this.#moderators.has(user_id)) {
+      this.#moderators = this.#moderators.add(user_id);
       return true;
     }
     return false;
@@ -128,9 +130,9 @@ export class Channel {
    * @param email emails of the user banned from the channel
    * @returns
    */
-  addBannedUser(email: string): boolean {
-    if (!this.#bannedUsers.has(email)) {
-      this.#bannedUsers = this.#bannedUsers.add(email);
+  addBannedUser(user_id: Snowflake): boolean {
+    if (!this.#bannedUsers.has(user_id)) {
+      this.#bannedUsers = this.#bannedUsers.add(user_id);
       return true;
     }
     return false;
@@ -141,11 +143,11 @@ export class Channel {
    * @param email The email of the User [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  removeUser(email: string): boolean {
-    if (this.#moderators.has(email)) {
-      this.#moderators.delete(email);
+  removeUser(user_id: Snowflake): boolean {
+    if (this.#moderators.has(user_id)) {
+      this.#moderators.delete(user_id);
     } // moderators may not contain a removed user
-    return this.#userIDs.delete(email);
+    return this.#userIDs.delete(user_id);
   }
 
   /**
@@ -154,8 +156,8 @@ export class Channel {
    * @returns  TRUE if Succesfull, else FALSE
    */
 
-  removeModerator(email: string): boolean {
-    return this.#moderators.delete(email);
+  removeModerator(user_id: Snowflake): boolean {
+    return this.#moderators.delete(user_id);
   }
 
   /**
@@ -163,8 +165,8 @@ export class Channel {
    * @param email email of the user
    * @returns TRUE if succesfull, else FALSE
    */
-  removeBannedUser(email: string): boolean {
-    return this.#bannedUsers.delete(email);
+  removeBannedUser(user_id: Snowflake): boolean {
+    return this.#bannedUsers.delete(user_id);
   }
 
   /**
@@ -172,7 +174,7 @@ export class Channel {
    * @param id The ID of the Message [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  addMessage(id: number): boolean {
+  addMessage(id: Snowflake): boolean {
     if (!this.#messageIDs.includes(id)) {
       this.#messageIDs.push(id);
       return true;
@@ -185,7 +187,7 @@ export class Channel {
    * @param id The ID of the Message [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  removeMessage(id: number): boolean {
+  removeMessage(id: Snowflake): boolean {
     if (this.#messageIDs.includes(id)) {
       this.#messageIDs = this.#messageIDs.filter((id_message) => id_message !== id);
       return true;
@@ -194,12 +196,12 @@ export class Channel {
   }
   /**
    * Adds a join request to this Channel
-   * @param email The email of the User [KEY]
+   * @param user_id The email of the User [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  addJoinRequest(email: string): boolean {
-    if (!this.#joinRequests.has(email)) {
-      this.#joinRequests = this.#joinRequests.add(email);
+  addJoinRequest(user_id: Snowflake): boolean {
+    if (!this.#joinRequests.has(user_id)) {
+      this.#joinRequests = this.#joinRequests.add(user_id);
       return true;
     }
     return false;
@@ -207,11 +209,11 @@ export class Channel {
 
   /**
    * Removes a join request from this Channel
-   * @param email The email of the user [KEY]
+   * @param user_id The email of the user [KEY]
    * @returns TRUE if Succesfull, else FALSE
    */
-  removeJoinRequest(email: string): boolean {
-    return this.#joinRequests.delete(email);
+  removeJoinRequest(user_id: Snowflake): boolean {
+    return this.#joinRequests.delete(user_id);
   }
 
   /**

@@ -1,9 +1,13 @@
 // @author Thomas Borry
 // @date 2023-12-01
+import type { Snowflake } from '../protocol/common.mjs';
 import { ChatServer } from './chat-server.mjs';
 
-export async function getChannelInformationOfUser(server: ChatServer, email: string): Promise<[string[], number[]]> {
-  const user = await server.db.getUser(email);
+export async function getChannelInformationOfUser(
+  server: ChatServer,
+  user_id: Snowflake,
+): Promise<[string[], number[]]> {
+  const user = await server.db.getUser(user_id);
   if (user === undefined) throw new Error('User is undefined');
   const userChannelsIDs = Array.from(user.channelIDs);
   const userChannels = new Array<string>(userChannelsIDs.length);

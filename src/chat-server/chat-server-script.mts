@@ -4,6 +4,7 @@ import { createServer } from 'https';
 import { readFileSync } from 'fs';
 
 import Debug from 'debug';
+import { Database } from './database.mjs';
 const debug = Debug('chatter:chat-server-script');
 
 const server = createServer({
@@ -13,13 +14,14 @@ const server = createServer({
 const wssServer = new WebSocketServer({ server });
 server.listen(8080);
 
-const chatServer = new ChatServer(wssServer);
+const database = new Database();
+await database.loadDB('assets/database');
+database.setFolderPath('assets/database');
+await database.tick();
+
+const chatServer = new ChatServer(wssServer, database);
 
 debug('Started chat server: current clients: %d', chatServer.server.clients.size);
-
-await chatServer.db.loadDB('assets/database');
-chatServer.db.setFolderPath('assets/database');
-await chatServer.db.tick();
 
 // Now await till the server socket server is closed:
 await chatServer.ended;
