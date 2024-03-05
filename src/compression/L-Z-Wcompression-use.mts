@@ -45,7 +45,7 @@ export function doCompression(message: string, dictionary: Map<string, number>):
   const u8 = new Uint8Array(output);
   console.log(Buffer.from(u8).toString('base64'));
   console.log('=======================================');
-  console.log(convertToBase64(output, dictionary.size));
+  //console.log(convertToBase64(output, dictionary.size));
   console.log(output);
   return output;
 }
