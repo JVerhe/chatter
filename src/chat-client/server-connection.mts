@@ -8,9 +8,7 @@ import {
   ServerResponse as RealServerResponse,
 } from '../protocol/proto/base.mjs';
 import WebSocket, { type RawData } from 'ws';
-import assert from 'assert';
-import { writeToNewFile } from '../file-tools/write-file.mjs';
-import { doDecompression } from '../compression/Huffcompression-use.mjs';
+
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import {
   type IClientRequests,
@@ -43,11 +41,7 @@ type ServerResponse = Response<void>;
 export class ServerConnection {
   static connect(addr: string, notificationHandler: NotificationHandler): Promise<ServerConnection> {
     return new Promise((resolve, _reject) => {
-      const options = {
-        ssl: true,
-        rejectUnauthorized: false,
-      };
-      const ws = new WebSocket(addr, options);
+      const ws = new WebSocket(addr);
       ws.on('open', () => {
         resolve(new ServerConnection(ws, notificationHandler));
       });
