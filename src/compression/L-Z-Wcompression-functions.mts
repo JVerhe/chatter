@@ -82,16 +82,6 @@ export function prepareInverseDictionary(): Map<number, string> {
 
   return dict;
 }
-/** 
-export function createByteStream(inputArray: Array<number>, startingSize: number): Uint8Array {
-  for (const codeNumber of inputArray) {
-    let i = startingSize;
-    while (i > 1) {}
-  }
-
-  return byteStream;
-}
-*/
 
 /**
  * @param decimal the number in decimal
@@ -117,7 +107,7 @@ export function binaryToDecimal(binary: string): number {
  *
  * @returns how many binary digits are needed to display this number
  */
-export function binaryDigits(test: number): number {
+export function amountOfBinaryDigits(test: number): number {
   if (test === 0) {
     return 1;
   }
@@ -151,12 +141,11 @@ export function convertToUint8Array(numberArray: number[], dictionarySize: numbe
   let bitStreamLength = 0;
   let maxlength = dictionarySize;
   let bitStream = new Array<number>();
-  //console.log(numberArray);
 
   for (const number of numberArray) {
     maxlength++;
-    const bitRepresentation = decimalToBinary(number, binaryDigits(maxlength));
-    //console.log(number, bitRepresentation, maxlength);
+    const bitRepresentation = decimalToBinary(number, amountOfBinaryDigits(maxlength));
+    //console.log('help', number, bitRepresentation, maxlength, amountOfBinaryDigits(maxlength));
     for (const bit of bitRepresentation) {
       switch (bit) {
         case '1':
@@ -169,6 +158,7 @@ export function convertToUint8Array(numberArray: number[], dictionarySize: numbe
       bitStreamLength++;
     }
   }
+  //console.log('num', bitStream);
   bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
   if (bitStreamLength % byteLength === 0) {
@@ -195,7 +185,6 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
   const numberStream = new Array<number>();
 
   for (const byte of byteStream) {
-    maxlength++;
     const bitRepresentation = decimalToBinary(byte, byteLength);
     for (const bit of bitRepresentation) {
       switch (bit) {
@@ -209,10 +198,11 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
       bitStreamLength++;
     }
 
-    while (bitStreamLength >= binaryDigits(maxlength + 1)) {
-      bitStreamLength -= binaryDigits(maxlength + 1);
+    while (bitStreamLength >= amountOfBinaryDigits(maxlength)) {
+      maxlength++;
+      bitStreamLength -= amountOfBinaryDigits(maxlength);
       let byteString = '';
-      const newBits: Array<number> = bitStream.splice(0, binaryDigits(maxlength + 1));
+      const newBits: Array<number> = bitStream.splice(0, amountOfBinaryDigits(maxlength));
       for (const bit of newBits) {
         switch (bit) {
           case 1:
@@ -226,6 +216,7 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
       numberStream.push(binaryToDecimal(byteString));
     }
   }
+  numberStream.pop();
   return numberStream;
 }
 
@@ -243,4 +234,76 @@ export function base64ToBytes(base64: string): Uint8Array {
  */
 export function bytesToBase64(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => String.fromCodePoint(byte)).join('');
+}
+
+/**
+ * @param message the message you want to encode
+ * @param dictionary the starting library
+ * @returns an array of codes based on the message, using the Lempel–Ziv–Welch algorithm
+ * 
+ * Note that the dictionary created during this process might include a 'garbage value' at the tail end, this could be 
+ * remedied using:
+ * if (position < end) {
+      dictionary.set(substring.concat(message.charAt(position + 1)), nextNumber);
+    }
+ * But this would slow down the algoritms
+ */
+
+export function doArrayCompression(message: string, dictionary: Map<string, number>): Array<number> {
+  const end = message.length;
+  let position = 0;
+  let nextNumber = dictionary.size;
+  const output = new Array<number>();
+
+  while (position < end) {
+    let substring = message.charAt(position);
+
+    while (dictionary.has(substring.concat(message.charAt(position + 1))) && position < end) {
+      substring = substring.concat(message.charAt(position + 1));
+      position++;
+    }
+
+    output.push(dictionary.get(substring)!);
+
+    if (position < end) {
+      dictionary.set(substring.concat(message.charAt(position + 1)), nextNumber);
+    }
+
+    nextNumber++;
+    position++;
+  }
+  return output;
+}
+
+/**
+ * @param encodedMessage the message you want to decode
+ * @param inverseDictionary the starting library, but inverted
+ * @returns the original message, based on the array of codes, using the Lempel–Ziv–Welch algorithm
+ */
+
+export function doStringDecompression(encodedMessage: Array<number>, inverseDictionary: Map<number, string>): string {
+  let output = '';
+  const end = encodedMessage.length;
+  let position = 1;
+  let nextNumber = inverseDictionary.size;
+
+  let startfragment = '';
+  let endfragment = '';
+
+  startfragment = inverseDictionary.get(encodedMessage[0]!)!;
+  output = output.concat(startfragment);
+
+  while (position < end) {
+    // Dit werkt, want in het geval dat char-groep nog niet in dict begint het met de vorige char-groep en eindigt het
+    // met de eerste letter van de vorige char-groep.
+    endfragment = inverseDictionary.get(encodedMessage[position]!) || startfragment.concat(startfragment.charAt(0));
+    output = output.concat(endfragment);
+
+    inverseDictionary.set(nextNumber, startfragment.concat(endfragment.charAt(0)));
+    nextNumber++;
+
+    startfragment = endfragment;
+    position++;
+  }
+  return output;
 }
