@@ -352,8 +352,14 @@ async function sortRequest(inputRequest: string) {
         const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
         if (resp.status === 'success') {
           console.log('> Sent file');
-        } else {
-          console.error('> Failed to send file');
+        } else if (resp.status === 'failed') {
+          if (resp.pretty_error === 'Login required') {
+            console.error('> Failed to send file, please login first');
+          } else if (resp.pretty_error === 'No active channel') {
+            console.error('> Failed to send file, there is no active channel');
+          } else {
+            console.error('> Failed to send file');
+          }
         }
       } catch (error) {
         console.log('> Something went wrong, try checking if your filepath is correct.');
@@ -366,8 +372,16 @@ async function sortRequest(inputRequest: string) {
       if (resp.status === 'success') {
         // TODO
         // console.log('> Logged in successfully');
-      } else {
-        console.error('> Failed to lookup file');
+      } else if (resp.status === 'failed') {
+        if (resp.pretty_error === 'Login required') {
+          console.error('> Failed to send file, please login first');
+        } else if (resp.pretty_error === 'File does not exist') {
+          console.error('> Failed to send file, there is no active channel');
+        } else if (resp.pretty_error === 'No permission') {
+          console.error('> Failed to send file, there is no active channel');
+        } else {
+          console.error('> Failed to lookup file');
+        }
       }
       break;
     }
