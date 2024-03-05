@@ -368,17 +368,22 @@ if (process.argv.length > 2) {
 }
 
 // Connect to the server
+
 const conn = await ServerConnection.connect(serverURL, (notif) => {
+  const prompt = saveCommandLine();
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
       printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents); // Write message
+      restoreUserPrompt(prompt);
       break;
     case 'newFileMessage':
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
+      restoreUserPrompt(prompt);
       break;
     case 'newJoinRequest':
       printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.channel_index, notif.joiningEmail);
+      restoreUserPrompt(prompt);
       break;
     case 'newJoinRequestAccepted':
       printJoinRequestAccepted(
@@ -388,6 +393,7 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
         notif.joiningEmail,
         notif.acceptingName,
       );
+      restoreUserPrompt(prompt);
       break;
     case 'newJoinRequestRejected':
       printJoinRequestRejected(
@@ -397,31 +403,30 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
         notif.joiningEmail,
         notif.rejectingName,
       );
+      restoreUserPrompt(prompt);
       break;
     case 'newPersonalJoinRequestRejected':
       printPersonalJoinRequestRejected(notif.channel_name, notif.channel_id, notif.joiningEmail, notif.rejectingName);
+      restoreUserPrompt(prompt);
       break;
     case 'newModerator':
       printMakeModerator(notif.channel_name, notif.channel_id, notif.channel_index, notif.new_moderator, notif.author);
+      restoreUserPrompt(prompt);
       break;
     case 'newBan':
       printBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.banned, notif.author);
+      restoreUserPrompt(prompt);
       break;
     case 'newUnban':
       printUnBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.unbanned, notif.author);
+      restoreUserPrompt(prompt);
       break;
     case 'newRemoveMessages':
       printRemoveMessages(notif.channel_name, notif.channel_id, notif.channel_index, notif.removed, notif.author);
+      restoreUserPrompt(prompt);
       break;
   }
 });
-
-// DEBUG: Initial login and sendMessage call
-// await conn.signUp('joe@mail', 'joeyAK', '123');
-// await conn.login('joe@mail', '123');
-// // await conn.signUp('joe@mail', 'jb', '123');
-// // await conn.logout();
-// // await conn.signUp('joe@mail', 'jb', '123');
 
 console.log('> Type \\help for a List of Commands');
 const rl = readline.createInterface({
@@ -431,11 +436,28 @@ const rl = readline.createInterface({
 });
 
 /**
+ * Returns the user's current prompt and prepares the command line to print an incoming message
+ */
+function saveCommandLine(): string {
+  rl.pause();
+  const currPrompt = rl.line;
+  readline.clearLine(process.stdout, 0);
+  readline.moveCursor(process.stdout, -currPrompt.length, 0);
+  return currPrompt;
+}
+
+/**
+ * Writes the user prompt back to the command line
+ */
+function restoreUserPrompt(userPrompt: string): void {
+  process.stdout.write(userPrompt);
+  rl.resume();
+}
+
+/**
  * On line event: sortRequest()
  * DEBUG: console.log()
  */
-
 rl.on('line', (input) => {
-  // void console.log(input);
   void sortRequest(input.toString());
 });
