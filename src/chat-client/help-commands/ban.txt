@@ -1,0 +1,3 @@
+\ban <channelID> <email>         
+
+Removes user from the channel. Can only be performed by moderators of that channel.

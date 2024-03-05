@@ -1,0 +1,3 @@
+\active
+
+View your current active channel. Will give an error message when you don't have an active channel.
