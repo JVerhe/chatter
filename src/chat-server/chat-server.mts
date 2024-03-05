@@ -2,7 +2,7 @@
 // date: 2023-10-30
 
 import type { IncomingMessage } from 'node:http';
-import { type ChannelId, type ChannelName } from '../protocol/proto.mjs';
+// import { type ChannelId, type ChannelName } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
 import { ClientConnection } from './client-connection.mjs';
 import { Database } from './database.mjs';
@@ -13,7 +13,7 @@ export const debug = Debug('chatter:ChatServer');
 export class ChatServer {
   ended: Promise<void>;
   server: IWebSocketServer;
-  channels = new Map<ChannelId, ChannelName>();
+  // channels = new Map<ChannelId, ChannelName>();
   connectedClients = new Set<ClientConnection>();
   db: Database;
 

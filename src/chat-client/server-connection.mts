@@ -1,28 +1,41 @@
 // @author Briek Morel, Kobus Michielsen, Laurens Lempens
 // @date 2023-11-01
 
-import { type Message, FileMessage, TextMessage } from '../chat-server/message.mjs';
 import {
-  ServerResponse,
-  type BaseClientRequest,
-  type IClientRequests,
+  ClientRequest,
+  ServerError,
   ServerMessage,
-  ServerResultCode,
-  LookupMessageResult,
-  ChannelActiveRequest,
-  ServerNotificationObject,
-  encodedFile,
-} from '../protocol/proto.mjs';
+  ServerResponse as RealServerResponse,
+} from '../protocol/proto/base.mjs';
 import WebSocket, { type RawData } from 'ws';
 import assert from 'assert';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { doDecompression } from '../compression/Huffcompression-use.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
+import {
+  type IClientRequests,
+  type IServerResponses,
+  respMap,
+  LoginResponse,
+  LookupMessageResult,
+  ShowParticipantsResponse,
+} from '../protocol/proto/api.mjs';
+
+import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
 
 import Debug from 'debug';
+import { z } from 'zod';
 const debug = Debug('ServerConnection');
 
+// Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
+export type Response<T> =
+  | { status: 'success'; response: T }
+  | { status: 'failed'; pretty_error: string }
+  | { status: 'timeout' };
+
 export type NotificationHandler = (notification: ServerNotificationObject) => void;
+
+type ServerResponse = Response<void>;
 
 export class ServerConnection {
   static connect(addr: string, notificationHandler: NotificationHandler): Promise<ServerConnection> {
@@ -42,7 +55,7 @@ export class ServerConnection {
   currentEmail: string | null = null;
   activeChannel: number | null = null;
   messageId = 0;
-  pendingResponses = new Map<number, (result: ServerResponse) => void>();
+  pendingResponses = new Map<number, (result: RealServerResponse | ServerError) => void>();
   notificationHandler: NotificationHandler;
 
   constructor(ws: IWebSocket, notificationHandler: NotificationHandler) {
@@ -57,82 +70,85 @@ export class ServerConnection {
 
   sendRequest<T extends keyof IClientRequests>(
     req: T,
-    obj: Omit<IClientRequests[T], 'method' | 'id'>,
-  ): Promise<ServerResponse> {
-    const request: BaseClientRequest = { method: req, id: this.messageId++, ...obj };
+    obj: IClientRequests[T],
+  ): Promise<Response<IServerResponses[T]>> {
+    const request: ClientRequest = { method: req, id: this.messageId++, request: obj };
     const msg = JSON.stringify(request);
     this.ws.send(Buffer.from(msg, 'utf-8'));
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve, _reject) => {
       const timeoutHandle = setTimeout(() => {
         if (this.pendingResponses.has(request.id)) {
           this.pendingResponses.delete(request.id);
-          reject('request timed out');
+          resolve({ status: 'timeout' });
         }
       }, 2000);
       this.pendingResponses.set(request.id, (obj) => {
         clearTimeout(timeoutHandle);
-        resolve(obj);
+        const schema: z.ZodType<IServerResponses[T]> = respMap[req][1];
+        if (obj.status === 'success') {
+          const response = schema.parse(obj.response);
+          resolve({ response, status: obj.status });
+        } else {
+          resolve(obj);
+        }
       });
     });
   }
 
-  async login(email: string, password: string): Promise<ServerResponse> {
+  async login(email: string, password: string): Promise<Response<LoginResponse>> {
     const req = {
       email,
-      password,
+      hashedPassword: password,
     };
     const resp = await this.sendRequest('login', req);
-    if (resp.result_code === 'login_success') {
+    if (resp.status === 'success') {
       this.currentEmail = req.email;
     }
     return resp;
   }
 
-  async signUp(email: string, nickname: string, password: string): Promise<ServerResponse> {
+  async signUp(email: string, nickname: string, password: string): Promise<Response<void>> {
     const req = {
       email,
       password,
       nickname,
     };
-    const resp = await this.sendRequest('signUp', req);
-    if (resp.result_code === 'signup_success') {
+    const resp = await this.sendRequest('signup', req);
+    if (resp.status === 'success') {
       this.currentEmail = req.email;
     }
     return resp;
   }
 
-  async deleteUser(): Promise<ServerResponse> {
+  async deleteUser(): Promise<Response<void>> {
     const req = {
       email: String(this.currentEmail),
     };
     const rc = await this.sendRequest('deleteUser', req);
-    if (rc.result_code === 'delete_success') {
+    if (rc.status === 'success') {
       this.currentEmail = null;
       this.activeChannel = null;
     }
     return rc;
   }
 
-  async logout(): Promise<ServerResponse> {
+  async logout(): Promise<Response<void>> {
     const req = {
       email: String(this.currentEmail),
     };
     const resp = await this.sendRequest('logout', req);
-    if (resp.result_code === 'logout_success') {
+    if (resp.status === 'success') {
       this.currentEmail = null;
     }
     return resp;
   }
 
-  async lookupMessages(date: Date): Promise<{ result_code: ServerResultCode; messages: LookupMessageResult }> {
+  async lookupMessages(date: Date): Promise<Response<LookupMessageResult>> {
     const req = { date: date.getTime() };
     const result = await this.sendRequest('lookupMessage', req);
-    const messages = LookupMessageResult.parse(result.result);
+    // const messages = LookupMessageResult.parse(result.response);
     //text: string, id: number, senderID: string, channelID: number, timestamp: Date
-    return {
-      result_code: result.result_code,
-      messages,
-    };
+    return result;
   }
 
   async sendMessage(message: string): Promise<ServerResponse> {
@@ -144,11 +160,7 @@ export class ServerConnection {
       return await this.sendRequest('sendMessage', req);
     } else {
       // Only way I could make this work, since sendRequest doenst allow null;
-      const req = {
-        email: '@@@@',
-        message,
-      };
-      return await this.sendRequest('sendMessage', req);
+      return { status: 'failed', pretty_error: 'You are not logged in' };
     }
   }
 
@@ -159,7 +171,7 @@ export class ServerConnection {
       email: String(this.currentEmail),
     };
     const resp = await this.sendRequest('createChannel', req);
-    if (resp.result_code === 'create_success') {
+    if (resp.status === 'success') {
       this.activeChannel = req.channel_id;
     }
     return resp;
@@ -189,7 +201,7 @@ export class ServerConnection {
     };
 
     const resp = await this.sendRequest('channelJoin', req);
-    if (resp.result_code === 'accept_success') {
+    if (resp.status === 'success') {
       this.activeChannel = channel_id;
     }
     return resp;
@@ -200,7 +212,7 @@ export class ServerConnection {
       email: String(this.currentEmail),
     };
     const resp = await this.sendRequest('channelLeave', req);
-    if (resp.result_code === 'leave_success') {
+    if (resp.status === 'success') {
       this.activeChannel = null;
     }
     return resp;
@@ -212,7 +224,7 @@ export class ServerConnection {
       email: String(this.currentEmail),
     };
     const resp = await this.sendRequest('channelSwitch', req);
-    if (resp.result_code === 'switch_success') {
+    if (resp.status === 'success') {
       this.activeChannel = req.channel_id;
     }
     return resp;
@@ -226,7 +238,7 @@ export class ServerConnection {
       frequencyTable,
       email: String(this.currentEmail),
     };
-    return await this.sendRequest('sentFile', req);
+    return await this.sendRequest('sendFile', req);
   }
   async askText(message_id: number): Promise<ServerResponse> {
     const req = {
@@ -270,7 +282,7 @@ export class ServerConnection {
       channel_id,
       email,
     };
-    return await this.sendRequest('unBanUser', req);
+    return await this.sendRequest('unbanUser', req);
   }
 
   async removeMessages(channel_id: number, email: string): Promise<ServerResponse> {
@@ -281,10 +293,9 @@ export class ServerConnection {
     return await this.sendRequest('removeMessages', req);
   }
 
-  async showParticipants(channel_id: number): Promise<ServerResponse> {
+  async showParticipants(channel_id: number): Promise<Response<ShowParticipantsResponse>> {
     const req = {
       channel_id,
-      email: String(this.currentEmail),
     };
     return await this.sendRequest('showParticipants', req);
   }
@@ -293,19 +304,15 @@ export class ServerConnection {
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';
       const json: unknown = JSON.parse(data.toString('utf-8'));
-      const resp = ServerMessage.parse(json);
-      switch (resp.message_type) {
-        case 'response':
-          if (resp.id !== null) {
-            const resolve = this.pendingResponses.get(resp.id);
-            if (typeof resolve !== 'undefined') {
-              resolve(resp);
-            }
-          }
-          break;
-        case 'notification':
-          this.notificationHandler(resp.notification);
-          break;
+
+      const msg = ServerMessage.parse(json);
+      if ('id' in msg) {
+        const resolve = this.pendingResponses.get(msg.id);
+        if (typeof resolve !== 'undefined') {
+          resolve(msg);
+        }
+      } else if ('notification' in msg) {
+        this.notificationHandler(ServerNotificationObject.parse(msg.notification));
       }
     } catch (e) {
       console.error('Error while handling server message');

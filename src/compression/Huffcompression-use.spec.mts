@@ -52,6 +52,14 @@ describe('doCompression', () => {
       )[2],
     ).toEqual(frequencyTable);
   });
+  it("creates the right frequency table for input 'This is an example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.'", () => {
+    const message =
+      'This is an example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.';
+    const byteStream = doCompression(message)[0];
+    const frequencyTable = doCompression(message)[2];
+    const totalBytes = byteStream.length + 9 * frequencyTable.length + 8;
+    expect(doCompression(message)[3]).toEqual(message.length / totalBytes);
+  });
 });
 
 /*
@@ -86,7 +94,7 @@ describe('doDecompression', () => {
     const byteStream = new Uint8Array([96, 249, 44, 202, 12, 131, 40, 16, 248, 237, 138, 143, 124, 163, 117, 26]); // Gives '0110000011111001001011001100101000001100100000110010100000010000111110001110110110001010100011110111110010100011011101010001101' as a Uint8Array
     const bitStreamLength = 127;
     expect(doDecompression(byteStream, bitStreamLength, frequencyTable)[1]).toEqual(
-      (byteStream.length + 9 * frequencyTable.length + 8) / message.length,
+      message.length / (byteStream.length + 9 * frequencyTable.length + 8),
     ); // Ofcourse, this gives a compression rate greater than 1 because of the few words in the message.
   });
   it("gives  the right compression rate when receiving the frequency table and byteStream for input 'This is an example of a possible message. The message can contains all kinds of different characters and will be compressed by Huffman coding.'", () => {
@@ -100,7 +108,7 @@ describe('doDecompression', () => {
     ]);
     const bitStreamLength = 600;
     expect(doDecompression(byteStream, bitStreamLength, frequencyTable)[1]).toEqual(
-      (byteStream.length + 9 * frequencyTable.length + 8) / message.length,
+      message.length / (byteStream.length + 9 * frequencyTable.length + 8),
     ); // Ofcourse, this gives a compression rate greater than 1 because of the few words in the message.
   });
 });
