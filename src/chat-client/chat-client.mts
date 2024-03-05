@@ -399,7 +399,7 @@ const conn = await ServerConnection.connect('wss://127.0.0.1:8080/', (notif) => 
 // // await conn.logout();
 // // await conn.signUp('joe@mail', 'jb', '123');
 
-console.log('> Type \\help for a List of Commands');
+console.log('> Type /help for a List of Commands');
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -407,8 +407,8 @@ const rl = readline.createInterface({
   prompt: '',
 });
 
-// Autocomplete does not work on windows
-if (process.platform !== 'win32') {
+// Autocomplete does only work on TTY terminals, not the case on windows
+if (process.stdout.isTTY === true) {
   startTabCompletion(rl);
 }
 

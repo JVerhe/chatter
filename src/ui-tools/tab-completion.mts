@@ -27,7 +27,7 @@ export function startTabCompletion(rl: readline.Interface): void {
    * Searches for command completions
    */
   function completer(line: string) {
-    //
+    // List with all possible command completions
     const completions =
       '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
         ' ',
@@ -40,6 +40,8 @@ export function startTabCompletion(rl: readline.Interface): void {
   /**
    * HELPER-function
    * Prints suggestions when multiple suggestions are possible
+   *
+   * TODO: make sure that terminal isn't cluttered when typing / + TAB
    */
   function printSuggestions(current: string | string[]) {
     process.stdout.write('\t\t\t');
