@@ -13,6 +13,7 @@ import {
   base64ToBytes,
   doArrayCompression,
   doStringDecompression,
+  inEffConvertToNumberArray,
 } from './L-Z-Wcompression-functions.mjs';
 
 describe('tests the decimalToBinary function', () => {
@@ -70,6 +71,24 @@ describe('Inefficient createByteStream', () => {
 });
 
 /**
+ * Testen raw convertToNumberArray
+ */
+describe('Inefficient createByteStream', () => {
+  it("gives the right stream of bits, given input '0,1,2,3,4,5,6,7,8,9'", () => {
+    const byteStream = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const Testarray = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const result = inEffConvertToNumberArray(byteStream);
+    expect(result).toEqual(Testarray);
+  });
+  it("gives the right stream of bits, given input '12,133,152,230'", () => {
+    const byteStream = new Uint8Array([12, 133, 152, 230]);
+    const Testarray = [12, 133, 152, 230];
+    const result = inEffConvertToNumberArray(byteStream);
+    expect(result).toEqual(Testarray);
+  });
+});
+
+/**
  * Testen convertToUint8Array
  */
 describe('createByteStream', () => {
@@ -88,13 +107,13 @@ describe('createByteStream', () => {
 });
 
 describe('createNumberArray', () => {
-  it("gives the right stream of bits, given input '5,6,8,14,1', with a starting dictionary size of 13", () => {
+  it("gives the right stream of bits, given input '86,67,130', with a starting dictionary size of 13", () => {
     const byteStream = new Uint8Array([86, 67, 130]); //corresponds to 0101 0110| 01000 011|10 00001 0 in binary
     const Testarray = [5, 6, 8, 14, 1];
     const result = convertToNumberArray(byteStream, 13);
     expect(result).toEqual(Testarray);
   });
-  it("gives the right stream of bits, given input '5,6,8,14,1', with a starting dictionary size of 13", () => {
+  it("gives the right stream of bits, given input '0,128,128', with a starting dictionary size of 13", () => {
     const byteStream = new Uint8Array([0, 128, 128]); //corresponds to 00000000|1 0000000|10 in binary
     const Testarray = [1, 2];
     const result = convertToNumberArray(byteStream, 256);
@@ -217,7 +236,7 @@ describe('doCompression', () => {
 /*
  * Testen decompression
  */
-describe('doCompression', () => {
+describe('doDeCompression', () => {
   it("creates the right String for input '[20, 15, 2, 5, 15, 18, 14, 15, 20, 27, 29, 31, 36, 30, 32, 34, 0]'", () => {
     const inverseDictionary = new Map([
       [0, '#'],

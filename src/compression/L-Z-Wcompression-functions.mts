@@ -131,6 +131,11 @@ export function inEffConvertToUint8Array(numberArray: number[]): Uint8Array {
   return uInt8Array;
 }
 
+export function inEffConvertToNumberArray(uInt8Array: Uint8Array): number[] {
+  const array = Array.from(uInt8Array);
+  return array;
+}
+
 /**
  * @param numberArray the array of numbers you want to convert to base64
  * @param dictionarySize the initial size of the dictionary
