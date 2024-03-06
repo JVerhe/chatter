@@ -216,7 +216,9 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
       numberStream.push(binaryToDecimal(byteString));
     }
   }
-  numberStream.pop();
+  if (bitStreamLength === 0) {
+    numberStream.pop();
+  }
   return numberStream;
 }
 
