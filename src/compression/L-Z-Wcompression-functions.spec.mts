@@ -13,6 +13,7 @@ import {
   base64ToBytes,
   doArrayCompression,
   doStringDecompression,
+  doAlt1ArrayCompression,
   inEffConvertToNumberArray,
 } from './L-Z-Wcompression-functions.mjs';
 
@@ -73,7 +74,7 @@ describe('Inefficient createByteStream', () => {
 /**
  * Testen raw convertToNumberArray
  */
-describe('Inefficient createByteStream', () => {
+describe('Inefficient createNumberArray', () => {
   it("gives the right stream of bits, given input '0,1,2,3,4,5,6,7,8,9'", () => {
     const byteStream = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const Testarray = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -331,5 +332,102 @@ describe('doDeCompression', () => {
       122, 119, 124, 124, 118, 50, 28, 74, 57, 19, 14, 70, 23,
     ];
     expect(doStringDecompression(output, inverseDictionary)).toEqual(longString);
+  });
+});
+
+describe('doAlt1Compression', () => {
+  it("creates the right Array for input 'TOBEORNOTTOBEORTOBEORNOT#'", () => {
+    const dictionary = new Map([
+      ['#', 0],
+      ['A', 1],
+      ['B', 2],
+      ['C', 3],
+      ['D', 4],
+      ['E', 5],
+      ['F', 6],
+      ['G', 7],
+      ['H', 8],
+      ['I', 9],
+      ['J', 10],
+      ['K', 11],
+      ['L', 12],
+      ['M', 13],
+      ['N', 14],
+      ['O', 15],
+      ['P', 16],
+      ['Q', 17],
+      ['R', 18],
+      ['S', 19],
+      ['T', 20],
+      ['U', 21],
+      ['V', 22],
+      ['W', 23],
+      ['X', 24],
+      ['Y', 25],
+      ['Z', 26],
+    ]);
+
+    const outputTOBEORNOT = [20, 15, 2, 5, 15, 18, 14, 15, 20, 27, 29, 31, 36, 30, 32, 34, 0];
+    expect(doAlt1ArrayCompression('TOBEORNOTTOBEORTOBEORNOT#', dictionary)).toEqual(outputTOBEORNOT);
+  });
+  it("creates the right Array for input 'abcabcabcabcabcabcabcabcabcabcabcabc'", () => {
+    const dictionary = new Map([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ]);
+    const output = [0, 1, 2, 3, 5, 4, 6, 2, 8, 11, 7, 13, 6, 15, 4];
+    expect(doAlt1ArrayCompression('abcabcabcabccbcabcabcabcabcabcabcabc', dictionary)).toEqual(output);
+  });
+
+  it('creates the right Array for input long input string', () => {
+    const dictionary = new Map([
+      ['0', 0],
+      ['1', 1],
+      ['2', 2],
+      ['3', 3],
+      ['4', 4],
+      ['5', 5],
+      ['6', 6],
+      ['7', 7],
+      ['8', 8],
+      ['9', 9],
+      ['a', 10],
+      ['b', 11],
+      ['c', 12],
+      ['d', 13],
+      ['e', 14],
+      ['f', 15],
+      ['g', 16],
+      ['h', 17],
+      ['i', 18],
+      ['j', 19],
+      ['k', 20],
+      ['l', 21],
+      ['m', 22],
+      ['n', 23],
+      ['o', 24],
+      ['p', 25],
+      ['q', 26],
+      ['r', 27],
+      ['s', 28],
+      ['t', 29],
+      ['u', 30],
+      ['v', 31],
+      ['w', 32],
+      ['x', 33],
+      ['y', 34],
+      ['z', 35],
+    ]);
+
+    const longString =
+      'testesesslkdfjskfhejakhfkjbehqiwfebhqwbubjhfjashfkjhdjfhkjhjhhjjjhjhjhjhjhjhjhjhjjjjjjhhhhhhhhhhhh32642364782367467343737377777373773737fhsjhfkjewbn';
+    const output = [
+      29, 14, 28, 36, 28, 37, 28, 21, 20, 13, 15, 19, 28, 20, 15, 17, 14, 19, 10, 20, 17, 15, 20, 19, 11, 14, 17, 26,
+      18, 32, 15, 14, 11, 62, 32, 11, 30, 11, 19, 56, 53, 28, 56, 58, 17, 13, 19, 50, 79, 74, 17, 19, 87, 86, 89, 74,
+      91, 90, 86, 87, 95, 17, 97, 98, 99, 97, 3, 2, 6, 4, 2, 3, 104, 7, 8, 106, 6, 7, 4, 112, 3, 4, 3, 7, 118, 118, 7,
+      122, 119, 124, 124, 118, 50, 28, 74, 57, 19, 14, 70, 23,
+    ];
+    expect(doAlt1ArrayCompression(longString, dictionary)).toEqual(output);
   });
 });
