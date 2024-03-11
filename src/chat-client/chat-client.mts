@@ -309,10 +309,11 @@ async function sortRequest(inputRequest: string) {
             data_array.push(data);
           }
           const user_input = inputRequest.split(' ');
-          if (user_input.length > 1 && user_input[1] === '-f') {
-            createChannelsOverview(data_array, true);
-          } else {
+          if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('f')) {
+            // --v Flag for Full display with IDs
             createChannelsOverview(data_array);
+          } else {
+            createChannelsOverview(data_array, true);
           }
         }
         break;

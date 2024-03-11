@@ -6,7 +6,7 @@
 /logout                                     Logout from the server
 /deleteuser                                 Delete this account
 
-/create <channelName>                       Create a new channel with given ID and Name
+/create <channelName>                       Create a new channel with given Name
 /joinRequest <channelID>                    Join the chat channel with the given channelID
 /acceptRequest <channelID> <email>          Accept the join request of this user in your active channel
 /rejectRequest <channelID> <email>          Reject the join request of this user in your active channel
