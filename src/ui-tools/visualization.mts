@@ -31,7 +31,7 @@ export function createChannelsOverview(channelData: Array<[string, Snowflake, nu
   // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
 
   const possibleColors = ['magenta', 'red', 'cyan', 'blue', 'green'];
-  console.log('You are currently a member of these channels:');
+  console.log('\nYou are currently a member of these channels:');
   for (let i = 0; i < channelData.length; i++) {
     const channel = channelData[i]!;
     const channelName = channel[0]!;
@@ -61,6 +61,7 @@ export function createChannelsOverview(channelData: Array<[string, Snowflake, nu
     }
     printChannelInColorStyle(channelName, possibleColors[j]!, 'bold', prefix, suffix);
   }
+  console.log('');
 }
 
 /*
