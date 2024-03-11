@@ -90,7 +90,7 @@ describe('ServerConnection', () => {
     serverConnection.currentUserID = testEmail;
     const loggedOut = serverConnection.logout();
     const json = await jsonPromise;
-    const [req, request] = parseRequest(json, LogoutRequest);
+    const [req, _request] = parseRequest(json, LogoutRequest);
 
     // expect(request.email).toEqual(testEmail);
 
@@ -127,7 +127,7 @@ describe('ServerConnection', () => {
     serverConnection.currentUserID = testEmail;
     const signedUp = serverConnection.deleteUser();
     const json = await jsonPromise;
-    const [req, request] = parseRequest(json, DeleteUserRequest);
+    const [req, _request] = parseRequest(json, DeleteUserRequest);
 
     // expect(request.email).toEqual(testEmail);
 
@@ -145,7 +145,7 @@ describe('ServerConnection', () => {
     const lookedUp = serverConnection.lookupMessages(date);
     const json = await jsonPromise;
     // console.log(json);
-    const [req, request] = parseRequest(json, LookupRequest);
+    const [req, _request] = parseRequest(json, LookupRequest);
 
     // expect(request.date).toEqual(date.getTime());
 

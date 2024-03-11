@@ -247,6 +247,14 @@ describe('The Database', () => {
     expect(await DB.getChannelParticipants(C2_ID)).toEqual(new Set([UserA_ID]));
     expect(await DB.getChannelParticipants(NonExistantID)).toBeUndefined();
 
+    expect(await DB.getChannelUserCount(C1_ID)).toEqual(2);
+    expect(await DB.getChannelUserCount(C2_ID)).toEqual(1);
+    expect(await DB.getChannelUserCount(NonExistantID)).toBeUndefined();
+
+    expect(await DB.getChannelMessageCount(C1_ID)).toEqual(2);
+    expect(await DB.getChannelMessageCount(C2_ID)).toEqual(1);
+    expect(await DB.getChannelMessageCount(NonExistantID)).toBeUndefined();
+
     expect(await DB.getChannelMessages(NonExistantID)).toBeUndefined();
     expect(await DB.getChannelMessages(C1_ID)).not.toBeUndefined();
     expect(await DB.getChannelMessages(C1_ID)).toHaveLength(2);

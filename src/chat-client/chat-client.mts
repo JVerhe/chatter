@@ -288,7 +288,13 @@ async function sortRequest(inputRequest: string) {
         // Format this Info, or if None, tell they can Join a Channel
         const resp = await conn.showChannels();
         if (resp.status !== 'success') {
-          console.error('> Failed to fetch channels list.');
+          if (resp.status === 'failed' && resp.pretty_error === 'Login required') {
+            console.error(
+              '> Failed to fetch channels list. Please use the command /login or /signup to create an account.',
+            );
+          } else {
+            console.error('> Failed to fetch channels list.');
+          }
         } else {
           if (resp.response.channels.length === 0) {
             console.log(
@@ -302,7 +308,12 @@ async function sortRequest(inputRequest: string) {
             const data: [string, Snowflake, number, number] = [item.name, item.id, item.user_count, item.message_count];
             data_array.push(data);
           }
-          createChannelsOverview(data_array);
+          const user_input = inputRequest.split(' ');
+          if (user_input.length > 1 && user_input[1] === '-f') {
+            createChannelsOverview(data_array, true);
+          } else {
+            createChannelsOverview(data_array);
+          }
         }
         break;
       }

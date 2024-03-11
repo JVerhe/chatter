@@ -25,21 +25,41 @@ import type { Snowflake } from '../protocol/common.mjs';
  * This function creates an overview of all channels of a user in the console.
  * It prints the Channel name, the ID, and the corresponding amount of Users and Messages
  * @param channelData An array with the Channel name, the ID, and the amount of Users and Messages
+ * @param format [OPTIONAL] If the shorter format should be used :D
  */
-export function createChannelsOverview(channelData: Array<[string, Snowflake, number, number]>): void {
+export function createChannelsOverview(channelData: Array<[string, Snowflake, number, number]>, format = false): void {
   // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
 
-  const possibleColors = ['magenta', 'red', 'blue', 'cyan', 'green', 'yellow'];
+  const possibleColors = ['magenta', 'red', 'cyan', 'blue', 'green'];
+  console.log('You are currently a member of these channels:');
   for (let i = 0; i < channelData.length; i++) {
     const channel = channelData[i]!;
     const channelName = channel[0]!;
     const channelID = channel[1]!.toString();
     const numberofUsers = channel[2]!.toString();
     const numberOfMessageChannel = channel[3]!.toString();
+
     const j = i % possibleColors.length;
-    const extraInfo =
-      ' (' + channelID + ') with ' + numberofUsers + ' Users and ' + numberOfMessageChannel + ' Messages.';
-    printChannelInColorStyle(channelName, possibleColors[j]!, 'underline', extraInfo);
+    const s_Users = numberofUsers === '1' ? '' : 's';
+    const s_Messages = numberOfMessageChannel === '1' ? '' : 's';
+
+    const prefix = ' - ';
+    let suffix =
+      ' (' +
+      channelID +
+      ') with ' +
+      numberofUsers +
+      ' User' +
+      s_Users +
+      ' and ' +
+      numberOfMessageChannel +
+      ' Message' +
+      s_Messages +
+      '.';
+    if (format) {
+      suffix = ': ' + numberofUsers + '㋡ and ' + numberOfMessageChannel + '🖂';
+    }
+    printChannelInColorStyle(channelName, possibleColors[j]!, 'bold', prefix, suffix);
   }
 }
 
@@ -53,7 +73,7 @@ export function createMessagesOverview(
   possibleColors: string[],
   channelColor: string,
 ) {
-  printChannelInColorStyle(channel.displayName, channelColor, 'underline', '');
+  printChannelInColorStyle(channel.displayName, channelColor, 'underline', '', '');
   for (let i = 0; i++; i < channel.messagesIDs.length) {
     const message = messages[0]!; // TODO
     const userID = parseInt(''); // TODO

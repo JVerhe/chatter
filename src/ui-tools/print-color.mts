@@ -4,10 +4,19 @@
 import type { Snowflake } from '../protocol/common.mjs';
 
 /*
- * This functions needs to print a channelname in a certain style and give extra info.
+ * This functions prints a Channel name in a certain style between a given prefix and suffix.
  * It prints a given string in the console in a certain color and style. If the color or style doesn't exists, it will use the default settings.
  */
-export function printChannelInColorStyle(channelName: string, color: string, style: string, extra_info: string) {
+export function printChannelInColorStyle(
+  channelName: string,
+  color: string,
+  style: string,
+  prefix: string,
+  suffix: string,
+) {
+  // Sorry Thomas, Ik heb deze functie een beetje aangepast om wat meer vrijheid te geven aan de caller -. Tom
+  // PS. Waarom is deze file 500 lijnen lang o_O
+
   // ANSI escape codes for colors in hexadicmal
   const colors = new Map([
     ['reset', '\x1b[0m'],
@@ -33,15 +42,7 @@ export function printChannelInColorStyle(channelName: string, color: string, sty
   const selectedStyle = styles.get(style) || colors.get('reset');
 
   // Print the text and reset the color afterwards to default
-  if (extra_info === '1') {
-    console.log(
-      `${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${': ' + extra_info + ' message'}`,
-    );
-  } else {
-    console.log(
-      `${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${': ' + extra_info + ' messages'}`,
-    );
-  }
+  console.log(`${prefix}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${suffix}`);
 }
 
 /*
