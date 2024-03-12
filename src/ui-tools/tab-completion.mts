@@ -11,10 +11,15 @@ import readline from 'node:readline';
  *  Arrow key bugs
  */
 export function startTabCompletion(rl: readline.Interface): void {
+  const completions =
+    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
+      ' ',
+    );
+
   process.stdin.on('keypress', (str, key) => {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (key.name !== 'left' && key.name !== 'right') {
-      // Code for the autocompletion: avoid shenanigans when pressing left or right
+      // Auto-Completion
       const input = rl.line;
       const autocompletions = completer(input);
       const stopAutocompletions = !input.includes('/');
@@ -26,6 +31,7 @@ export function startTabCompletion(rl: readline.Interface): void {
         printAutocompletion(addition);
       }
 
+      // Tab-Completion
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       if (key.name === 'tab') {
         rl.write(null, { name: 'backspace' });
@@ -44,8 +50,16 @@ export function startTabCompletion(rl: readline.Interface): void {
         }
       }
     }
+    const command = rl.line.split(' ')[0];
+    if (completions.includes(command!)) {
+      printArguments(command!);
+    }
   });
 
+  /**
+   * HELPER-function for Auto-completion
+   * Prints the rest of the current command in gray
+   */
   function printAutocompletion(addition: string): void {
     process.stdout.write('\x1b[2m' + addition + '\x1b[0m');
     readline.moveCursor(process.stdout, -addition.length, 0);
@@ -56,10 +70,6 @@ export function startTabCompletion(rl: readline.Interface): void {
    * Searches for command completions
    */
   function completer(line: string) {
-    const completions =
-      '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
-        ' ',
-      );
     const hits = completions.filter((c) => c.startsWith(line));
     // Show all completions if none found
     return [hits.length ? hits : completions, line];
@@ -88,6 +98,8 @@ export function startTabCompletion(rl: readline.Interface): void {
     }
     readline.cursorTo(process.stdout, rl.line.length);
   }
+
+  function printArguments(command: string): void {}
 }
 
 export function findClosestCommand(line: string): string {
