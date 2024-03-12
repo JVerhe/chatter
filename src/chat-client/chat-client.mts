@@ -28,7 +28,7 @@ import {
   printUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
-import { EventEmitter } from 'node:events';
+import { setUpLoadingBar } from '../compression/Huffcompression-use.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -329,7 +329,8 @@ async function sortRequest(inputRequest: string) {
         const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
         try {
           const text = await fileToString(filepath ?? '');
-          const compressed = doCompression(text);
+          const loadingBar = setUpLoadingBar();
+          const compressed = doCompression(text, loadingBar);
           const bits = compressed[0];
           const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
           const bitLength = compressed[1];

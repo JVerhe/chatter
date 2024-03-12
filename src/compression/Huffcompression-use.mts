@@ -14,7 +14,7 @@ console.log('Message: ' + doDecompression(byteStream, bitStreamLength, frequency
 console.log('Compression rate: ' + doDecompression(byteStream, bitStreamLength, frequencyTable)[1]); // Compression rate ~= ...
 */
 
-import type { EventEmitter } from 'node:stream';
+import { EventEmitter } from 'node:events';
 import {
   MakeFrequencyTable,
   MakeNodeTable,
@@ -28,15 +28,21 @@ import {
  * This function translates a message to a corresponding bit stream using Huffman coding
  * It returns the bitstream in an Uint8Array, the length of the bitstream and the frequencytable of every character in the original message, so that it can be used in the decompression-function.
  */
-export function doCompression(message: string): [Uint8Array, number, [string, number][], number] {
+export function doCompression(
+  message: string,
+  loadingBar: EventEmitter,
+): [Uint8Array, number, [string, number][], number] {
   // console.log(' - Initializing compression process.');
+  if (loadingBar !== undefined) {
+    loadingBar.emit('init');
+  }
   const frequencyTable = MakeFrequencyTable(message);
   const nodeTable = MakeNodeTable(frequencyTable);
   const startNode = MakeTree(nodeTable);
   const valueToBitRepresentation = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[0];
 
   // console.log(' - Ready for compression.');
-  const byteStreamInformation = createByteStream(message, valueToBitRepresentation);
+  const byteStreamInformation = createByteStream(message, valueToBitRepresentation, loadingBar);
   const byteStream = byteStreamInformation[0];
   const bitStreamLength = byteStreamInformation[1];
 
@@ -44,7 +50,10 @@ export function doCompression(message: string): [Uint8Array, number, [string, nu
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
 
-  console.log('- Transfered the file with compression rate ' + compressionRate.toFixed(2) + '.');
+  // console.log('- Transfered the file with compression rate ' + compressionRate.toFixed(2) + '.');
+  if (loadingBar !== undefined) {
+    loadingBar.emit('rate', compressionRate.toFixed(2));
+  }
   return [byteStream, bitStreamLength, frequencyTable, compressionRate];
 }
 
@@ -67,4 +76,37 @@ export function doDecompression(
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
   return [message, compressionRate];
+}
+
+export function setUpLoadingBar() {
+  const loadingProgressEmitter = new EventEmitter();
+
+  let progress = 1;
+
+  loadingProgressEmitter.on('load', () => {
+    progress += 1;
+    const left = 20 - progress;
+    const percentage = progress * 5;
+    if (left >= 0) {
+      process.stdout.write('\r[' + '*'.repeat(progress) + ' '.repeat(left) + ']' + '   ' + `%${percentage}`);
+    }
+    if (left === 0) {
+      process.stdout.write('\r[' + '*'.repeat(progress) + ' '.repeat(left) + ']' + '   ' + `%${percentage}`);
+    }
+  });
+
+  loadingProgressEmitter.on('init', () => {
+    process.stdout.write('[' + ' '.repeat(20) + ']');
+  });
+
+  loadingProgressEmitter.on('end', () => {
+    progress = 0;
+    console.log('\n> Transfering File...');
+  });
+
+  loadingProgressEmitter.on('rate', (rate) => {
+    console.log('> Transfered the file with compression rate ' + rate);
+  });
+
+  return loadingProgressEmitter;
 }
