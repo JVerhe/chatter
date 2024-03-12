@@ -4,13 +4,15 @@
 import { z } from 'zod';
 import { Snowflake } from '../common.mjs';
 
-export type encodedFile = z.infer<typeof encodedFile>;
+// checking that it's a view is sufficient, cborg will return binary buffers as uint8arrays
+export const uint8array: z.ZodType<Uint8Array> = z.custom<Uint8Array>((data) => ArrayBuffer.isView(data));
 export const encodedFile = z.object({
   file_name: z.string(),
   data_length: z.number(),
   frequency_table: z.array(z.tuple([z.string(), z.number()])),
-  data: z.number().array(),
+  data: uint8array,
 });
+export type encodedFile = z.infer<typeof encodedFile>;
 export const FileMessage = z.object({
   id: Snowflake,
   senderID: Snowflake,
@@ -101,7 +103,7 @@ export const SignUpResponse = z.object({
 export const SentFileRequest = z.object({
   channel_id: Snowflake,
   filename: z.string(),
-  bitsToNumbers: z.array(z.number()),
+  bits: uint8array,
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
   // email: z.string(),
@@ -210,7 +212,7 @@ export interface Api {
   channelLeave(req: ChannelLeaveRequest): void;
   lookupMessage(req: LookupRequest): LookupMessageResult;
   sendFile(req: SentFileRequest): Snowflake;
-  askFile(req: AskFileRequest): unknown;
+  askFile(req: AskFileRequest): encodedFile;
   createChannel(req: CreateChannelRequest): CreateChannelResponse;
   makeModerator(req: MakeModeratorRequest): void;
   banUser(req: BanUserRequest): void;
@@ -233,7 +235,7 @@ export const respMap: RespMap = {
   channelLeave: [ChannelLeaveRequest, z.void()],
   lookupMessage: [LookupRequest, LookupMessageResult],
   sendFile: [SentFileRequest, Snowflake],
-  askFile: [AskFileRequest, z.unknown()],
+  askFile: [AskFileRequest, encodedFile],
   createChannel: [CreateChannelRequest, CreateChannelResponse],
   makeModerator: [MakeModeratorRequest, z.void()],
   banUser: [BanUserRequest, z.void()],

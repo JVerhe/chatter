@@ -207,10 +207,10 @@ export class User {
       id: this.#id.toString(),
       username: this.#username,
       email: this.#email,
-      lastSeenUtcTimestamp: this.#lastSeenUtcTimestamp,
+      lastSeenUtcTimestamp: this.#lastSeenUtcTimestamp.getTime(),
       hashedPass: this.#hashedPass,
       channelIDs: Array.from(this.#channelIDs).map((id) => id.toString()),
-      selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
+      selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp.getTime(),
       notified: this.#notified,
       joinRequests: Array.from(this.#joinRequests).map((id) => id.toString()),
     };

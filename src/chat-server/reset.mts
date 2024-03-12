@@ -1,5 +1,8 @@
-import { writeFile } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 
-await writeFile('assets/database/users.json', '{ "users": [] }');
-await writeFile('assets/database/channels.json', '{ "channels": [] }');
-await writeFile('assets/database/messages.json', '{ "textMessages": [], "fileMessages": [] }');
+await rm('assets/database/users.json').catch((_e) => {});
+await rm('assets/database/channels.json').catch((_e) => {});
+await rm('assets/database/messages.json').catch((_e) => {});
+await rm('assets/database/users.cbor').catch((_e) => {});
+await rm('assets/database/channels.cbor').catch((_e) => {});
+await rm('assets/database/messages.cbor').catch((_e) => {});
