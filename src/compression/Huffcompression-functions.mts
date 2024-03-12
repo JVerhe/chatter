@@ -112,15 +112,19 @@ export function createByteStream(
   const byteLength = 8;
   let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
   let bitStreamLength = 0;
-  let progress = 1;
-  const logPercentageInterval = 0.05;
-  let progressMark = 0.05;
+
+  //let progress = 1;
+  //const logPercentageInterval = 0.05;
+  //let progressMark = 0.05;
+
   for (const char of inputstring) {
     const bitRepresentation = valueToBitRepresentation.get(char)!;
     for (const bit of bitRepresentation) {
       bitStream[bitStreamLength] = bit;
       bitStreamLength += 1;
     }
+    //In comments because this slows down the compression
+    /*
     if (progress / inputstring.length > progressMark) {
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
@@ -128,7 +132,8 @@ export function createByteStream(
       //process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
-    progress++;
+
+    progress++;*/
   }
   bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
@@ -159,14 +164,15 @@ export function createMessage(
   const bitRepresentation: number[] = new Array<number>(byteLength);
   const bitStream = readBytes(bitStreamLength, byteStream);
   let i = 0;
-  let progress = 1;
-  const logPercentageInterval = 0.05;
-  let progressMark = 0.05;
+  //let progress = 1;
+  //const logPercentageInterval = 0.05;
+  //let progressMark = 0.05;
   for (const bit of bitStream) {
     bitRepresentation[i] = bit;
     i++;
     const informationOfCharacters = getInformationOfCharacters(bitRepresentation.slice(0, i), bitrepresentationToValue);
     const isCharacter = informationOfCharacters[0];
+    /*
     if (progress / bitStreamLength > progressMark) {
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
@@ -174,7 +180,7 @@ export function createMessage(
       process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
-    progress++;
+    progress++;*/
     if (isCharacter) {
       const character = informationOfCharacters[1];
       message += character;

@@ -8,11 +8,13 @@ import {
   doAlt1ArrayCompression,
   convertToUint8Array,
   convertToNumberArray,
+} from './L-Z-Wcompression-functions.mjs';
+import {
   bytesToBase64,
   base64ToBytes,
   inEffConvertToNumberArray,
   inEffConvertToUint8Array,
-} from './L-Z-Wcompression-functions.mjs';
+} from './conversion-operations.mjs';
 
 export function doCompression(message: string, dictionary: Map<string, number>): string {
   const dictionarySize = dictionary.size;

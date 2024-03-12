@@ -4,13 +4,21 @@
 import { number } from 'zod';
 import { modifyBytes } from './byte-operations.mjs';
 import { readBytes } from './byte-operations.mjs';
+import {
+  decimalToBinary,
+  binaryToDecimal,
+  amountOfBinaryDigits,
+  bytesToBase64,
+  base64ToBytes,
+  inEffConvertToNumberArray,
+  inEffConvertToUint8Array,
+} from './conversion-operations.mjs';
 
 /**
- * @returns dictionary used for L-Z-W compression
- * Not currently in use
+ * @returns small dictionary used for L-Z-W compression
  *
  */
-export function prepareDictionary(): Map<string, number> {
+export function prepareSmallDictionary(): Map<string, number> {
   const dict = new Map<string, number>();
 
   dict.set('#', 0);
@@ -45,11 +53,10 @@ export function prepareDictionary(): Map<string, number> {
 }
 
 /**
- * @returns dictionary used for L-Z-W decompression
- * Not currently in use
+ * @returns small dictionary used for L-Z-W decompression
  *
  */
-export function prepareInverseDictionary(): Map<number, string> {
+export function prepareSmallInverseDictionary(): Map<number, string> {
   const dict = new Map<number, string>();
 
   dict.set(0, '#');
@@ -84,58 +91,216 @@ export function prepareInverseDictionary(): Map<number, string> {
 }
 
 /**
- * @param decimal the number in decimal
- * @param length the resulting length of the string
- * @returns a string containing 1 and 0, the number in binary padded with 0's to fit the length
- */
-export function decimalToBinary(decimal: number, length: number): string {
-  const binary = decimal.toString(2);
-  return binary.padStart(length, '0');
-}
-
-/**
- * @param binary a string containing 1 and 0
- * @returns the decimal number corresponding to the 1 and 0 in binary
- */
-export function binaryToDecimal(binary: string): number {
-  const decimal = parseInt(binary, 2);
-  return decimal;
-}
-
-/**
- * @param test any non-negative number
+ * @returns big dictionary used for L-Z-W compression
  *
- * @returns how many binary digits are needed to display this number
  */
-export function amountOfBinaryDigits(test: number): number {
-  if (test === 0) {
-    return 1;
-  }
-  let testnumber = 1;
-  let iterations = 0;
-  while (testnumber <= test) {
-    testnumber = testnumber * 2;
-    iterations++;
-  }
-  return iterations;
+export function prepareBigDictionary(): Map<string, number> {
+  const dict = new Map<string, number>();
+
+  dict.set('0', 0);
+  dict.set('1', 1);
+  dict.set('2', 2);
+  dict.set('3', 3);
+  dict.set('4', 4);
+  dict.set('5', 5);
+  dict.set('6', 6);
+  dict.set('7', 7);
+  dict.set('8', 8);
+  dict.set('9', 9);
+  dict.set('a', 10);
+  dict.set('b', 11);
+  dict.set('c', 12);
+  dict.set('d', 13);
+  dict.set('e', 14);
+  dict.set('f', 15);
+  dict.set('g', 16);
+  dict.set('h', 17);
+  dict.set('i', 18);
+  dict.set('j', 19);
+  dict.set('k', 20);
+  dict.set('l', 21);
+  dict.set('m', 22);
+  dict.set('n', 23);
+  dict.set('o', 24);
+  dict.set('p', 25);
+  dict.set('q', 26);
+  dict.set('r', 27);
+  dict.set('s', 28);
+  dict.set('t', 29);
+  dict.set('u', 30);
+  dict.set('v', 31);
+  dict.set('w', 32);
+  dict.set('x', 33);
+  dict.set('y', 34);
+  dict.set('z', 35);
+  dict.set('A', 36);
+  dict.set('B', 37);
+  dict.set('C', 38);
+  dict.set('D', 39);
+  dict.set('E', 40);
+  dict.set('F', 41);
+  dict.set('G', 42);
+  dict.set('H', 43);
+  dict.set('I', 44);
+  dict.set('J', 45);
+  dict.set('K', 46);
+  dict.set('L', 47);
+  dict.set('M', 48);
+  dict.set('N', 49);
+  dict.set('O', 50);
+  dict.set('P', 51);
+  dict.set('Q', 52);
+  dict.set('R', 53);
+  dict.set('S', 54);
+  dict.set('T', 55);
+  dict.set('U', 56);
+  dict.set('V', 57);
+  dict.set('W', 58);
+  dict.set('X', 59);
+  dict.set('Y', 60);
+  dict.set('Z', 61);
+  dict.set(',', 62);
+  dict.set('.', 63);
+  dict.set('!', 64);
+  dict.set('?', 65);
+  dict.set(':', 66);
+  dict.set(';', 67);
+  dict.set('@', 68);
+  dict.set('#', 69);
+  dict.set('$', 70);
+  dict.set('%', 71);
+  dict.set('^', 72);
+  dict.set('&', 73);
+  dict.set('*', 74);
+  dict.set('(', 75);
+  dict.set(')', 76);
+  dict.set('{', 77);
+  dict.set('}', 78);
+  dict.set('[', 79);
+  dict.set(']', 80);
+  dict.set('-', 81);
+  dict.set('_', 82);
+  dict.set('=', 83);
+  dict.set('+', 84);
+  dict.set('"', 85);
+  dict.set("'", 86);
+  dict.set('`', 87);
+  dict.set('~', 88);
+  dict.set('<', 89);
+  dict.set('>', 90);
+  dict.set('/', 91);
+  dict.set('|', 92);
+  dict.set('\\', 93);
+  dict.set(' ', 94);
+  dict.set('\n', 96);
+  return dict;
 }
 
 /**
- * Does not work yet Does not work yet Does not work yet Does not work yet Does not work yet
- * inefficient converter
- * @param numberArray numberArray to be converted to base64
- * @returns
+ * @returns big dictionary used for L-Z-W decompression
+ *
  */
-export function inEffConvertToUint8Array(numberArray: number[]): Uint8Array {
-  const uInt8Array = new Uint8Array(numberArray);
-  return uInt8Array;
-}
+export function prepareBigInverseDictionary(): Map<number, string> {
+  const dict = new Map<number, string>();
+  dict.set(0, '0');
+  dict.set(1, '1');
+  dict.set(2, '2');
+  dict.set(3, '3');
+  dict.set(4, '4');
+  dict.set(5, '5');
+  dict.set(6, '6');
+  dict.set(7, '7');
+  dict.set(8, '8');
+  dict.set(9, '9');
+  dict.set(10, 'a');
+  dict.set(11, 'b');
+  dict.set(12, 'c');
+  dict.set(13, 'd');
+  dict.set(14, 'e');
+  dict.set(15, 'f');
+  dict.set(16, 'g');
+  dict.set(17, 'h');
+  dict.set(18, 'i');
+  dict.set(19, 'j');
+  dict.set(20, 'k');
+  dict.set(21, 'l');
+  dict.set(22, 'm');
+  dict.set(23, 'n');
+  dict.set(24, 'o');
+  dict.set(25, 'p');
+  dict.set(26, 'q');
+  dict.set(27, 'r');
+  dict.set(28, 's');
+  dict.set(29, 't');
+  dict.set(30, 'u');
+  dict.set(31, 'v');
+  dict.set(32, 'w');
+  dict.set(33, 'x');
+  dict.set(34, 'y');
+  dict.set(35, 'z');
+  dict.set(36, 'A');
+  dict.set(37, 'B');
+  dict.set(38, 'C');
+  dict.set(39, 'D');
+  dict.set(40, 'E');
+  dict.set(41, 'F');
+  dict.set(42, 'G');
+  dict.set(43, 'H');
+  dict.set(44, 'I');
+  dict.set(45, 'J');
+  dict.set(46, 'K');
+  dict.set(47, 'L');
+  dict.set(48, 'M');
+  dict.set(49, 'N');
+  dict.set(50, 'O');
+  dict.set(51, 'P');
+  dict.set(52, 'Q');
+  dict.set(53, 'R');
+  dict.set(54, 'S');
+  dict.set(55, 'T');
+  dict.set(56, 'U');
+  dict.set(57, 'V');
+  dict.set(58, 'W');
+  dict.set(59, 'X');
+  dict.set(60, 'Y');
+  dict.set(61, 'Z');
+  dict.set(62, ',');
+  dict.set(63, '.');
+  dict.set(64, '!');
+  dict.set(65, '?');
+  dict.set(66, ':');
+  dict.set(67, ';');
+  dict.set(68, '@');
+  dict.set(69, '#');
+  dict.set(70, '$');
+  dict.set(71, '%');
+  dict.set(72, '^');
+  dict.set(73, '&');
+  dict.set(74, '*');
+  dict.set(75, '(');
+  dict.set(76, ')');
+  dict.set(77, '{');
+  dict.set(78, '}');
+  dict.set(79, '[');
+  dict.set(80, ']');
+  dict.set(81, '-');
+  dict.set(82, '_');
+  dict.set(83, '=');
+  dict.set(84, '+');
+  dict.set(85, '"');
+  dict.set(86, "'");
+  dict.set(87, '`');
+  dict.set(88, '~');
+  dict.set(89, '<');
+  dict.set(90, '>');
+  dict.set(91, '/');
+  dict.set(92, '|');
+  dict.set(93, '\\');
+  dict.set(94, ' ');
+  dict.set(96, '\n');
 
-export function inEffConvertToNumberArray(uInt8Array: Uint8Array): number[] {
-  const array = Array.from(uInt8Array);
-  return array;
+  return dict;
 }
-
 /**
  * @param numberArray the array of numbers you want to convert to base64
  * @param dictionarySize the initial size of the dictionary
@@ -225,22 +390,6 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
     numberStream.pop();
   }
   return numberStream;
-}
-
-/**
- * @param base64 the base64 encoded string
- * @returns a Uint8Array containing the same information bitwise
- */
-export function base64ToBytes(base64: string): Uint8Array {
-  return Uint8Array.from(base64, (m) => m.codePointAt(0)!);
-}
-
-/**
- * @param bytes the Uint8array
- * @returns a base64 encode string containing the same information
- */
-export function bytesToBase64(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => String.fromCodePoint(byte)).join('');
 }
 
 /**
