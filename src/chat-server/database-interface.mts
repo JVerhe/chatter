@@ -167,7 +167,12 @@ export interface DatabaseInterface {
    */
   getUser(user_id: Snowflake): Promise<User | undefined>;
 
-  getUserByEmail(email: string): Promise<User | undefined>;
+  /**
+   * Returns the Snowflake-ID of the User with a matching Email, or 0n
+   * @param email The email of the User [KEY]
+   * @returns The Snowflake ID with matching email, or 0n if the User does not exist
+   */
+  getUserByEmail(email: string): Promise<Snowflake>;
 
   /**
    * Returns the Username of a User, or UNDEFINED, or Deleted User

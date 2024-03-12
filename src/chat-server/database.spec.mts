@@ -16,10 +16,8 @@ const savedump = await mkdtemp(join(tmpdir(), 'chatter-db-savedump-'));
 DB0.setFolderPath(savedump);
 
 //Read some Snowflake IDs from the TestDatabase to compare Results
-const UserObjectA: User = (await DB0.getUserByEmail('userA'))!;
-const UserA_ID = UserObjectA.id;
-const UserObjectB: User = (await DB0.getUserByEmail('userB'))!;
-const UserB_ID = UserObjectB.id;
+const UserA_ID: Snowflake = (await DB0.getUserByEmail('userA'))!;
+const UserB_ID: Snowflake = (await DB0.getUserByEmail('userB'))!;
 const NonExistantID = generateSnowflake();
 
 const Messages = await DB0.getMessagesArray();
@@ -113,37 +111,37 @@ describe('The Database', () => {
     expect(await DB.loadDB(db_path)).toEqual(true);
 
     expect(await DB.getUserByEmail('userA')).not.toBeUndefined();
-    expect(await DB.userExists(UserObjectA.id)).toEqual(true);
+    expect(await DB.userExists(UserA_ID)).toEqual(true);
     expect(await DB.userExists(NonExistantID)).toEqual(false);
 
-    expect(await DB.getUser(UserObjectA.id)).not.toBeUndefined();
-    expect((await DB.getUser(UserObjectA.id))!.hashedPass).toEqual('hashedPassA');
+    expect(await DB.getUser(UserA_ID)).not.toBeUndefined();
+    expect((await DB.getUser(UserA_ID))!.hashedPass).toEqual('hashedPassA');
     expect(await DB.getUser(NonExistantID)).toBeUndefined();
 
-    expect(await DB.getUsername(UserObjectA.id)).toEqual('userA');
+    expect(await DB.getUsername(UserA_ID)).toEqual('userA');
     expect(await DB.getUsername(NonExistantID)).toBeUndefined();
 
     expect(await DB.getUserByEmail('userB')).not.toBeUndefined();
 
-    expect(await DB.getHashedPass(UserObjectB.id)).toEqual('hashedPassB');
+    expect(await DB.getHashedPass(UserB_ID)).toEqual('hashedPassB');
     expect(await DB.getHashedPass(NonExistantID)).toBeUndefined();
 
-    expect(await DB.getPermissions(UserObjectA.id)).toEqual(new Set([C1_ID, C2_ID]));
-    expect(await DB.getPermissions(UserObjectB.id)).toEqual(new Set([C1_ID]));
+    expect(await DB.getPermissions(UserA_ID)).toEqual(new Set([C1_ID, C2_ID]));
+    expect(await DB.getPermissions(UserB_ID)).toEqual(new Set([C1_ID]));
     expect(await DB.getPermissions(NonExistantID)).toBeUndefined();
 
-    expect(await DB.hasPermission(UserObjectA.id, C1_ID)).toEqual(true);
-    expect(await DB.hasPermission(UserObjectB.id, C2_ID)).toEqual(false);
-    expect(await DB.hasPermission(UserObjectA.id, NonExistantID)).toEqual(false);
+    expect(await DB.hasPermission(UserA_ID, C1_ID)).toEqual(true);
+    expect(await DB.hasPermission(UserB_ID, C2_ID)).toEqual(false);
+    expect(await DB.hasPermission(UserA_ID, NonExistantID)).toEqual(false);
     expect(await DB.hasPermission(NonExistantID, C1_ID)).toEqual(false);
 
-    expect(await DB.getLastSeenDate(UserObjectA.id)).not.toBeUndefined();
+    expect(await DB.getLastSeenDate(UserA_ID)).not.toBeUndefined();
     expect(await DB.getLastSeenDate(NonExistantID)).toBeUndefined();
 
-    expect(await DB.getTerminationDate(UserObjectA.id)).not.toBeUndefined();
+    expect(await DB.getTerminationDate(UserA_ID)).not.toBeUndefined();
     expect(await DB.getTerminationDate(NonExistantID)).toBeUndefined();
 
-    //expect(await DB.getActiveChannel(UserObjectA.id)).toEqual(1);
+    //expect(await DB.getActiveChannel(UserA_ID)).toEqual(1);
     //expect(await DB.getActiveChannel('userNonExistant')).toBeUndefined();
   });
 
@@ -414,7 +412,7 @@ describe('The Database', () => {
     const UserC_ID = (await DB.addUser('userC', 'userC', 'hashedPassC', 2))!;
     expect(UserC_ID).not.toBeUndefined();
 
-    const userC1 = await DB.getUserByEmail('userC');
+    const userC1 = await DB.getUser(UserC_ID);
     expect(userC1!.notified).toEqual(false);
 
     expect(await DB.removeEmptyChannels()).toEqual(new Set([C3_ID]));

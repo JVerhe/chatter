@@ -528,11 +528,11 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
-  getUserByEmail(email: string): Promise<User | undefined> {
+  getUserByEmail(email: string): Promise<Snowflake> {
     if (this.#email_map.has(email)) {
-      return Promise.resolve(this.#users.get(this.#email_map.get(email)!)!);
+      return Promise.resolve(this.#email_map.get(email)!);
     }
-    return Promise.resolve(undefined);
+    return Promise.resolve(0n);
   }
 
   getUsername(user_id: Snowflake): Promise<string | undefined> {
