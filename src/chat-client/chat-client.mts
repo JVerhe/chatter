@@ -31,6 +31,9 @@ import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completi
 import { basename } from 'node:path';
 export const debug = Debug('chatter:ChatClient');
 
+const mutedChannels: Set<bigint> = new Set<bigint>();
+const mutedUsers: Set<number> = new Set<number>();
+
 function printHelpMessage() {
   const message = readFileSync('src/chat-client/help.txt', 'utf-8');
   console.log(message);
@@ -474,6 +477,49 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
+      case '/muteChannel': {
+        const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
+        if (mutedChannels.has(channel_id)) {
+          console.error('> Failed to mute channel, channel was already  muted');
+        } else {
+          mutedChannels.add(channel_id);
+          console.log('> Temporarily muted channel');
+        }
+        break;
+      }
+
+      case '/unmuteChannel': {
+        const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
+        if (mutedChannels.has(channel_id)) {
+          mutedChannels.delete(channel_id);
+          console.log('> Unmuted channel');
+        } else {
+          console.error('> Failed to unmute channel, channel was not muted');
+        }
+        break;
+      }
+
+      case '/muteUser': {
+        const user_id = Number(inputRequest.split(' ')[1] || 0n);
+        if (mutedUsers.has(user_id)) {
+          console.error('> Failed to mute user, user was already  muted');
+        } else {
+          mutedUsers.add(user_id);
+          console.log('> Temporarily muted user');
+        }
+        break;
+      }
+
+      case '/unmuteUser': {
+        const user_id = Number(inputRequest.split(' ')[1] || 0n);
+        if (mutedUsers.has(user_id)) {
+          mutedUsers.delete(user_id);
+          console.log('> Unmuted user');
+        } else {
+          console.error('> Failed to unmute user, user was not muted');
+        }
+        break;
+      }
       // The first word does not match any of the previous commands
       // It can be a normal message, or a wrongly-spelled command
       default: {
@@ -506,15 +552,32 @@ console.log(`Connecting to ${serverURL}`);
 
 const conn = await ServerConnection.connect(serverURL, (notif) => {
   const prompt = saveCommandLine();
+
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents); // Write message
+      if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
+        printReceivedTextMessage(
+          notif.channel_name,
+          notif.channel_id,
+          notif.channel_index,
+          notif.author,
+          notif.contents,
+        ); // Write message
+      }
       restoreUserPrompt(prompt);
       break;
     case 'newFileMessage':
-      printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
-      restoreUserPrompt(prompt);
+      if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
+        printReceivedFileMessage(
+          notif.channel_name,
+          notif.channel_id,
+          notif.channel_index,
+          notif.author,
+          notif.file_id,
+        );
+        restoreUserPrompt(prompt);
+      }
       break;
     case 'newJoinRequest':
       printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.channel_index, notif.joining_id);

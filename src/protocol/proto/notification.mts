@@ -10,6 +10,7 @@ export const NewMessageNotification = z.object({
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
+  author_id: z.number(),
   contents: z.string(),
 });
 export type NewMessageNotification = z.infer<typeof NewMessageNotification>;
@@ -20,6 +21,7 @@ export const NewFileMessageNotification = z.object({
   channel_name: z.string(),
   channel_index: z.number(),
   author: z.string(),
+  author_id: z.number(),
   file_id: Snowflake,
 });
 export type NewFileMessageNotification = z.infer<typeof NewFileMessageNotification>;
