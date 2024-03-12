@@ -65,7 +65,7 @@ async function printHelpMessage(command: string) {
 async function sortRequest(inputRequest: string) {
   const requestType = inputRequest.split(' ')[0];
   switch (requestType) {
-    case '\\login': {
+    case '/login': {
       const username = inputRequest.split(' ')[1] || '';
       const password = inputRequest.split(' ')[2] || '';
       if (username === '') {
@@ -90,7 +90,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\logout': {
+    case '/logout': {
       const resp = await conn.logout();
       if (resp.status === 'success') {
         console.log('> Logged out successfully');
@@ -99,7 +99,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\signup': {
+    case '/signup': {
       const email = inputRequest.split(' ')[1] || '';
       const nickname = inputRequest.split(' ')[2] || '';
       const password = inputRequest.split(' ')[3] || '';
@@ -121,7 +121,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\deleteUser': {
+    case '/deleteUser': {
       const resp = await conn.deleteUser();
       if (resp.status === 'success') {
         console.log('> Account deleted');
@@ -130,7 +130,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\create': {
+    case '/create': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const channel_name = String(inputRequest.split(' ')[2]) || '';
       if (channel_id === -1) {
@@ -154,7 +154,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\joinRequest': {
+    case '/joinRequest': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       if (channel_id === -1) {
         console.error('> Failed to send join request, please enter a channel ID');
@@ -181,7 +181,7 @@ async function sortRequest(inputRequest: string) {
       break;
     }
 
-    case '\\acceptRequest': {
+    case '/acceptRequest': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const joiningEmail = String(inputRequest.split(' ')[2]) || '';
       if (channel_id === -1) {
@@ -207,7 +207,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\rejectRequest': {
+    case '/rejectRequest': {
       const channel_id = Number(inputRequest.split(' ')[1]) || -1;
       const joiningEmail = String(inputRequest.split(' ')[2]) || '';
       const resp = await conn.channelRejectRequest(channel_id, joiningEmail);
@@ -235,7 +235,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\leave': {
+    case '/leave': {
       const resp = await conn.channelLeave();
       if (resp.status === 'success') {
         console.log('> Left channel');
@@ -248,7 +248,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\switch': {
+    case '/switch': {
       const resp = await conn.channelSwitch(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Switched channel');
@@ -267,7 +267,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\active': {
+    case '/active': {
       const resp = await conn.channelActive();
       if (resp.status === 'success') {
         console.log(
@@ -282,7 +282,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\alive': {
+    case '/alive': {
       const resp = await conn.channelAlive(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         console.log('> Channel is alive');
@@ -299,12 +299,12 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\help': {
+    case '/help': {
       const command = String(inputRequest.split(' ')[1]) || '';
       await printHelpMessage(command);
       break;
     }
-    case '\\showParticipants': {
+    case '/showParticipants': {
       const resp = await conn.showParticipants(Number(inputRequest.split(' ')[1]) || -1);
       if (resp.status === 'success') {
         // const names = resp.response.members.map((item) => item.username);
@@ -327,7 +327,7 @@ async function sortRequest(inputRequest: string) {
       break;
     }
 
-    case '\\lookup': {
+    case '/lookup': {
       const datum = inputRequest.split(' ')[1];
       if (typeof datum === 'undefined') {
         console.error('> You did not pass a date argument.');
@@ -366,7 +366,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\sendFile': {
+    case '/sendFile': {
       const filepath = inputRequest.split(' ')[1] ?? '';
       const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
       try {
@@ -393,7 +393,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\askFile': {
+    case '/askFile': {
       const id = Number(inputRequest.split(' ')[1]);
       const resp = await conn.askText(id);
       if (resp.status === 'success') {
@@ -412,7 +412,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\makeModerator': {
+    case '/makeModerator': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
@@ -437,7 +437,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\ban': {
+    case '/ban': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
@@ -464,7 +464,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\unBan': {
+    case '/unBan': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
@@ -489,7 +489,7 @@ async function sortRequest(inputRequest: string) {
       }
       break;
     }
-    case '\\removeMessages': {
+    case '/removeMessages': {
       const id = Number(inputRequest.split(' ')[1]);
       if (Number.isNaN(id)) {
         console.log('invalid channel ID');
