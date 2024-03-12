@@ -6,7 +6,7 @@ The Chatter-server will store all Users, Messages and Channels in the Database
 The Database is stored in JSON-format in the assets/database folder  
 The assets/database/attachments folder contains all the encoded files sent by _\sendfile_
 
-### Create an empty Database
+## Create an empty Database
 
 This will **override** any existing Database in assets/database/  
 Use this command if you get a LOAD-ERROR: readFile
@@ -15,22 +15,36 @@ Use this command if you get a LOAD-ERROR: readFile
 npm run reset-database
 ```
 
-### Start the Server in the terminal
+## Start the Server in the terminal
 
 ```shell
 npm run server
 ```
 
-This executes the command `DEBUG=\* npx tsx src/chat-server/chat-server-script.mts`
+By default this will start an unsecured websocket server on port 8080.
 
-### Start a Client in another terminal
+To set up a [local tunnel](https://github.com/localtunnel/localtunnel), instead run
+
+```shell
+npm run server -- --localtunnel
+```
+
+The local tunnel url will be printed to stdout.
+
+## Start a Client in another terminal
 
 (You can start multiple clients)
 
-Use _\help_ to view all possible commands
+Use _/help_ to view all possible commands
 
 ```shell
 npm run client
 ```
 
-This executes the command `npx tsx src/chat-client/chat-client.mts`
+By default the client will try to connect to `ws://localhost:8080`.
+
+To connect to another server, pass a URL.
+
+```shell
+npm run client https://example.com/
+```

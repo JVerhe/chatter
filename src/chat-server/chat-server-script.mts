@@ -1,25 +1,31 @@
 import { WebSocketServer } from 'ws';
 import { ChatServer } from './chat-server.mjs';
-import { createServer } from 'https';
-import { readFileSync } from 'fs';
-
+import { createServer } from 'http';
+import localtunnel, { type Tunnel } from 'localtunnel';
 import Debug from 'debug';
+import { Database } from './database.mjs';
+
 const debug = Debug('chatter:chat-server-script');
 
-const server = createServer({
-  cert: readFileSync('assets/certificates/server.crt'),
-  key: readFileSync('assets/certificates/server.key'),
-});
+const server = createServer();
+
 const wssServer = new WebSocketServer({ server });
 server.listen(8080);
 
-const chatServer = new ChatServer(wssServer);
+const args = process.argv;
+if (args.indexOf('--localtunnel') > -1) {
+  const tunnel: Tunnel = await localtunnel({ port: 8080 });
+  console.log('Opened local tunnel: %s', tunnel.url);
+}
+
+const database = new Database();
+await database.loadDB('assets/database');
+database.setFolderPath('assets/database');
+await database.tick();
+
+const chatServer = new ChatServer(wssServer, database);
 
 debug('Started chat server: current clients: %d', chatServer.server.clients.size);
-
-await chatServer.db.loadDB('assets/database');
-chatServer.db.setFolderPath('assets/database');
-await chatServer.db.tick();
 
 // Now await till the server socket server is closed:
 await chatServer.ended;

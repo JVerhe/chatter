@@ -19,6 +19,7 @@ import {
 } from './print-color.mjs';
 import { Message, TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
+import type { Snowflake } from '../protocol/common.mjs';
 
 /*
  *  This function creates an overview of all channels of a user in the console.
@@ -46,9 +47,9 @@ export function createMessagesOverview(
 ) {
   printChannelInColorStyle(channel.displayName, channelColor, 'underline', '');
   for (const messageID of channel.messagesIDs) {
-    const message = messages[messageID]!; // Nog aan te passen
-    const userID = parseInt(message.senderID); // Nog aan te passen
-    const user = users[userID]!; // Nog aan te passen
+    const message = messages[0]!; // TODO
+    const userID = parseInt(''); // TODO
+    const user = users[userID]!; // TODO
     const color = possibleColors[userID % possibleColors.length]!;
     printMessageInColorStyle(user.username, color, 'bold', message.text, '');
   }
@@ -56,7 +57,7 @@ export function createMessagesOverview(
 
 export function printReceivedTextMessage(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
   MessageAuthor: string,
   MessageContent: string,
@@ -68,10 +69,10 @@ export function printReceivedTextMessage(
 
 export function printReceivedFileMessage(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
   MessageAuthor: string,
-  FileIndex: number,
+  FileIndex: Snowflake,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
@@ -80,9 +81,9 @@ export function printReceivedFileMessage(
 
 export function printReceivedJoinRequest(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
-  JoiningEmail: string,
+  JoiningEmail: Snowflake,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
@@ -91,9 +92,9 @@ export function printReceivedJoinRequest(
 
 export function printJoinRequestAccepted(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
-  JoiningEmail: string,
+  JoiningEmail: Snowflake,
   acceptingName: string,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
@@ -102,9 +103,9 @@ export function printJoinRequestAccepted(
 }
 export function printJoinRequestRejected(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
-  JoiningEmail: string,
+  JoiningEmail: Snowflake,
   rejectingName: string,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
@@ -113,8 +114,8 @@ export function printJoinRequestRejected(
 }
 export function printPersonalJoinRequestRejected(
   channelName: string,
-  channelID: number,
-  JoiningEmail: string,
+  channelID: Snowflake,
+  JoiningEmail: Snowflake,
   rejectingName: string,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
@@ -123,7 +124,7 @@ export function printPersonalJoinRequestRejected(
 
 export function printMakeModerator(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
   newModerator: string,
   acceptingName: string,
@@ -135,7 +136,7 @@ export function printMakeModerator(
 
 export function printBan(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
   newBan: string,
   acceptingName: string,
@@ -147,7 +148,7 @@ export function printBan(
 
 export function printUnBan(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
   newUnban: string,
   acceptingName: string,
@@ -159,7 +160,7 @@ export function printUnBan(
 
 export function printRemoveMessages(
   channelName: string,
-  channelID: number,
+  channelID: Snowflake,
   channelIndex: number,
   newRemove: string,
   acceptingName: string,
@@ -169,7 +170,7 @@ export function printRemoveMessages(
   printRemoveMessagesInColorStyle(channelName, channelID, color, 'underline', newRemove, acceptingName);
 }
 
-export function createParticipantsOverview(emails: string[], names: string[], moderators: string[]) {
+export function createParticipantsOverview(emails: Snowflake[], names: string[], moderators: Snowflake[]) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const moderators_set = new Set(moderators);
   printUsersColorStyle(emails, names, moderators_set, possibleColors, 'bold');
