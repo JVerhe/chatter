@@ -153,21 +153,3 @@ export function printUsersColorStyle(
     );
   }
 }
-
-export function printRemoveMessagesInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  removed: string,
-  acceptinName: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${acceptinName} ${'removed all messages of'} ${removed} ${'in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
-      'reset',
-    )}${' (channel ID ' + channelID + ')'}`,
-  );
-}

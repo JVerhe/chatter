@@ -7,7 +7,6 @@ import {
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printMessageInColorStyle,
-  printRemoveMessagesInColorStyle,
   getPrintInColorStyleFormat,
 } from './print-color.mjs';
 import { TextMessage } from '../chat-server/message.mjs';
@@ -231,6 +230,26 @@ export function printPersonalUnBan(channelName: string, channelID: Snowflake) {
   console.log(string);
 }
 
+export function printRemoveMessages(
+  channelName: string,
+  channelID: Snowflake,
+  channelIndex: number,
+  removedName: string,
+  moderatorName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const string =
+    getPrintInColorStyleFormat(moderatorName, 'cyan', 'bold') +
+    ' removed all the messages sent by ' +
+    getPrintInColorStyleFormat(removedName, 'red', 'bold') +
+    ' in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
+}
+
 /*
  *  This function creates an overview of all messages in a certain channel in the console.
  */
@@ -284,16 +303,4 @@ export function printReceivedJoinRequest(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createJoinRequestInColorStyle(channelName, channelID, color, 'underline', JoiningEmail);
-}
-
-export function printRemoveMessages(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  newRemove: string,
-  acceptingName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
-  printRemoveMessagesInColorStyle(channelName, channelID, color, 'underline', newRemove, acceptingName);
 }
