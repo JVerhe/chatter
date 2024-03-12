@@ -13,6 +13,8 @@ import { doDecompression } from '../compression/Huffcompression-use.mjs';
 import Debug from 'debug';
 import assert from 'assert';
 import type { ServerResponse } from '../protocol/proto.mjs';
+import { readFile } from 'node:fs/promises';
+
 import {
   createChannelsOverview,
   printBan,
@@ -268,7 +270,8 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/help': {
-        printHelpMessage();
+        const command = String(inputRequest.split(' ')[1]) || '';
+        await printHelpMessage(command);
         break;
       }
       case '/showParticipants': {
