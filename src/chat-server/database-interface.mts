@@ -389,6 +389,13 @@ export interface DatabaseInterface {
   getChannelParticipants(id: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
+   * Returns a set of all the IDs of the Users who have issued a joinRequest to this Channel
+   * @param id The Channel ID [KEY]
+   * @returns The set of joinRequests, or UNDEFINED if the Channel does not exist
+   */
+  getChannelJoinRequests(id: Snowflake): Promise<Set<Snowflake> | undefined>;
+
+  /**
    * Returns the (last k) messages sent in the selected Channel
    * If k is bigger than the amount of messages, a shorter array shall be returned!
    * @param id The Channel ID [KEY]

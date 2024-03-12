@@ -891,6 +891,11 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(this.#channels.get(id)!.userIDs);
   }
 
+  getChannelJoinRequests(id: Snowflake): Promise<Set<Snowflake> | undefined> {
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.#channels.get(id)!.joinRequests);
+  }
+
   getChannelMessages(id: Snowflake, k?: number | undefined): Promise<Message[] | undefined> {
     // If Channel does not exist or K is negative, return UNDEFINED
     if (!this.#channels.has(id)) return Promise.resolve(undefined);
