@@ -23,6 +23,7 @@ import {
   printUnBan,
   createChannelsOverview,
   printPersonalBan,
+  printPersonalUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
@@ -596,26 +597,38 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/unban': {
-        const id = BigInt(inputRequest.split(' ')[1] || 0n);
-        if (Number.isNaN(id)) {
-          console.log('invalid channel ID');
-          break;
-        }
-        const email = BigInt(inputRequest.split(' ')[2] || 0n);
-        const resp = await conn.unBanUser(id, email);
-        if (resp.status === 'success') {
-          console.log('> Unbanned user.');
-        } else if (resp.status === 'failed') {
-          if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to unban %s, please login first', email);
-          } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to unban %s, please use a valid channel id', email);
-          } else if (resp.pretty_error === 'Insufficient permission') {
-            console.error('> Failed to unban %s, you have to be a moderator to use this command', email);
-          } else if (resp.pretty_error === 'User not banned') {
-            console.error('> Failed to unban %s, they are not banned in this channel', email);
-          } else {
-            console.log('> Failed to unban %s', email);
+        // The User wants to unban a User from a Channel
+        // They could supply a UserIdentifier, and an optional ChannelIdentifier
+        const user_input = inputRequest.split(' ');
+        if (user_input.length < 2 || user_input.length > 3) {
+          console.error('> Failed to unban anyone. Please supply only a User and an optional Channel.');
+        } else {
+          const user_identifier: string = user_input[1]!;
+          let channel_identifier: ChannelIdentifier | undefined = undefined;
+          if (user_input.length > 2 && user_input[2] !== '') {
+            channel_identifier = user_input[2];
+          }
+          const resp = await conn.unBanUser(user_identifier, channel_identifier);
+          if (resp.status === 'success') {
+            console.log('> Unbanned user.');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              console.error("> Failed to unban '%s', please login first", user_identifier);
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              console.error("> Failed to unban '%s', please use a valid channel id", user_identifier);
+            } else if (resp.pretty_error === 'Multiple channels selected') {
+              console.error("> Failed to unban '%s'. There are multiple channels that can be selected.");
+            } else if (resp.pretty_error === 'Insufficient permission') {
+              console.error("> Failed to unban '%s'. You have to be a moderator to use this command.", user_identifier);
+            } else if (resp.pretty_error === 'user_to_unban not in channel') {
+              console.error("> Failed to unban '%s'. The user isn't banned in this channel.", user_identifier);
+            } else if (resp.pretty_error === 'Multiple users selected') {
+              console.error("> Failed to unban '%s'. There is more than one user selected.", user_identifier);
+            } else if (resp.pretty_error === 'User not banned') {
+              console.error("> Failed to unban '%s'. They are not banned in this channel.", user_identifier);
+            } else {
+              console.log("> Failed to unban '%s'.", user_identifier);
+            }
           }
         }
         break;
@@ -788,7 +801,11 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newUnban':
-      printUnBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.unbanned, notif.author);
+      printUnBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.unbannedName, notif.moderatorName);
+      restoreUserPrompt(prompt);
+      break;
+    case 'newPersonalUnban':
+      printPersonalUnBan(notif.channel_name, notif.channel_id);
       restoreUserPrompt(prompt);
       break;
     case 'newRemoveMessages':

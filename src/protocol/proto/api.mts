@@ -154,8 +154,8 @@ export const BanUserRequest = z.object({
 });
 
 export const UnbanUserRequest = z.object({
-  user_to_unban: Snowflake,
-  channel_id: Snowflake,
+  user_to_unban: UserIdentifier,
+  channel_id: ChannelIdentifier,
 });
 
 export const RemoveMessagesRequest = z.object({
