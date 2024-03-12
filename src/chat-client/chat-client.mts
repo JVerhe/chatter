@@ -28,7 +28,7 @@ import {
   printUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
-import { setUpLoadingBar } from '../compression/Huffcompression-use.mjs';
+import { setUpLoadingBar } from '../compression/loading-bar.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
