@@ -27,7 +27,7 @@ import {
   printRemoveMessages,
   printUnBan,
 } from '../ui-tools/visualization.mjs';
-import { startTabCompletion } from '../ui-tools/tab-completion.mjs';
+import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -471,10 +471,17 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
+      // The first word does not match any of the previous commands
+      // It can be a normal message, or a wrongly-spelled command
       default: {
-        const resp = await conn.sendMessage(inputRequest);
-        if (resp.status !== 'success') {
-          console.error('Failed to send message.');
+        if (requestType?.startsWith('/') || requestType?.startsWith('\\')) {
+          const closest_command: string = findClosestCommand(requestType);
+          console.error('Invalid command! Did you mean ' + closest_command + '?');
+        } else {
+          const resp = await conn.sendMessage(inputRequest);
+          if (resp.status !== 'success') {
+            console.error('Failed to send message.');
+          }
         }
         break;
       }
