@@ -5,17 +5,13 @@ import EventEmitter from 'node:events';
  */
 export function setUpLoadingBar() {
   const loadingProgressEmitter = new EventEmitter();
-  let progress = 1;
 
-  loadingProgressEmitter.on('load', () => {
-    progress += 1;
-    const left = 20 - progress;
-    const percentage = progress * 5;
-    if (left >= 0) {
-      process.stdout.write('\r[' + '*'.repeat(progress) + ' '.repeat(left) + ']' + '   ' + `%${percentage}`);
-    }
-    if (left === 0) {
-      process.stdout.write('\r[' + '*'.repeat(progress) + ' '.repeat(left) + ']' + '   ' + `%${percentage}`);
+  loadingProgressEmitter.on('load', (perc: number) => {
+    const stars = Math.floor(perc / 5);
+    const spaces = 20 - stars;
+    const displayPerc = perc.toFixed(0);
+    if (spaces >= 0) {
+      process.stdout.write('\r[' + '*'.repeat(stars) + ' '.repeat(20 - stars) + ']' + '   ' + `%${displayPerc}`);
     }
   });
 
@@ -25,8 +21,7 @@ export function setUpLoadingBar() {
 
   // Currently not in use
   loadingProgressEmitter.on('end', () => {
-    progress = 0;
-    console.log('\n> Transfering File...');
+    process.stdout.write('\r[' + '*'.repeat(20) + ']' + '   ' + `%100`);
   });
 
   loadingProgressEmitter.on('rate', (rate) => {
