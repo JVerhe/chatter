@@ -728,6 +728,7 @@ export class ClientConnection {
    * @returns
    */
   async onClientMakeModeratorRequest(_ws: IWebSocket, req: MakeModeratorRequest): Promise<Response<void>> {
+    debug('Received MakeModerator request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -795,6 +796,7 @@ export class ClientConnection {
    * @returns ServerResponse containing success or failed
    */
   async onClientBanUserRequest(_ws: IWebSocket, req: BanUserRequest): Promise<Response<void>> {
+    debug('Received Ban request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -865,6 +867,7 @@ export class ClientConnection {
    * @param req The request containing a UserIdentifier and a ChannelIdentifier
    */
   async onClientUnBanUserRequest(_ws: IWebSocket, req: UnbanUserRequest): Promise<Response<void>> {
+    debug('Received Unban request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -928,47 +931,61 @@ export class ClientConnection {
   }
 
   async onClientRemoveMessagesRequest(_ws: IWebSocket, req: RemoveMessagesRequest): Promise<Response<void>> {
+    debug('Received RemoveMessages request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
-    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+
+    // Translate the User Input to the corresponding Channel, or {} if no Channel matches
+    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_ids.size === 0) {
       return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
     }
-    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentUserID)) {
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+
+    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
       return failure('Insufficient permission');
     }
-    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.user_id)) {
+
+    const user_ids = await this.SnowflakeFromUserIdentifier(req.user_id);
+    console.log('TODO: onClientRemoveMessagesRequest en SnowflakeFromUserIdentifier');
+    // TODO: Een Set van UserIDs van alle gebruikers die ooit een bericht gestuurd hebben in dit kanaal
+
+    if (user_ids.size === 0) {
+      return failure('Unknown user');
+    } else if (user_ids.size >= 2) {
+      return failure('Multiple users selected');
+    }
+    const user_id: Snowflake = Array.from(user_ids.values())![0]!;
+
+    if ((await this.server.db.getChannelModerators(channel_id))?.has(user_id)) {
       return failure('Cannot delete message from moderator');
     }
-    if (!(await this.server.db.userExists(req.user_id))) {
+    if (!(await this.server.db.userExists(user_id))) {
       return failure('Unknown user');
     }
-    await this.server.db.removeMessagesOfUserInChannel(req.user_id, req.channel_id);
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
-    if (typeof channelParticipants === 'undefined') {
-      return failure('Invalid channel id');
-    }
+    await this.server.db.removeMessagesOfUserInChannel(user_id, channel_id);
 
-    const username = await this.server.db.getUsername(this.currentUserID);
-    assert(username !== undefined);
+    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    if (typeof channelParticipants === 'undefined') return failure('UNEXPECTED');
+
+    const moderatorName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+    const removedName = (await this.server.db.getUsername(user_id)) || 'Unknown';
+
     for (const client of Array.from(this.server.connectedClients)) {
-      if (
-        client.currentUserID !== null &&
-        client.currentUserID !== this.currentUserID &&
-        channelParticipants.has(client.currentUserID)
-      ) {
-        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+      if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
-        const messagedRemoved = await this.server.db.getUsername(req.user_id);
-        assert(channelname !== undefined);
-        assert(messagedRemoved !== undefined);
+
         client.sendNotification('newRemoveMessages', {
-          author: username,
-          channel_id: req.channel_id,
-          channel_name: channelname,
-          channel_index: channels[0].indexOf(channelname),
-          removed: messagedRemoved,
+          moderatorName: moderatorName,
+          channel_id: channel_id,
+          channel_name: channelName,
+          channel_index: channels[0].indexOf(channelName),
+          removedName: removedName,
         });
       }
     }

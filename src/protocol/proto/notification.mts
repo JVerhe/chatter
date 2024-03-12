@@ -112,8 +112,8 @@ export const newRemoveMessagesNotification = z.object({
   channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
-  author: z.string(),
-  removed: z.string(),
+  moderatorName: z.string(),
+  removedName: z.string(),
 });
 export type newRemoveMessagesNotification = z.infer<typeof newRemoveMessagesNotification>;
 

@@ -634,26 +634,33 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/removemessages': {
-        const id = BigInt(inputRequest.split(' ')[1] || 0n);
-        if (Number.isNaN(id)) {
-          console.log('invalid channel ID');
-          break;
-        }
-        const email = BigInt(inputRequest.split(' ')[2] || 0n);
-        const resp = await conn.removeMessages(id, email);
-        if (resp.status === 'success') {
-          console.log('> Removed messages');
-        } else if (resp.status === 'failed') {
-          if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to remove messages, please login first');
-          } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to remove messages, please use a valid channel id');
-          } else if (resp.pretty_error === 'Insufficient permission') {
-            console.error('> Failed to remove messages, you have to be a moderator to use this command');
-          } else if (resp.pretty_error === 'Unknown user') {
-            console.error('> Failed to remove messages, %s does not exist', email);
-          } else {
-            console.log('> Failed to remove messages');
+        // The User wants to remove the messages of a User from a Channel
+        // They could supply a UserIdentifier, and an optional ChannelIdentifier
+        const user_input = inputRequest.split(' ');
+        if (user_input.length < 2 || user_input.length > 3) {
+          console.error('> Failed to remove messages from anyone. Please supply only a User and an optional Channel.');
+        } else {
+          const user_identifier: string = user_input[1]!;
+          let channel_identifier: ChannelIdentifier | undefined = undefined;
+          if (user_input.length > 2 && user_input[2] !== '') {
+            channel_identifier = user_input[2];
+          }
+
+          const resp = await conn.removeMessages(user_identifier, channel_identifier);
+          if (resp.status === 'success') {
+            console.log('> Removed messages.');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              console.error('> Failed to remove messages, please login first');
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              console.error('> Failed to remove messages, please use a valid channel id');
+            } else if (resp.pretty_error === 'Insufficient permission') {
+              console.error('> Failed to remove messages, you have to be a moderator to use this command');
+            } else if (resp.pretty_error === 'Unknown user') {
+              console.error("> Failed to remove messages, '%s' does not exist", user_identifier);
+            } else {
+              console.log('> Failed to remove messages');
+            }
           }
         }
         break;
@@ -809,7 +816,13 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newRemoveMessages':
-      printRemoveMessages(notif.channel_name, notif.channel_id, notif.channel_index, notif.removed, notif.author);
+      printRemoveMessages(
+        notif.channel_name,
+        notif.channel_id,
+        notif.channel_index,
+        notif.removedName,
+        notif.moderatorName,
+      );
       restoreUserPrompt(prompt);
       break;
   }
