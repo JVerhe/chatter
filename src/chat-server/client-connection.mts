@@ -242,6 +242,7 @@ export class ClientConnection {
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         client.sendNotification('newMessage', {
           author: String(await this.server.db.getUsername(this.currentUserID)),
+          author_id: Number(this.currentUserID),
           channel_id: req.channel_id,
           channel_name: channelname,
           channel_index: channels[0].indexOf(channelname),
@@ -554,6 +555,7 @@ export class ClientConnection {
         this.sendNotification('newMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
+          author_id: Number(this.currentUserID),
           channel_name: channelname,
           channel_id: channelID,
           channel_index: channels[0].indexOf(channelname),
@@ -567,6 +569,7 @@ export class ClientConnection {
         this.sendNotification('newFileMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
+          author_id: Number(this.currentUserID),
           channel_id: channelID,
           channel_name: channelname,
           channel_index: channels[0].indexOf(channelname),
@@ -961,6 +964,7 @@ export class ClientConnection {
         assert(channelname !== undefined);
         client.sendNotification('newFileMessage', {
           author: username,
+          author_id: Number(this.currentUserID),
           channel_id: currentChannel,
           channel_name: channelname,
           channel_index: channels[0].indexOf(channelname),

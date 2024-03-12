@@ -31,6 +31,7 @@ import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completi
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
+const mutedUsers: Set<number> = new Set<number>();
 
 function printHelpMessage() {
   const message = readFileSync('src/chat-client/help.txt', 'utf-8');
@@ -488,9 +489,31 @@ async function sortRequest(inputRequest: string) {
         const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
         if (mutedChannels.has(channel_id)) {
           mutedChannels.delete(channel_id);
-          console.log('> Unmuted Channel');
+          console.log('> Unmuted channel');
         } else {
           console.error('> Failed to unmute channel, channel was not muted');
+        }
+        break;
+      }
+
+      case '/muteUser': {
+        const user_id = Number(inputRequest.split(' ')[1] || 0n);
+        if (mutedUsers.has(user_id)) {
+          console.error('> Failed to mute user, user was already  muted');
+        } else {
+          mutedUsers.add(user_id);
+          console.log('> Temporarily muted user');
+        }
+        break;
+      }
+
+      case '/unmuteUser': {
+        const user_id = Number(inputRequest.split(' ')[1] || 0n);
+        if (mutedUsers.has(user_id)) {
+          mutedUsers.delete(user_id);
+          console.log('> Unmuted user');
+        } else {
+          console.error('> Failed to unmute user, user was not muted');
         }
         break;
       }
@@ -530,7 +553,7 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      if (!mutedChannels.has(notif.channel_id)) {
+      if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
         printReceivedTextMessage(
           notif.channel_name,
           notif.channel_id,
@@ -542,8 +565,16 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newFileMessage':
-      printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.file_id);
-      restoreUserPrompt(prompt);
+      if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
+        printReceivedFileMessage(
+          notif.channel_name,
+          notif.channel_id,
+          notif.channel_index,
+          notif.author,
+          notif.file_id,
+        );
+        restoreUserPrompt(prompt);
+      }
       break;
     case 'newJoinRequest':
       printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.channel_index, notif.joining_id);
