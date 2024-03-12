@@ -28,10 +28,9 @@ import {
   printUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
-import { Snowflake } from '../protocol/common.mjs';
 export const debug = Debug('chatter:ChatClient');
 
-const mutedChannels: bigint[] = new Array<bigint>();
+const mutedChannels: Set<bigint> = new Set<bigint>();
 
 function printHelpMessage() {
   const message = readFileSync('src/chat-client/help.txt', 'utf-8');
@@ -475,8 +474,20 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/muteChannel': {
-        const channelID = BigInt(inputRequest.split(' ')[1] || 0n);
-        mutedChannels.add(channelID);
+        const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
+        mutedChannels.add(channel_id);
+        console.log('> Muted Channel');
+        break;
+      }
+
+      case '/unmuteChannel': {
+        const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
+        if (mutedChannels.has(channel_id)) {
+          mutedChannels.delete(channel_id);
+          console.log('> Unmuted Channel');
+        } else {
+          console.error('> Failed to unmute channel, channel was not muted');
+        }
         break;
       }
       // The first word does not match any of the previous commands
@@ -511,10 +522,19 @@ console.log(`Connecting to ${serverURL}`);
 
 const conn = await ServerConnection.connect(serverURL, (notif) => {
   const prompt = saveCommandLine();
+
   switch (notif.notification_kind) {
     case 'newMessage':
       // New message
-      printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.channel_index, notif.author, notif.contents); // Write message
+      if (!mutedChannels.has(notif.channel_id)) {
+        printReceivedTextMessage(
+          notif.channel_name,
+          notif.channel_id,
+          notif.channel_index,
+          notif.author,
+          notif.contents,
+        ); // Write message
+      }
       restoreUserPrompt(prompt);
       break;
     case 'newFileMessage':
