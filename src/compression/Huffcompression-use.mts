@@ -33,9 +33,7 @@ export function doCompression(
   loadingBar?: EventEmitter,
 ): [Uint8Array, number, [string, number][], number] {
   // console.log(' - Initializing compression process.');
-  if (loadingBar !== undefined) {
-    loadingBar.emit('init');
-  }
+  loadingBar?.emit('init');
   const frequencyTable = MakeFrequencyTable(message);
   const nodeTable = MakeNodeTable(frequencyTable);
   const startNode = MakeTree(nodeTable);
@@ -51,9 +49,7 @@ export function doCompression(
   const compressionRate = message.length / totalBytes;
 
   // console.log('- Transfered the file with compression rate ' + compressionRate.toFixed(2) + '.');
-  if (loadingBar !== undefined) {
-    loadingBar.emit('rate', compressionRate.toFixed(2));
-  }
+  loadingBar?.emit('rate', compressionRate.toFixed(2));
   return [byteStream, bitStreamLength, frequencyTable, compressionRate];
 }
 
@@ -70,8 +66,10 @@ export function doDecompression(
   const nodeTable = MakeNodeTable(frequencyTable);
   const startNode = MakeTree(nodeTable);
   const bitRepresentationToValue = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[1];
+
   console.log(' - Ready for decompression.');
   const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength);
+
   console.log(' - finished');
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;

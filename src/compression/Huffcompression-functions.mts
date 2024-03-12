@@ -105,6 +105,8 @@ export function assignBits(
 /*
  * This function expects a string of characters and a map that holds the bit representations of those characters as input.
  * It creates a byte stream in the form of a Uint8Array and returns it together with the bitstream length.
+ *
+ * TODO Make progressbar load with argument.
  */
 export function createByteStream(
   inputstring: string,
@@ -115,23 +117,23 @@ export function createByteStream(
   let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
   let bitStreamLength = 0;
   let progress = 1;
-  const progressMark = 0.05;
+  const progressInterval = 0.05;
+  let nextMilestone = 0;
   for (const char of inputstring) {
     const bitRepresentation = valueToBitRepresentation.get(char)!;
     for (const bit of bitRepresentation) {
       bitStream[bitStreamLength] = bit;
       bitStreamLength += 1;
     }
-    if (progress / inputstring.length > progressMark) {
+    if (progress / inputstring.length > nextMilestone) {
       // Give information about the compression proces
-      if (loadingBar !== undefined) {
-        loadingBar.emit('load');
-      }
-      // process.stdout.write(' - ' + progress_print + '%');
+      const perc = (progress / inputstring.length) * 100;
+      loadingBar?.emit('load', perc);
+      nextMilestone += progressInterval;
     }
     progress++;
   }
-
+  loadingBar?.emit('end');
   bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
   if (bitStreamLength % byteLength === 0) {
