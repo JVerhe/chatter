@@ -1132,10 +1132,10 @@ export class Database implements DatabaseInterface {
     return [data, data_length, frequency_table, file_name];
   }
 
-  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): boolean {
+  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): Promise<boolean> {
     const a = this.#users.get(user_id)!.removeJoinRequest(channelID);
     const b = this.#channels.get(channelID)!.removeJoinRequest(user_id);
-    return a && b;
+    return Promise.resolve(a && b);
   }
 
   /**

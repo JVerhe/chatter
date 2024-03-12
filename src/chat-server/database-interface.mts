@@ -482,7 +482,7 @@ export interface DatabaseInterface {
    * @param email The email of the user
    * @returns A boolean value indicating whether or not the removal has succeeded.
    */
-  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): boolean;
+  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): Promise<boolean>;
 
   hasJoinRequest(user_id: Snowflake, channel_id: Snowflake): Promise<boolean>;
   addUserToJoinRequests(user_id: Snowflake, channel_id: Snowflake): Promise<boolean>;
