@@ -11,6 +11,11 @@ import { Snowflake } from '../common.mjs';
  */
 export const ChannelIdentifier = z.string().or(Snowflake);
 export type ChannelIdentifier = z.infer<typeof ChannelIdentifier>;
+/**
+ * ZOD-schemas for UserIdentifiers
+ */
+export const UserIdentifier = z.string().or(Snowflake);
+export type UserIdentifier = z.infer<typeof UserIdentifier>;
 
 /**
  * ZOD-schemas for Message-types and Files
@@ -140,7 +145,7 @@ export const DeleteUserRequest = z.object({
 
 export const MakeModeratorRequest = z.object({
   channel_id: ChannelIdentifier,
-  new_moderator_id: Snowflake,
+  new_moderator_id: UserIdentifier,
 });
 
 export const BanUserRequest = z.object({

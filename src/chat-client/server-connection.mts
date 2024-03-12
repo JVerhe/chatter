@@ -21,6 +21,7 @@ import {
   encodedFile,
   ShowChannelsResponse,
   ChannelIdentifier,
+  UserIdentifier,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -271,7 +272,7 @@ export class ServerConnection {
     return await this.sendRequest('channelAlive', req);
   }
 
-  async makeModerator(user_id: Snowflake, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+  async makeModerator(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
     if (this.currentUserID === null) {
       return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
     }

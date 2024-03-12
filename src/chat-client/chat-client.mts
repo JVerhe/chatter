@@ -284,7 +284,9 @@ async function sortRequest(inputRequest: string) {
               '> Failed to fetch participants. Please use the command /login or /signup to create an account.',
             );
           } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to fetch participants. The given channel does not exist');
+            console.error('> Failed to fetch participants. The given channel does not exist.');
+          } else if (resp.pretty_error === 'Multiple channels selected') {
+            console.error('> Failed to fetch participants. There are multiple channels that can be selected.');
           } else if (resp.pretty_error === 'Did not join channel') {
             console.error('> Failed to fetch participants. You are not a participant of that channel.');
           }
@@ -334,20 +336,26 @@ async function sortRequest(inputRequest: string) {
             console.log(
               '> You are not currently a member of any channel. Please use the command /joinRequest or /create to join or create a channel.',
             );
-          }
-          const data_array: Array<[string, Snowflake, number, number]> = new Array<
-            [string, Snowflake, number, number]
-          >();
-          for (const item of resp.response.channels) {
-            const data: [string, Snowflake, number, number] = [item.name, item.id, item.user_count, item.message_count];
-            data_array.push(data);
-          }
-          const user_input = inputRequest.split(' ');
-          if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('f')) {
-            // --v Flag for Full display with IDs
-            createChannelsOverview(data_array, true);
           } else {
-            createChannelsOverview(data_array, false);
+            const data_array: Array<[string, Snowflake, number, number]> = new Array<
+              [string, Snowflake, number, number]
+            >();
+            for (const item of resp.response.channels) {
+              const data: [string, Snowflake, number, number] = [
+                item.name,
+                item.id,
+                item.user_count,
+                item.message_count,
+              ];
+              data_array.push(data);
+            }
+            const user_input = inputRequest.split(' ');
+            if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('f')) {
+              // --v Flag for Full display with IDs
+              createChannelsOverview(data_array, true);
+            } else {
+              createChannelsOverview(data_array, false);
+            }
           }
         }
         break;
@@ -441,32 +449,53 @@ async function sortRequest(inputRequest: string) {
       }
       case '/makemoderator': {
         const user_input = inputRequest.split(' ');
-        let channel_identifier: ChannelIdentifier | undefined = undefined;
-        if (user_input.length > 2 && user_input[2] !== '') {
-          channel_identifier = user_input[2];
-        }
-        const email = BigInt(inputRequest.split(' ')[1] || 0n);
-        const resp = await conn.makeModerator(email, channel_identifier);
-        if (resp.status === 'success') {
-          console.log('> %s is now a moderator.', email);
-        } else if (resp.status === 'failed') {
-          if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to make %s a moderator, please login first', email);
-          } else if (resp.pretty_error === 'Channel argument needed') {
-            console.error(
-              '> Failed to make %s a moderator. Use this command in a channel or supply a channel identifier.',
-              email,
-            );
-          } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to make %s a moderator. The given channel does not exist.', email);
-          } else if (resp.pretty_error === 'Not a moderator') {
-            console.error('> Failed to make %s a moderator, you have to be a moderator to use this command', email);
-          } else if (resp.pretty_error === 'New moderator not in channel') {
-            console.error('> Failed to make %s a moderator. The user is not a member of this channel.', email);
-          } else if (resp.pretty_error === 'Already moderator') {
-            console.error('> Failed to make %s a moderator. The user is already a moderator of this channel.', email);
-          } else {
-            console.log('> Failed to make %s a moderator', email);
+        if (user_input.length < 2 || user_input.length > 3) {
+          console.error('Failed to make anyone moderator. Please supply only a User and an optional Channel.');
+        } else {
+          const user_identifier: string = user_input[1]!;
+          let channel_identifier: ChannelIdentifier | undefined = undefined;
+          if (user_input.length > 2 && user_input[2] !== '') {
+            channel_identifier = user_input[2];
+          }
+
+          const resp = await conn.makeModerator(user_identifier, channel_identifier);
+          if (resp.status === 'success') {
+            console.log('> %s is now a moderator.', user_identifier);
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              console.error('> Failed to make %s a moderator, please login first', user_identifier);
+            } else if (resp.pretty_error === 'Channel argument needed') {
+              console.error(
+                '> Failed to make %s a moderator. Use this command in a channel or supply a channel identifier.',
+                user_identifier,
+              );
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              console.error('> Failed to make %s a moderator. The given channel does not exist.', user_identifier);
+            } else if (resp.pretty_error === 'Multiple channels selected') {
+              console.error('> Failed to make %s a moderator. There are multiple channels that can be selected.');
+            } else if (resp.pretty_error === 'Not a moderator') {
+              console.error(
+                '> Failed to make %s a moderator, you have to be a moderator to use this command',
+                user_identifier,
+              );
+            } else if (resp.pretty_error === 'New moderator not in channel') {
+              console.error(
+                '> Failed to make %s a moderator. The user is not a member of this channel.',
+                user_identifier,
+              );
+            } else if (resp.pretty_error === 'Multiple users selected') {
+              console.error(
+                '> Failed to make %s a moderator. There are multiple users that are selected.',
+                user_identifier,
+              );
+            } else if (resp.pretty_error === 'Already moderator') {
+              console.error(
+                '> Failed to make %s a moderator. The user is already a moderator of this channel.',
+                user_identifier,
+              );
+            } else {
+              console.log('> Failed to make %s a moderator', user_identifier);
+            }
           }
         }
         break;

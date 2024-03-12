@@ -46,6 +46,7 @@ import {
   ShowChannelsResponse,
   ShowChannelsRequest,
   ChannelIdentifier,
+  UserIdentifier,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -275,11 +276,11 @@ export class ClientConnection {
     if (this.currentUserID !== null) {
       return failure('Already logged in.');
     }
-    const user = await this.server.db.getUserByEmail(req.email);
-    if (user === undefined) {
+    const user_id: Snowflake = await this.server.db.getUserByEmail(req.email);
+    if (user_id === 0n) {
       return failure('Unknown user');
     }
-    const hashedPassword = await this.server.db.getHashedPass(user.id);
+    const hashedPassword = await this.server.db.getHashedPass(user_id);
     if (hashedPassword === undefined) {
       return failure('Unknown user');
     }
@@ -288,9 +289,9 @@ export class ClientConnection {
       return failure('Invalid password');
     }
 
-    this.currentUserID = user.id; // op deze manier heeft inloggen een effect
-    await this.server.db.setTerminationDate(user.id, 30); //terminationdate wotdt verlengd
-    await this.server.db.setNotification(user.id, false); //resets the warning of the user
+    this.currentUserID = user_id; // op deze manier heeft inloggen een effect
+    await this.server.db.setTerminationDate(user_id, 30); //terminationdate wotdt verlengd
+    await this.server.db.setNotification(user_id, false); //resets the warning of the user
     this.server.connectedClients.add(this);
     // const username = await this.server.db.getUsername(req.email);
 
@@ -298,7 +299,7 @@ export class ClientConnection {
     //   this.server,
     //   this.currentEmail,
     // );
-    return success({ id: user.id });
+    return success({ id: user_id });
     // this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
 
     //Send last Messages
@@ -333,10 +334,13 @@ export class ClientConnection {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_id = await this.SnowflakeFromChannelIdentifier(req.channel_id);
-    if (channel_id === 0n) {
+    const channel_ids: Set<Snowflake> = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_ids.size === 0) {
       return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
     }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
     // The target channel must exist. The user must also be in the channel
     const participants = await this.server.db.getChannelParticipants(channel_id);
     if (participants === undefined) {
@@ -693,17 +697,26 @@ export class ClientConnection {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_id = await this.SnowflakeFromChannelIdentifier(req.channel_id);
-    if (channel_id === 0n) {
+    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_ids.size === 0) {
       return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
     }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+
     if (!(await this.server.db.isModerator(this.currentUserID, channel_id))) {
       return failure('Not a moderator');
     }
-    if (!(await this.server.db.getChannelParticipants(channel_id))?.has(req.new_moderator_id)) {
+    const user_ids = await this.SnowflakeFromUserIdentifier(req.new_moderator_id, channel_id);
+    if (user_ids.size === 0) {
       return failure('New moderator not in channel');
+    } else if (user_ids.size >= 2) {
+      return failure('Multiple users selected');
     }
-    if ((await this.server.db.getChannelModerators(channel_id))?.has(req.new_moderator_id)) {
+    const new_moderator_id: Snowflake = Array.from(user_ids.values())![0]!;
+
+    if ((await this.server.db.getChannelModerators(channel_id))?.has(new_moderator_id)) {
       return failure('Already moderator');
     }
 
@@ -714,7 +727,7 @@ export class ClientConnection {
 
     const username: string = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
     if (username === 'Unknown') {
-      console.error('ERROR - MakeModeratorRequest had Unknown executor?!');
+      console.error('ERROR - MakeModeratorRequest had ' + this.currentUserID.toString() + ' executor?!');
     }
 
     for (const client of Array.from(this.server.connectedClients)) {
@@ -723,11 +736,9 @@ export class ClientConnection {
         client.currentUserID !== this.currentUserID &&
         channelParticipants.has(client.currentUserID)
       ) {
-        const channelname = await this.server.db.getChannelDisplay(channel_id);
+        const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
-        const newModeratorName = await this.server.db.getUsername(req.new_moderator_id);
-        assert(channelname !== undefined);
-        assert(newModeratorName !== undefined);
+        const newModeratorName = (await this.server.db.getUsername(new_moderator_id)) || 'Unknown';
         client.sendNotification('newModerator', {
           author: username,
           channel_id: channel_id,
@@ -738,7 +749,7 @@ export class ClientConnection {
       }
     }
 
-    await this.server.db.addModeratorToChannel(req.new_moderator_id, channel_id);
+    await this.server.db.addModeratorToChannel(new_moderator_id, channel_id);
 
     return success(undefined);
   }
@@ -958,7 +969,7 @@ export class ClientConnection {
     if (this.currentUserID !== null) {
       return failure('Already logged in');
     }
-    const userExists = (await this.server.db.getUserByEmail(req.email)) !== undefined;
+    const userExists = (await this.server.db.getUserByEmail(req.email)) !== 0n;
     if (userExists) {
       return failure('Email already registered');
     }
@@ -1175,10 +1186,11 @@ export class ClientConnection {
   /**
    * Given a ChannelIdentifier from a Client Request, find the Channel Snowflake it refers to
    * @param identifier ChannelIdentifier that can be a string or a Snowflake itself
+   * @returns A set of matching Channels
    * @author Tom
    */
-  private async SnowflakeFromChannelIdentifier(identifier: ChannelIdentifier): Promise<Snowflake> {
-    if (this.currentUserID === null) return 0n;
+  private async SnowflakeFromChannelIdentifier(identifier: ChannelIdentifier): Promise<Set<Snowflake>> {
+    if (this.currentUserID === null) return new Set<Snowflake>();
     // Try to cast it as BigInt, and if it failed, assume a String was given
     let snowflakeID: Snowflake = 0n;
     try {
@@ -1186,16 +1198,74 @@ export class ClientConnection {
     } catch {
       snowflakeID = 0n;
     }
-    if (snowflakeID === 0n || !(await this.server.db.channelExists(snowflakeID))) {
+    if (snowflakeID !== 0n && (await this.server.db.channelExists(snowflakeID))) {
+      return new Set([snowflakeID]);
+    } else {
       // Search for a matching ChannelDisplayname in the Joined Channels of the User
       // This assumes that there are no multiple Joined Channels with the same Name!
       const possibleChannelIDs = (await this.server.db.getPermissions(this.currentUserID))!;
+      const matchingChannels: Set<Snowflake> = new Set();
       for (const channelID of possibleChannelIDs) {
         if (identifier === (await this.server.db.getChannelDisplay(channelID))) {
-          return channelID;
+          matchingChannels.add(channelID);
         }
       }
+      return matchingChannels;
     }
-    return snowflakeID;
+  }
+
+  /**
+   * Given a UserIdentifier from a Client Request, and find the User Snowflake it refers to
+   * @param identifier UserIdentifier that can be a string (translates username and email) or a Snowflake itself
+   * @param in_channel [OPTIONAL] If the User should be in this Channel
+   * @returns A set of matching Users
+   * @author Tom
+   */
+  private async SnowflakeFromUserIdentifier(
+    identifier: UserIdentifier,
+    in_channel?: Snowflake,
+  ): Promise<Set<Snowflake>> {
+    let snowflakeID: Snowflake = 0n;
+    // We first try to cast it as a Snowflake
+    // If the cast succeeds, and the User with that ID exists, We got'm
+    try {
+      snowflakeID = BigInt(identifier);
+    } catch {
+      snowflakeID = 0n;
+    }
+    if (
+      snowflakeID !== 0n &&
+      (await this.server.db.userExists(snowflakeID)) &&
+      (in_channel === undefined || (await this.server.db.hasPermission(snowflakeID, in_channel)))
+    ) {
+      return new Set([snowflakeID]);
+    }
+    const mailorname: string = identifier.toString();
+    // Welp; Maybe they typed the Email of a User in that Channel
+    // A valid Email should contain an @
+    // Emails are UNIQUE
+    if (mailorname.includes('@')) {
+      snowflakeID = await this.server.db.getUserByEmail(mailorname);
+      if (
+        snowflakeID !== 0n &&
+        (in_channel === undefined || (await this.server.db.hasPermission(snowflakeID, in_channel)))
+      ) {
+        return new Set([snowflakeID]);
+      }
+    }
+    // It should be a Username
+    if (in_channel === undefined) {
+      console.error('ERROR - Tried to search User on Username without Channel.');
+      return new Set();
+    } else {
+      const possibleUserIDs = (await this.server.db.getChannelParticipants(in_channel))!;
+      const matchingUsers = new Set<Snowflake>();
+      for (const userID of possibleUserIDs) {
+        if ((await this.server.db.getUsername(userID)) === mailorname) {
+          matchingUsers.add(userID);
+        }
+      }
+      return matchingUsers;
+    }
   }
 }
