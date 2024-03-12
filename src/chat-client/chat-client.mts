@@ -31,7 +31,7 @@ import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
-import { EventEmitter } from 'node:events';
+import { setUpLoadingBar } from '../compression/Huffcompression-use.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -474,7 +474,7 @@ async function sortRequest(inputRequest: string) {
         const filepath = inputRequest.split(' ')[1] ?? '';
         const filename = basename(filepath);
         try {
-          const text = await fileToString(filepath);
+          const text = await fileToString(filepath ?? '');
           const compressed = doCompression(text);
           const bits = compressed[0];
           const bitLength = compressed[1];
