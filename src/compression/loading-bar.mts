@@ -21,7 +21,7 @@ export function setUpLoadingBar() {
 
   // Currently not in use
   loadingProgressEmitter.on('end', () => {
-    process.stdout.write('\r[' + '*'.repeat(20) + ']' + '   ' + `%100`);
+    process.stdout.write('\r[' + '*'.repeat(20) + ']' + '   ' + `%100  `);
   });
 
   loadingProgressEmitter.on('rate', (rate) => {
