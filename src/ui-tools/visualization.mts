@@ -4,8 +4,6 @@
 import { Channel } from '../chat-server/channel.mjs';
 import {
   createFileMessageInColorStyle,
-  createJoinRequestRejectedInColorStyle,
-  createPersonalJoinRequestRejectedInColorStyle,
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printBanInColorStyle,
@@ -146,6 +144,36 @@ export function printJoinRequestAccepted(
   console.log(string);
 }
 
+export function printJoinRequestRejected(
+  channelName: string,
+  channelID: Snowflake,
+  channelIndex: number,
+  joiningName: string,
+  rejectingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const string =
+    getPrintInColorStyleFormat(rejectingName, 'cyan', 'bold') +
+    ' rejected the joinrequest of ' +
+    getPrintInColorStyleFormat(joiningName, 'red', 'bold') +
+    ' in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
+}
+
+export function printPersonalJoinRequestRejected(channelName: string, channelID: Snowflake) {
+  const string =
+    'Your joinrequest to ' +
+    getPrintInColorStyleFormat(channelName, 'red', 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall') +
+    ' has been rejected.';
+  console.log(string);
+}
+
 /*
  *  This function creates an overview of all messages in a certain channel in the console.
  */
@@ -199,27 +227,6 @@ export function printReceivedJoinRequest(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createJoinRequestInColorStyle(channelName, channelID, color, 'underline', JoiningEmail);
-}
-
-export function printJoinRequestRejected(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  JoiningEmail: Snowflake,
-  rejectingName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
-  createJoinRequestRejectedInColorStyle(channelName, channelID, color, 'underline', JoiningEmail, rejectingName);
-}
-export function printPersonalJoinRequestRejected(
-  channelName: string,
-  channelID: Snowflake,
-  JoiningEmail: Snowflake,
-  rejectingName: string,
-) {
-  //const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  createPersonalJoinRequestRejectedInColorStyle(channelName, channelID, 'underline', JoiningEmail, rejectingName);
 }
 
 export function printBan(

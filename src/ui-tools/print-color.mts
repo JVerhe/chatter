@@ -129,40 +129,6 @@ export function createJoinRequestInColorStyle(
   );
 }
 
-export function createJoinRequestRejectedInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  joiningEmail: Snowflake,
-  rejectingName: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${rejectingName} ${'rejected'} ${joiningEmail} ${'to join in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
-      'reset',
-    )}${' (channel ID ' + channelID + ')'}`,
-  );
-}
-export function createPersonalJoinRequestRejectedInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  style: string,
-  joiningEmail: Snowflake,
-  rejectingName: string,
-) {
-  const selectedColor = colors.get('red') || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${rejectingName} ${'rejected your request to join in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
-      'reset',
-    )}${' (channel ID ' + channelID + ')'}`,
-  );
-}
-
 export function printUsersColorStyle(
   emails: Snowflake[],
   names: string[],
