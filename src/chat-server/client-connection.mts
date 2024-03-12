@@ -1186,7 +1186,7 @@ export class ClientConnection {
     } catch {
       snowflakeID = 0n;
     }
-    if (snowflakeID === 0n) {
+    if (snowflakeID === 0n || !(await this.server.db.channelExists(snowflakeID))) {
       // Search for a matching ChannelDisplayname in the Joined Channels of the User
       // This assumes that there are no multiple Joined Channels with the same Name!
       const possibleChannelIDs = (await this.server.db.getPermissions(this.currentUserID))!;
