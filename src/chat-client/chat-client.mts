@@ -31,6 +31,7 @@ import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { EventEmitter } from 'node:events';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -491,7 +492,8 @@ async function sortRequest(inputRequest: string) {
             }
           }
         } catch (error) {
-          console.log('> Something went wrong, try checking if your filepath is correct.');
+          console.log(error);
+          // console.log('> Something went wrong, try checking if your filepath is correct.');
         }
         break;
       }
