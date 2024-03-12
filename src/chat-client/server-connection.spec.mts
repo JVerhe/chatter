@@ -25,6 +25,7 @@ import {
 } from '../protocol/proto.mjs';
 import type { z } from 'zod';
 import { generateSnowflake } from '../protocol/common.mjs';
+import { decode, encode } from 'cborg';
 
 function connectMock(url: string, notification: NotificationHandler): Promise<[ServerConnection, MockWebSocket]> {
   return new Promise((resolve, _reject) => {
@@ -40,7 +41,7 @@ function receiveJson(serverSock: MockWebSocketServer) {
     serverSock.on('connection', (ws) => {
       ws.on('message', (data) => {
         if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';
-        const json: unknown = JSON.parse(data.toString('utf-8'));
+        const json: unknown = decode(data);
         resolve(json);
       });
     });
@@ -58,8 +59,7 @@ function parseRequest<T>(req_obj: unknown, req_schema: z.ZodType<T>): [ClientReq
 }
 
 function sendResponse<T>(sock: MockWebSocket, id: number, resp: Response<T>) {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-  sock.receive(JSON.stringify({ id, ...resp }, (key, val) => (typeof val === 'bigint' ? val.toString() : val)));
+  sock.receive(Buffer.from(encode({ id, ...resp })));
 }
 
 describe('ServerConnection', () => {
@@ -95,7 +95,7 @@ describe('ServerConnection', () => {
     // expect(request.email).toEqual(testEmail);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await loggedOut;
   });
   it('signUp', async () => {
@@ -132,7 +132,7 @@ describe('ServerConnection', () => {
     // expect(request.email).toEqual(testEmail);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await signedUp;
   });
   it('lookupMessages', async () => {
@@ -150,7 +150,7 @@ describe('ServerConnection', () => {
     // expect(request.date).toEqual(date.getTime());
 
     const response: ServerResponse = { status: 'success', id: req.id, response: [] };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     expect(await lookedUp).toMatchObject({ status: 'success', response: [] });
   });
   it('sendMessage', async () => {
@@ -167,7 +167,7 @@ describe('ServerConnection', () => {
     expect(request.channel_id).toEqual(serverConnection.activeChannel);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await sent;
   });
   it('createChannel', async () => {
@@ -204,7 +204,7 @@ describe('ServerConnection', () => {
     expect(request.channel_id).toEqual(channelId);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await joinRequest;
   });
   it('channelJoin', async () => {
@@ -221,7 +221,7 @@ describe('ServerConnection', () => {
     expect(request.channel_id).toEqual(channelId);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await join;
   });
   it('channelLeave', async () => {
@@ -241,7 +241,7 @@ describe('ServerConnection', () => {
     expect(request.channel_id).toEqual(channelId);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await left;
   });
   // it('channelSwitch', async () => {
@@ -260,7 +260,7 @@ describe('ServerConnection', () => {
   //   expect(request.channel_id).toEqual(42);
 
   //   const response: ServerResponse = { status: 'success', id: req.id };
-  //   mockWs.receive(JSON.stringify(response));
+  //   mockWs.receive(Buffer.from(encode(response)));
   //   await switched;
   // });
   it('sendText', async () => {
@@ -271,20 +271,20 @@ describe('ServerConnection', () => {
     const [serverConnection, mockWs] = await connectMock('ws://sendText', (_notification) => {});
     serverConnection.currentUserID = testEmail;
     serverConnection.activeChannel = generateSnowflake();
-    const switched = serverConnection.sendText('hello.txt', [], 0, []);
+    const switched = serverConnection.sendText('hello.txt', new Uint8Array([]), 0, []);
     const json = await jsonPromise;
     // console.log(json);
     const [req, request] = parseRequest(json, SentFileRequest);
 
     // expect(request.email).toEqual(testEmail);
     expect(request.bitLength).toEqual(0);
-    expect(request.bitsToNumbers).toEqual([]);
+    expect(request.bits).toEqual(new Uint8Array([]));
     expect(request.filename).toEqual('hello.txt');
     expect(request.frequencyTable).toEqual([]);
     expect(request.channel_id).toEqual(serverConnection.activeChannel);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await switched;
   });
   it('askText', async () => {
@@ -304,7 +304,7 @@ describe('ServerConnection', () => {
     expect(request.message_id).toEqual(textId);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await switched;
   });
   // it('channelActive', async () => {
@@ -322,7 +322,7 @@ describe('ServerConnection', () => {
   //   expect(request.email).toEqual(testEmail);
 
   //   const response: ServerResponse = { status: 'success', id: req.id };
-  //   mockWs.receive(JSON.stringify(response));
+  //   mockWs.receive(Buffer.from(encode(response)));
   //   await switched;
   // });
   it('channelAlive', async () => {
@@ -341,7 +341,7 @@ describe('ServerConnection', () => {
     expect(request.channel_id).toEqual(channelId);
 
     const response: ServerResponse = { status: 'success', id: req.id };
-    mockWs.receive(JSON.stringify(response));
+    mockWs.receive(Buffer.from(encode(response)));
     await switched;
   });
 });

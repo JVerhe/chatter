@@ -32,4 +32,5 @@ export function writeToNewFile(directory: PathOrFileDescriptor, filename: string
   }
 
   writeFileSync(newFilePath, text);
+  return newFilePath;
 }

@@ -42,6 +42,7 @@ import {
   ShowParticipantsResponse,
   SignUpResponse,
   type IServerResponses,
+  encodedFile,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -50,6 +51,7 @@ import Debug from 'debug';
 import assert from 'assert';
 import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { type Snowflake } from '../protocol/common.mjs';
+import { decode, encode } from 'cborg';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -80,7 +82,7 @@ export class ClientConnection {
     // debug('Received raw message %o', data);
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs Buffer';
-      const json: unknown = JSON.parse(data.toString('utf-8'));
+      const json: unknown = decode(data);
       const { method, id, request } = ClientRequest.parse(json);
       // debug('Received request with method %s', req.method);
       // debug('JSON object: %o', json);
@@ -934,7 +936,7 @@ export class ClientConnection {
     const id = await this.server.db.sendFileMessage(
       this.currentUserID,
       currentChannel,
-      Uint8Array.from(req.bitsToNumbers),
+      Uint8Array.from(req.bits),
       req.bitLength,
       req.frequencyTable,
       req.filename,
@@ -972,15 +974,11 @@ export class ClientConnection {
   }
 
   // returnt boolean om te testen
-  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest): Promise<Response<unknown>> {
+  async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest): Promise<Response<encodedFile>> {
     if (this.currentUserID === null) {
       return failure('Login required');
     }
     // debug('Received ask file request: %o', req);
-    const message = await this.server.db.getFileFromDatabase(req.message_id);
-    if (message === undefined) {
-      return failure('File does not exist');
-    }
     const fileAsMessage = await this.server.db.getMessage(req.message_id);
     if (fileAsMessage === undefined) {
       return failure('File does not exist');
@@ -990,8 +988,18 @@ export class ClientConnection {
     if (!(await this.server.db.hasPermission(this.currentUserID, fileAsMessage.channelID))) {
       return failure('No permission');
     }
+    const message = await this.server.db.getFileFromDatabase(req.message_id);
+    if (!message) {
+      return failure('File does not exist');
+    }
+    const [data, data_length, frequency_table, file_name] = message;
 
-    return success(message);
+    return success({
+      data,
+      data_length,
+      file_name,
+      frequency_table,
+    });
   }
   /**
    * Verwerkt DeleteRequest:
@@ -1025,7 +1033,7 @@ export class ClientConnection {
   sendResponse<T>(id: number, r: Response<T>) {
     const response: ServerResponse | ServerError = { id, ...r };
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    this.ws.send(JSON.stringify(response, (key, value) => (typeof value === 'bigint' ? value.toString() : value)));
+    this.ws.send(Buffer.from(encode(response)));
   }
 
   sendNotification<K extends keyof IServerNotifications>(
@@ -1037,7 +1045,7 @@ export class ClientConnection {
       notification,
     };
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    this.ws.send(JSON.stringify(notif, (key, value) => (typeof value === 'bigint' ? value.toString() : value)));
+    this.ws.send(Buffer.from(encode(notif)));
   }
 
   /**

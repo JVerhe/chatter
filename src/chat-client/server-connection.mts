@@ -19,6 +19,7 @@ import {
   ShowParticipantsResponse,
   SignUpResponse,
   CreateChannelResponse,
+  encodedFile,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -26,6 +27,7 @@ import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
 import Debug from 'debug';
 import { z } from 'zod';
 import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
+import { decode, encode } from 'cborg';
 const debug = Debug('ServerConnection');
 
 // Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
@@ -70,9 +72,8 @@ export class ServerConnection {
     obj: IClientRequests[T],
   ): Promise<Response<IServerResponses[T]>> {
     const request: ClientRequest = { method: req, id: this.messageId++, request: obj };
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    const msg = JSON.stringify(request, (key, value) => (typeof value === 'bigint' ? value.toString() : value));
-    this.ws.send(Buffer.from(msg, 'utf-8'));
+    const msg = encode(request);
+    this.ws.send(Buffer.from(msg));
     return new Promise((resolve, _reject) => {
       const timeoutHandle = setTimeout(() => {
         if (this.pendingResponses.has(request.id)) {
@@ -233,14 +234,14 @@ export class ServerConnection {
 
   async sendText(
     filename: string,
-    bitsToNumbers: number[],
+    bits: Uint8Array,
     bitLength: number,
     frequencyTable: [string, number][],
   ): Promise<Response<Snowflake>> {
     if (this.activeChannel) {
       const req = {
         filename,
-        bitsToNumbers,
+        bits,
         bitLength,
         frequencyTable,
         channel_id: this.activeChannel,
@@ -250,7 +251,7 @@ export class ServerConnection {
       return { status: 'failed', pretty_error: 'no active channel' };
     }
   }
-  async askText(message_id: Snowflake): Promise<Response<unknown>> {
+  async askText(message_id: Snowflake): Promise<Response<encodedFile>> {
     const req = {
       message_id,
       email: String(this.currentUserID),
@@ -310,7 +311,7 @@ export class ServerConnection {
   handleServerMessage(data: RawData) {
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';
-      const json: unknown = JSON.parse(data.toString('utf-8'));
+      const json: unknown = decode(data);
 
       const msg = ServerMessage.parse(json);
       if ('id' in msg) {

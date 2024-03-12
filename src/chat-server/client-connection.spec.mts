@@ -520,7 +520,7 @@ describe('Sending a file', () => {
     const sendfile: SentFileRequest = {
       channel_id,
       filename: 'test.txt',
-      bitsToNumbers: [1],
+      bits: new Uint8Array([1]),
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
@@ -537,7 +537,7 @@ describe('Sending a file', () => {
     const sendfile: SentFileRequest = {
       channel_id: generateSnowflake(),
       filename: 'test.txt',
-      bitsToNumbers: [1],
+      bits: new Uint8Array([1]),
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };

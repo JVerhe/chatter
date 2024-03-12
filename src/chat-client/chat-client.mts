@@ -28,6 +28,7 @@ import {
   printUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
+import { basename } from 'node:path';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -325,15 +326,14 @@ async function sortRequest(inputRequest: string) {
       }
       case '/sendfile': {
         const filepath = inputRequest.split(' ')[1] ?? '';
-        const filename = (filepath ?? '').split('/')[(filepath ?? '').split('/').length - 1] ?? '';
+        const filename = basename(filepath);
         try {
-          const text = await fileToString(filepath ?? '');
+          const text = await fileToString(filepath);
           const compressed = doCompression(text);
           const bits = compressed[0];
-          const bitsToNumbers: number[] = Array.from(bits, (byte) => byte);
           const bitLength = compressed[1];
           const frequencyTable = compressed[2];
-          const resp = await conn.sendText(filename, bitsToNumbers, bitLength, frequencyTable);
+          const resp = await conn.sendText(filename, bits, bitLength, frequencyTable);
           if (resp.status === 'success') {
             console.log('> Sent file');
           } else if (resp.status === 'failed') {
@@ -354,8 +354,11 @@ async function sortRequest(inputRequest: string) {
         const id = BigInt(inputRequest.split(' ')[1] || 0n);
         const resp = await conn.askText(id);
         if (resp.status === 'success') {
-          // TODO
-          // console.log('> Logged in successfully');
+          console.log('File received');
+          const { data, data_length, file_name, frequency_table } = resp.response;
+          const [text, _] = doDecompression(data, data_length, frequency_table);
+          const path = writeToNewFile('./', file_name, text);
+          console.log('Saved file to %s', path);
         } else if (resp.status === 'failed') {
           if (resp.pretty_error === 'Login required') {
             console.error('> Failed to access file, please login first');
@@ -364,7 +367,7 @@ async function sortRequest(inputRequest: string) {
           } else if (resp.pretty_error === 'No permission') {
             console.error('> You do not have permission to access this file');
           } else {
-            console.error('> Failed to lookup file');
+            console.error('> Failed to lookup file, %s', resp.pretty_error);
           }
         }
         break;
@@ -487,7 +490,7 @@ async function sortRequest(inputRequest: string) {
       }
     }
   } catch (e) {
-    console.error('> Invalid command');
+    console.error('> Internal error, %s', e);
   }
 }
 
