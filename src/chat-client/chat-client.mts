@@ -28,6 +28,7 @@ import {
   printUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
+import { EventEmitter } from 'node:events';
 export const debug = Debug('chatter:ChatClient');
 
 function printHelpMessage() {
@@ -346,7 +347,8 @@ async function sortRequest(inputRequest: string) {
             }
           }
         } catch (error) {
-          console.log('> Something went wrong, try checking if your filepath is correct.');
+          console.log(error);
+          // console.log('> Something went wrong, try checking if your filepath is correct.');
         }
         break;
       }

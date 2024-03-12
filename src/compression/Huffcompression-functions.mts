@@ -1,6 +1,7 @@
 // @author Thomas Borry, Florian De Smedt
 // 2023-11-18
 
+import type { EventEmitter } from 'node:stream';
 import { modifyBytes, readBytes } from './byte-operations.mjs';
 import { Node } from './node.mjs';
 
@@ -125,7 +126,7 @@ export function createByteStream(
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
       const progress_print: string = progress_mark2.toFixed(0);
-      process.stdout.write(' - ' + progress_print + '%');
+      // process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
     progress++;

@@ -26,6 +26,7 @@ import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
 import Debug from 'debug';
 import { z } from 'zod';
 import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
+import type { EventEmitter } from 'node:stream';
 const debug = Debug('ServerConnection');
 
 // Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
