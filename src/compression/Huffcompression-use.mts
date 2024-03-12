@@ -78,9 +78,11 @@ export function doDecompression(
   return [message, compressionRate];
 }
 
+/**
+ * Set up a loadingbar for the compression
+ */
 export function setUpLoadingBar() {
   const loadingProgressEmitter = new EventEmitter();
-
   let progress = 1;
 
   loadingProgressEmitter.on('load', () => {
@@ -99,13 +101,14 @@ export function setUpLoadingBar() {
     process.stdout.write('[' + ' '.repeat(20) + ']');
   });
 
+  // Currently not in use
   loadingProgressEmitter.on('end', () => {
     progress = 0;
     console.log('\n> Transfering File...');
   });
 
   loadingProgressEmitter.on('rate', (rate) => {
-    console.log('> Transfered the file with compression rate ' + rate);
+    console.log('\n> Transfered the file with compression rate ' + rate);
   });
 
   return loadingProgressEmitter;
