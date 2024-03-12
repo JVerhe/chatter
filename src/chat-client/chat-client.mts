@@ -28,7 +28,10 @@ import {
   printUnBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
+import { Snowflake } from '../protocol/common.mjs';
 export const debug = Debug('chatter:ChatClient');
+
+const mutedChannels: bigint[] = new Array<bigint>();
 
 function printHelpMessage() {
   const message = readFileSync('src/chat-client/help.txt', 'utf-8');
@@ -469,6 +472,11 @@ async function sortRequest(inputRequest: string) {
             console.log('> Failed to remove messages');
           }
         }
+        break;
+      }
+      case '/muteChannel': {
+        const channelID = BigInt(inputRequest.split(' ')[1] || 0n);
+        mutedChannels.add(channelID);
         break;
       }
       // The first word does not match any of the previous commands
