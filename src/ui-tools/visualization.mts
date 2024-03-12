@@ -10,7 +10,6 @@ import {
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printBanInColorStyle,
-  printMakeModeratorInColorStyle,
   printMessageInColorStyle,
   printRemoveMessagesInColorStyle,
   printUnBanInColorStyle,
@@ -204,7 +203,15 @@ export function printMakeModerator(
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
-  printMakeModeratorInColorStyle(channelName, channelID, color, 'underline', newModerator, acceptingName);
+  const string =
+    getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
+    ' made ' +
+    getPrintInColorStyleFormat(newModerator, 'green', 'bold') +
+    ' a moderator in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
 }
 
 export function printBan(

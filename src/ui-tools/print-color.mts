@@ -205,24 +205,6 @@ export function printUsersColorStyle(
   }
 }
 
-export function printMakeModeratorInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  newModerator: string,
-  acceptinName: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${acceptinName} ${'made'} ${newModerator} ${'a moderator in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
-      'reset',
-    )}${' (channel ID ' + channelID + ')'}`,
-  );
-}
-
 export function printBanInColorStyle(
   channelName: string,
   channelID: Snowflake,

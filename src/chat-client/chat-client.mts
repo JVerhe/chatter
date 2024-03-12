@@ -460,41 +460,44 @@ async function sortRequest(inputRequest: string) {
 
           const resp = await conn.makeModerator(user_identifier, channel_identifier);
           if (resp.status === 'success') {
-            console.log('> %s is now a moderator.', user_identifier);
+            console.log("> '%s' is now a moderator.", user_identifier);
           } else if (resp.status === 'failed') {
             if (resp.pretty_error === 'Login required') {
-              console.error('> Failed to make %s a moderator, please login first', user_identifier);
+              console.error(
+                "> Failed to make '%s' a moderator. Please use the command /login or /signup to create an account.",
+                user_identifier,
+              );
             } else if (resp.pretty_error === 'Channel argument needed') {
               console.error(
-                '> Failed to make %s a moderator. Use this command in a channel or supply a channel identifier.',
+                "> Failed to make '%s' a moderator. Use this command in a channel or supply a channel identifier.",
                 user_identifier,
               );
             } else if (resp.pretty_error === 'Invalid channel id') {
-              console.error('> Failed to make %s a moderator. The given channel does not exist.', user_identifier);
+              console.error("> Failed to make '%s' a moderator. The given channel does not exist.", user_identifier);
             } else if (resp.pretty_error === 'Multiple channels selected') {
-              console.error('> Failed to make %s a moderator. There are multiple channels that can be selected.');
+              console.error("> Failed to make '%s' a moderator. There are multiple channels that can be selected.");
             } else if (resp.pretty_error === 'Not a moderator') {
               console.error(
-                '> Failed to make %s a moderator, you have to be a moderator to use this command',
+                "> Failed to make '%s' a moderator. You have to be a moderator to use this command",
                 user_identifier,
               );
             } else if (resp.pretty_error === 'New moderator not in channel') {
               console.error(
-                '> Failed to make %s a moderator. The user is not a member of this channel.',
+                "> Failed to make '%s' a moderator. The user is not a member of this channel.",
                 user_identifier,
               );
             } else if (resp.pretty_error === 'Multiple users selected') {
               console.error(
-                '> Failed to make %s a moderator. There are multiple users that are selected.',
+                "> Failed to make '%s' a moderator. There are multiple users that are selected.",
                 user_identifier,
               );
             } else if (resp.pretty_error === 'Already moderator') {
               console.error(
-                '> Failed to make %s a moderator. The user is already a moderator of this channel.',
+                "> Failed to make '%s' a moderator. The user is already a moderator of this channel.",
                 user_identifier,
               );
             } else {
-              console.log('> Failed to make %s a moderator', user_identifier);
+              console.log("> Failed to make '%s' a moderator.", user_identifier);
             }
           }
         }

@@ -731,11 +731,7 @@ export class ClientConnection {
     }
 
     for (const client of Array.from(this.server.connectedClients)) {
-      if (
-        client.currentUserID !== null &&
-        client.currentUserID !== this.currentUserID &&
-        channelParticipants.has(client.currentUserID)
-      ) {
+      if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
         const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         const newModeratorName = (await this.server.db.getUsername(new_moderator_id)) || 'Unknown';
