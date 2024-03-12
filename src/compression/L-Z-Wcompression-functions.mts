@@ -327,7 +327,7 @@ export function doAlt1ArrayCompression(message: string, dictionary: Map<string, 
     let substring = message.charAt(position).concat(message.charAt(position + 1));
     position++;
 
-    while (dictionary.has(substring) && position < end - 1) {
+    while (dictionary.has(substring) && position < end) {
       substring = substring.concat(message.charAt(position + 1));
       position++;
     }
@@ -337,6 +337,9 @@ export function doAlt1ArrayCompression(message: string, dictionary: Map<string, 
     dictionary.set(substring, nextNumber);
 
     nextNumber++;
+  }
+  if (position === end - 1) {
+    output.push(dictionary.get(message.charAt(end - 1))!);
   }
   return output;
 }*/
