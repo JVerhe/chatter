@@ -37,7 +37,8 @@ import {
   ChannelAliveRequest,
   ChannelAskToJoinRequest,
   ChannelAcceptRequest,
-  // ChannelSwitchRequest,
+  ChannelSwitchRequest,
+  ChannelSwitchResponse,
   CreateChannelResponse,
   ShowParticipantsResponse,
   SignUpResponse,
@@ -142,6 +143,12 @@ export class ClientConnection {
           this.sendResponse(id, resp);
           break;
         }
+        case 'channelSwitch': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onClientChannelSwitchRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
         case 'channelAlive': {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onClientChannelAliveRequest(ws, req);
@@ -212,6 +219,7 @@ export class ClientConnection {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onClientShowChannels(ws, req);
           this.sendResponse(id, resp);
+          break;
         }
       }
     } catch (e) {
@@ -693,6 +701,36 @@ export class ClientConnection {
     // this.currentEmail,
     // );
     return success(undefined);
+  }
+
+  /**
+   * Switch to another active Channel
+   */
+  async onClientChannelSwitchRequest(
+    _ws: IWebSocket,
+    req: ChannelSwitchRequest,
+  ): Promise<Response<ChannelSwitchResponse>> {
+    debug('Received ChannelSwitch request: %o', req);
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+    // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
+    const channel_ids: Set<Snowflake> = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_ids.size === 0) {
+      return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
+    }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+
+    if ((await this.server.db.getChannelBannedUsers(channel_id))?.has(this.currentUserID))
+      return failure('You are banned from this channel');
+    if (!(await this.server.db.getChannelParticipants(channel_id))?.has(this.currentUserID))
+      return failure('You are not in this channel');
+    if (channel_id === req.current_channel) return failure('Already in channel');
+
+    await this.sendLastMessages(channel_id, this.currentUserID);
+    return success({ channel_id: channel_id });
   }
 
   /**

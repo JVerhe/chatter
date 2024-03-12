@@ -11,7 +11,7 @@
 /acceptRequest <user> <?channel>            Accept the join request of this user in your active channel
 /rejectRequest <user> <?channel>            Reject the join request of this user in your active channel
 /leave                                      Leave your current active channel
-/switch <channelID/Name>                    Switch your current active channel
+/switch <channel>                           Switch your current active channel
 /active                                     View your current active channel
 /alive <channelID/Name>                     Check if there are still users in a channel
 /showParticipants <?channel>                Show all participants and their role in the channel.

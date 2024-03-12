@@ -257,18 +257,28 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/switch': {
-        const resp = await conn.channelSwitch(BigInt(inputRequest.split(' ')[1] || 0n));
+        // The User requests to change to the requested Channel
+        // Try for Channel Name or Channel Snowflake using ChannelIdentifier
+        const user_input = inputRequest.split(' ');
+        if (user_input.length !== 2) console.error('> Failed to switch channels. Please refer to a channel.');
+        const channel_identifier = user_input[1]!;
+
+        const resp = await conn.channelSwitch(channel_identifier);
         if (resp.status === 'success') {
           console.log('> Switched channel');
         } else if (resp.status === 'failed') {
           if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to switch channels, please login first');
+            console.error('> Failed to switch channels. Please /login or /signup first');
           } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to switch channels, please use a valid channel ID');
+            console.error('> Failed to switch channels. This channel does not exist.');
           } else if (resp.pretty_error === 'You are banned from this channel') {
-            console.error('> Failed to switch channels, you are banned from this channel');
+            console.error('> Failed to switch channels. You are banned from this channel.');
           } else if (resp.pretty_error === 'You are not in this channel') {
-            console.error('> Failed to switch channels, you are not in this channel');
+            console.error('> Failed to switch channels. You have not joined this channel.');
+          } else if (resp.pretty_error === 'Multiple channels selected') {
+            console.error('> Failed to switch channels. There are multiple channels with that identifier.');
+          } else if (resp.pretty_error === 'Already in channel') {
+            console.error('> Failed to switch channels. You are already in this channel.');
           } else {
             console.error('> Failed to switch channels');
           }

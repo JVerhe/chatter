@@ -22,6 +22,7 @@ import {
   ShowChannelsResponse,
   ChannelIdentifier,
   UserIdentifier,
+  ChannelSwitchResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -248,9 +249,16 @@ export class ServerConnection {
     }
   }
 
-  async channelSwitch(channel_id: Snowflake): Promise<ServerResponse> {
-    this.activeChannel = channel_id;
-    return Promise.resolve({ status: 'success', response: undefined });
+  async channelSwitch(channel_id: ChannelIdentifier): Promise<Response<ChannelSwitchResponse>> {
+    const req = {
+      channel_id: channel_id,
+      current_channel: this.activeChannel,
+    };
+    const resp = await this.sendRequest('channelSwitch', req);
+    if (resp.status === 'success') {
+      this.activeChannel = resp.response.channel_id;
+    }
+    return resp;
   }
 
   async sendText(

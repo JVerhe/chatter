@@ -91,10 +91,14 @@ export const ChannelLeaveRequest = z.object({
   channel_id: Snowflake,
 });
 
-// export const ChannelSwitchRequest = z.object({
-//   channel_id: z.number(),
-//   email: z.string(),
-// });
+export const ChannelSwitchRequest = z.object({
+  channel_id: ChannelIdentifier,
+  current_channel: Snowflake.nullable(),
+});
+export const ChannelSwitchResponse = z.object({
+  channel_id: Snowflake,
+});
+
 // export const ChannelActiveRequest = z.object({
 //   email: z.string(),
 // });
@@ -201,7 +205,7 @@ export type ChannelAskToJoinRequest = z.infer<typeof ChannelAskToJoinRequest>;
 export type ChannelAcceptRequest = z.infer<typeof ChannelAcceptRequest>;
 export type ChannelRejectRequest = z.infer<typeof ChannelRejectRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
-// export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
+export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
 // export type ChannelActiveRequest = z.infer<typeof ChannelActiveRequest>;
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 export type LookupRequest = z.infer<typeof LookupRequest>;
@@ -224,6 +228,7 @@ export type ShowParticipantsResponse = z.infer<typeof ShowParticipantsResponse>;
 export type ShowChannelsRequest = z.infer<typeof ShowChannelsRequest>;
 export type ShowChannelsResponse = z.infer<typeof ShowChannelsResponse>;
 export type CreateChannelResponse = z.infer<typeof CreateChannelResponse>;
+export type ChannelSwitchResponse = z.infer<typeof ChannelSwitchResponse>;
 
 export type IClientRequests = {
   [Prop in keyof Api]: Parameters<Api[Prop]>[0];
@@ -244,7 +249,7 @@ export interface Api {
   channelJoinRequest(req: ChannelAskToJoinRequest): void;
   channelAccept(req: ChannelAcceptRequest): void;
   channelReject(req: ChannelRejectRequest): void;
-  // channelSwitch(req: ChannelSwitchRequest): void;
+  channelSwitch(req: ChannelSwitchRequest): ChannelSwitchResponse;
   // channelActive(req: ChannelActiveRequest): void;
   channelAlive(req: ChannelAliveRequest): void;
 
@@ -289,7 +294,7 @@ export const respMap: RespMap = {
   channelAlive: [ChannelAliveRequest, z.void()],
   channelAccept: [ChannelAcceptRequest, z.void()],
   channelReject: [ChannelRejectRequest, z.void()],
-  // channelSwitch: [ChannelSwitchRequest, z.void()],
+  channelSwitch: [ChannelSwitchRequest, ChannelSwitchResponse],
   showChannels: [ShowChannelsRequest, ShowChannelsResponse],
 };
 
