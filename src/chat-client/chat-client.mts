@@ -27,11 +27,15 @@ import {
   printActiveChannel,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
+<<<<<<< HEAD
 import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { setUpLoadingBar } from '../compression/Huffcompression-use.mjs';
+=======
+import { setUpLoadingBar } from '../compression/loading-bar.mjs';
+>>>>>>> dd36d8f (pipeline fix)
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();

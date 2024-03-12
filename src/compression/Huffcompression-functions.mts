@@ -109,13 +109,12 @@ export function assignBits(
 export function createByteStream(
   inputstring: string,
   valueToBitRepresentation: Map<string, number[]>,
-  loadingBar: EventEmitter | undefined,
+  loadingBar?: EventEmitter,
 ): [Uint8Array, number] {
   const byteLength = 8;
   let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
   let bitStreamLength = 0;
   let progress = 1;
-  const logPercentageInterval = 0.05;
   const progressMark = 0.05;
   for (const char of inputstring) {
     const bitRepresentation = valueToBitRepresentation.get(char)!;
@@ -125,8 +124,6 @@ export function createByteStream(
     }
     if (progress / inputstring.length > progressMark) {
       // Give information about the compression proces
-      const progress_mark2 = progressMark * 100;
-      const progress_print: string = progress_mark2.toFixed(0);
       if (loadingBar !== undefined) {
         loadingBar.emit('load');
       }
