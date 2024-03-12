@@ -484,7 +484,8 @@ export class ClientConnection {
   }
 
   /**
-   * if this is the client's first joinedChannel, make this the active channel
+   * Accept the JoinRequest of the UserID to the ChannelID
+   * Add this User to the ChannelParticipants, remove them from JoinRequests, and Notify the Channel
    */
   async onClientChannelAcceptRequest(_ws: IWebSocket, req: ChannelAcceptRequest): Promise<Response<void>> {
     debug('Received ChannelAccept request: %o', req);
@@ -554,54 +555,73 @@ export class ClientConnection {
     }
   }
 
+  /**
+   * Reject the JoinRequest of the UserID to the ChannelID
+   * Remove them from JoinRequests, and Notify the Channel
+   */
   async onClientChannelRejectRequest(ws: IWebSocket, req: ChannelRejectRequest): Promise<Response<void>> {
+    debug('Received ChannelReject request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
-    } else if (req.channel_id < 0) {
+    }
+    // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
+    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_ids.size === 0) {
       return failure('Invalid channel id');
-    } else if (!(await this.server.db.channelExists(req.channel_id))) {
-      return failure('Invalid channel id');
-    } else if (!(await this.server.db.hasJoinRequest(req.joining_id, req.channel_id))) {
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
+    }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+
+    // Translate the User Input to the corresponging User
+    const user_ids = await this.SnowflakeFromUserIdentifier(
+      req.joining_id,
+      await this.server.db.getChannelJoinRequests(channel_id),
+    );
+    if (user_ids.size === 0) {
+      return failure('No join requested');
+    } else if (user_ids.size >= 2) {
+      return failure('Multiple users selected');
+    }
+    const joining_id: Snowflake = Array.from(user_ids.values())![0]!;
+
+    if (!(await this.server.db.hasJoinRequest(joining_id, channel_id))) {
       return failure('Invalid email');
-    } /* else if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(req.activeEmail)) {
-      this.sendResponse(req.id, 'moderator_required');
-      return;
-      
-    } */ else if ((await this.server.db.getChannelParticipants(req.channel_id))?.has(req.joining_id)) {
+    } else if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
+      // You need Moderation-permissions to Accept and Reject joinRequests
+      return failure('Moderator required');
+    } else if ((await this.server.db.getChannelParticipants(channel_id))?.has(joining_id)) {
       return failure('Already in channel');
     }
+
     // remove Join Request van User en Channel
-    const bool = this.server.db.removeBothJoinRequests(req.channel_id, req.joining_id);
-    if (!bool) {
-      return failure('Invalid email');
-    }
+    const result = await this.server.db.removeBothJoinRequests(channel_id, joining_id);
+    if (!result) return failure('Invalid email');
+
     // Succesvolle remove
     // this.sendResponse(req.id, 'reject_success');
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') {
       return failure('Invalid channel id');
     }
-    const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-    assert(channelname !== undefined);
 
-    const rejectingName = await this.server.db.getUsername(this.currentUserID);
-    assert(rejectingName !== undefined);
+    const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+    const rejectingName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    const joiningName = (await this.server.db.getUsername(joining_id)) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         client.sendNotification('newJoinRequestRejected', {
           channel_name: channelname,
-          channel_id: req.channel_id,
+          channel_id: channel_id,
           channel_index: channels[0].indexOf(channelname),
-          joining_id: req.joining_id,
+          joiningName: joiningName,
           rejectingName: rejectingName,
         });
-      } else if (client.currentUserID === req.joining_id) {
+      } else if (client.currentUserID === joining_id) {
         client.sendNotification('newPersonalJoinRequestRejected', {
           channel_name: channelname,
-          channel_id: req.channel_id,
-          joining_id: req.joining_id,
-          rejectingName: rejectingName,
+          channel_id: channel_id,
         });
       }
     }

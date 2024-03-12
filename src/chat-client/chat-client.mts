@@ -198,23 +198,45 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/rejectRequest': {
-        const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
-        const joiningEmail = BigInt(inputRequest.split(' ')[2] || 0n);
-        const resp = await conn.channelRejectRequest(channel_id, joiningEmail);
+        // The User want de reject a JoinRequest
+        // See AcceptRequest
+        const user_input = inputRequest.split(' ');
+        if (user_input.length < 2 || user_input.length > 3) {
+          console.error('> Failed to reject join request. Please supply a User and optionally, a Channel.');
+        } else {
+          const user_identifier: string = user_input[1]!;
+          let channel_identifier: ChannelIdentifier | undefined = undefined;
+          if (user_input.length > 2 && user_input[2] !== '') {
+            channel_identifier = user_input[2];
+          }
 
-        if (resp.status === 'success') {
-          console.log('> Rejected join request');
-        } else if (resp.status === 'failed') {
-          if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to reject join request, please login first');
-          } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to reject join request, please use a valid channel ID');
-          } else if (resp.pretty_error === 'Invalid email') {
-            console.error('> Failed to reject join request, please use a valid email');
-          } else if (resp.pretty_error === 'Already in channel') {
-            console.error('> Failed to reject join request, this user is already in this channel');
-          } else {
-            console.error('> Failed to reject join request');
+          const resp = await conn.channelRejectRequest(user_identifier, channel_identifier);
+          if (resp.status === 'success') {
+            console.log('> Rejected join request');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              console.error('> Failed to reject join request, please login first');
+            } else if (resp.pretty_error === 'Channel argument needed') {
+              console.error(
+                '> Failed to reject join request. Use this command in a channel or supply a channel identifier.',
+              );
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              console.error('> Failed to reject join request, please use a valid channel ID');
+            } else if (resp.pretty_error === 'Multiple channels selected') {
+              console.error('> Failed to reject join request. There are multiple channels that can be selected.');
+            } else if (resp.pretty_error === 'Invalid email') {
+              console.error('> Failed to reject join request, please use a valid email');
+            } else if (resp.pretty_error === 'No join requested') {
+              console.error('> Failed to reject join request. There is no join request for this user.');
+            } else if (resp.pretty_error === 'Multiple users selected') {
+              console.error('> Failed to reject join request. There are multiple users about to be rejected.');
+            } else if (resp.pretty_error === 'Moderator required') {
+              console.error('> Failed to reject join request. You need to be a moderator in that channel.');
+            } else if (resp.pretty_error === 'user already in channel') {
+              console.error('> Failed to reject join request. The user is already in the channel.');
+            } else {
+              console.error('> Failed to reject join request');
+            }
           }
         }
         break;
@@ -727,13 +749,13 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
         notif.channel_name,
         notif.channel_id,
         notif.channel_index,
-        notif.joining_id,
+        notif.joiningName,
         notif.rejectingName,
       );
       restoreUserPrompt(prompt);
       break;
     case 'newPersonalJoinRequestRejected':
-      printPersonalJoinRequestRejected(notif.channel_name, notif.channel_id, notif.joining_id, notif.rejectingName);
+      printPersonalJoinRequestRejected(notif.channel_name, notif.channel_id);
       restoreUserPrompt(prompt);
       break;
     case 'newModerator':

@@ -84,8 +84,8 @@ export const ChannelAcceptRequest = z.object({
   joining_id: UserIdentifier,
 });
 export const ChannelRejectRequest = z.object({
-  channel_id: Snowflake,
-  joining_id: Snowflake,
+  channel_id: ChannelIdentifier,
+  joining_id: UserIdentifier,
 });
 export const ChannelLeaveRequest = z.object({
   channel_id: Snowflake,

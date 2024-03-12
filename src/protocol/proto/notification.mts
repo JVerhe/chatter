@@ -45,6 +45,24 @@ export const newJoinRequestAcceptedNotification = z.object({
 });
 export type newJoinRequestAcceptedNotification = z.infer<typeof newJoinRequestAcceptedNotification>;
 
+export const newJoinRequestRejectedNotification = z.object({
+  notification_kind: z.literal('newJoinRequestRejected'),
+  channel_id: Snowflake,
+  channel_name: z.string(),
+  channel_index: z.number(),
+  joiningName: z.string(),
+  rejectingName: z.string(),
+});
+
+export type newJoinRequestRejectedNotification = z.infer<typeof newJoinRequestRejectedNotification>;
+
+export const newPersonalJoinRequestRejectedNotification = z.object({
+  notification_kind: z.literal('newPersonalJoinRequestRejected'),
+  channel_id: Snowflake,
+  channel_name: z.string(),
+});
+export type newPersonalJoinRequestRejectedNotification = z.infer<typeof newPersonalJoinRequestRejectedNotification>;
+
 export const newModeratorNotification = z.object({
   notification_kind: z.literal('newModerator'),
   channel_id: Snowflake,
@@ -84,26 +102,6 @@ export const newRemoveMessagesNotification = z.object({
   removed: z.string(),
 });
 export type newRemoveMessagesNotification = z.infer<typeof newRemoveMessagesNotification>;
-
-export const newJoinRequestRejectedNotification = z.object({
-  notification_kind: z.literal('newJoinRequestRejected'),
-  channel_id: Snowflake,
-  channel_name: z.string(),
-  channel_index: z.number(),
-  joining_id: Snowflake,
-  rejectingName: z.string(),
-});
-
-export type newJoinRequestRejectedNotification = z.infer<typeof newJoinRequestRejectedNotification>;
-
-export const newPersonalJoinRequestRejectedNotification = z.object({
-  notification_kind: z.literal('newPersonalJoinRequestRejected'),
-  channel_id: Snowflake,
-  channel_name: z.string(),
-  joining_id: Snowflake,
-  rejectingName: z.string(),
-});
-export type newPersonalJoinRequestRejectedNotification = z.infer<typeof newPersonalJoinRequestRejectedNotification>;
 
 export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [
   NewMessageNotification,
