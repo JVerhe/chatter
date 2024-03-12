@@ -4,7 +4,6 @@
 import { Channel } from '../chat-server/channel.mjs';
 import {
   createFileMessageInColorStyle,
-  createJoinRequestAcceptedInColorStyle,
   createJoinRequestRejectedInColorStyle,
   createPersonalJoinRequestRejectedInColorStyle,
   createJoinRequestInColorStyle,
@@ -107,6 +106,46 @@ export function createParticipantsOverview(
   console.log('');
 }
 
+export function printMakeModerator(
+  channelName: string,
+  channelID: Snowflake,
+  channelIndex: number,
+  newModerator: string,
+  acceptingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const string =
+    getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
+    ' made ' +
+    getPrintInColorStyleFormat(newModerator, 'green', 'bold') +
+    ' a moderator in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
+}
+
+export function printJoinRequestAccepted(
+  channelName: string,
+  channelID: Snowflake,
+  channelIndex: number,
+  joiningName: string,
+  acceptingName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const string =
+    getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
+    ' accepted the joinrequest of ' +
+    getPrintInColorStyleFormat(joiningName, 'green', 'bold') +
+    ' in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
+}
+
 /*
  *  This function creates an overview of all messages in a certain channel in the console.
  */
@@ -162,17 +201,6 @@ export function printReceivedJoinRequest(
   createJoinRequestInColorStyle(channelName, channelID, color, 'underline', JoiningEmail);
 }
 
-export function printJoinRequestAccepted(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  JoiningEmail: Snowflake,
-  acceptingName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
-  createJoinRequestAcceptedInColorStyle(channelName, channelID, color, 'underline', JoiningEmail, acceptingName);
-}
 export function printJoinRequestRejected(
   channelName: string,
   channelID: Snowflake,
@@ -192,26 +220,6 @@ export function printPersonalJoinRequestRejected(
 ) {
   //const possibleColors = ['magenta', 'red', 'blue', 'green'];
   createPersonalJoinRequestRejectedInColorStyle(channelName, channelID, 'underline', JoiningEmail, rejectingName);
-}
-
-export function printMakeModerator(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  newModerator: string,
-  acceptingName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
-  const string =
-    getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
-    ' made ' +
-    getPrintInColorStyleFormat(newModerator, 'green', 'bold') +
-    ' a moderator in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
 }
 
 export function printBan(

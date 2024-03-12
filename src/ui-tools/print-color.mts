@@ -129,23 +129,6 @@ export function createJoinRequestInColorStyle(
   );
 }
 
-export function createJoinRequestAcceptedInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  joiningEmail: Snowflake,
-  acceptinName: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${acceptinName} ${'accepted'} ${joiningEmail} ${'to join in '}${selectedColor}${selectedStyle}${channelName}${colors.get(
-      'reset',
-    )}${' (channel ID ' + channelID + ')'}`,
-  );
-}
 export function createJoinRequestRejectedInColorStyle(
   channelName: string,
   channelID: Snowflake,
