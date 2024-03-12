@@ -481,7 +481,7 @@ async function sortRequest(inputRequest: string) {
           const frequencyTable = compressed[2];
           const resp = await conn.sendText(filename, bits, bitLength, frequencyTable);
           if (resp.status === 'success') {
-            console.log('> Sent file');
+            null;
           } else if (resp.status === 'failed') {
             if (resp.pretty_error === 'Login required') {
               console.error('> Failed to send file, please login first');
