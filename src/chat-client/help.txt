@@ -19,6 +19,8 @@
 /sendfile <filepath>                        Send an encoded file in your current active channel
 /askfile <fileID>                           Download a file from the current active channel with given ID
 /lookup <date>                              Get messages that were sent around the given date
+/muteChannel <channelID>                    Mutes the channel for this session
+/unmuteChannel <channelID>                  Unmetes the channel
 /makemoderator <channelID> <email>          Makes the given user moderator of the given channel (only moderators)
 /ban <channelID> <email>                    Removes user from the channel (only moderators)
 /unban <channelID> <email>                  Unbans a user (only moderators)

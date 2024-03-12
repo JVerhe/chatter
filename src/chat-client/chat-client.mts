@@ -475,8 +475,12 @@ async function sortRequest(inputRequest: string) {
       }
       case '/muteChannel': {
         const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
-        mutedChannels.add(channel_id);
-        console.log('> Muted Channel');
+        if (mutedChannels.has(channel_id)) {
+          console.error('> Failed to mute channel, channel was already  muted');
+        } else {
+          mutedChannels.add(channel_id);
+          console.log('> Temporarily muted channel');
+        }
         break;
       }
 
