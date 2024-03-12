@@ -6,36 +6,42 @@ import readline from 'node:readline';
  *    line 10-18 prints the possible commands automatically to the terminal
  *    line 22-34 is responsible for the autocompletion when only 1 suggestion is possible
  *    line 36-38 gives all the commands when multiple suggestions are possible
+ *
+ * TODO:
+ *  Arrow key bugs
  */
 export function startTabCompletion(rl: readline.Interface): void {
   process.stdin.on('keypress', (str, key) => {
-    const input = rl.line;
-    const autocompletions = completer(input);
-    const stopAutocompletions = !input.includes('/');
-
-    if (autocompletions[0]?.length === 1 && !stopAutocompletions) {
-      // Dimly write rest of command if 1 option left
-      const suggestion = String(autocompletions[0][0]);
-      const addition = suggestion.substring(input.length);
-      printAutocompletion(addition);
-    }
-
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    if (key.name === 'tab') {
-      rl.write(null, { name: 'backspace' });
-      const current = rl.line;
-      const completions = completer(rl.line);
-      const stopCompletions = current.includes(' ') || rl.line.length === 0; // Function can only autocomplete the command
-      if (completions[0]?.length === 1 && !stopCompletions) {
-        // Only 1 completion possible
-        const suggestion = String(completions[0][0]);
-        const addition = suggestion.substring(current.length);
+    if (key.name !== 'left' && key.name !== 'right') {
+      // Code for the autocompletion: avoid shenanigans when pressing left or right
+      const input = rl.line;
+      const autocompletions = completer(input);
+      const stopAutocompletions = !input.includes('/');
 
-        readline.cursorTo(process.stdout, current.length);
-        rl.write(addition);
-        rl.write(' ');
-      } else if (!stopCompletions) {
-        printSuggestions(completions[0]!);
+      if (autocompletions[0]?.length === 1 && !stopAutocompletions) {
+        // Dimly write rest of command if 1 option left
+        const suggestion = String(autocompletions[0][0]);
+        const addition = suggestion.substring(input.length);
+        printAutocompletion(addition);
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+      if (key.name === 'tab') {
+        rl.write(null, { name: 'backspace' });
+        const current = rl.line;
+        const completions = completer(rl.line);
+        const stopCompletions = current.includes(' ') || rl.line.length === 0; // Function can only autocomplete the command, not arguments
+        if (completions[0]?.length === 1 && !stopCompletions) {
+          // Only 1 completion possible: Fill in command
+          const suggestion = String(completions[0][0]);
+          const addition = suggestion.substring(current.length);
+          readline.cursorTo(process.stdout, current.length);
+          rl.write(addition);
+          rl.write(' ');
+        } else if (!stopCompletions) {
+          printSuggestions(completions[0]!);
+        }
       }
     }
   });
