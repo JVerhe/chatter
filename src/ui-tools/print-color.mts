@@ -154,24 +154,6 @@ export function printUsersColorStyle(
   }
 }
 
-export function printBanInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  ban: string,
-  acceptinName: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${acceptinName} ${'banned'} ${ban} ${'in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
-      ' (channel ID ' + channelID + ')'
-    }`,
-  );
-}
-
 export function printUnBanInColorStyle(
   channelName: string,
   channelID: Snowflake,

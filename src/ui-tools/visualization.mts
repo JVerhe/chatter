@@ -6,7 +6,6 @@ import {
   createFileMessageInColorStyle,
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
-  printBanInColorStyle,
   printMessageInColorStyle,
   printRemoveMessagesInColorStyle,
   printUnBanInColorStyle,
@@ -174,6 +173,35 @@ export function printPersonalJoinRequestRejected(channelName: string, channelID:
   console.log(string);
 }
 
+export function printBan(
+  channelName: string,
+  channelID: Snowflake,
+  channelIndex: number,
+  bannedName: string,
+  modName: string,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const string =
+    getPrintInColorStyleFormat(modName, 'cyan', 'bold') +
+    ' banned ' +
+    getPrintInColorStyleFormat(bannedName, 'red', 'bold') +
+    ' in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
+}
+
+export function printPersonalBan(channelName: string, channelID: Snowflake) {
+  const string =
+    'You have been banned from ' +
+    getPrintInColorStyleFormat(channelName, 'red', 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall');
+  console.log(string);
+}
+
 /*
  *  This function creates an overview of all messages in a certain channel in the console.
  */
@@ -227,18 +255,6 @@ export function printReceivedJoinRequest(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createJoinRequestInColorStyle(channelName, channelID, color, 'underline', JoiningEmail);
-}
-
-export function printBan(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  newBan: string,
-  acceptingName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
-  printBanInColorStyle(channelName, channelID, color, 'underline', newBan, acceptingName);
 }
 
 export function printUnBan(
