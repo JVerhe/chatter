@@ -24,37 +24,32 @@ const styles = new Map([
   ['underline', '\x1b[4m'],
 ]);
 
-/*
- * This functions prints a Channel name in a certain style between a given prefix and suffix.
- * It prints a given string in the console in a certain color and style. If the color or style doesn't exists, it will use the default settings.
+const backgroundColors = new Map([
+  ['reset', '\u001b[40m'],
+  ['bright green', '\u001b[42;1m'],
+  ['bright blue', '\u001b[44;1m'],
+  ['bright magenta', '\u001b[45;1m'],
+  ['bright cyan', '\u001b[46;1m'],
+]);
+
+/**
+ * Return the format to print to the Console in a *fancy manner* :D
+ * @param text
+ * @param color
+ * @param style
+ * @param background
  */
-export function printChannelInColorStyle(
-  channelName: string,
-  color: string,
-  style: string,
-  prefix: string,
-  suffix: string,
-) {
-  // Sorry Thomas, Ik heb deze functie een beetje aangepast om wat meer vrijheid te geven aan de caller -. Tom
-  // PS. Waarom is deze file 500 lijnen lang o_O
-
+export function getPrintInColorStyleFormat(
+  text: string,
+  color: string = 'reset',
+  style: string = 'reset',
+  background: string = 'reset',
+): string {
   const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
+  const selectedStyle = styles.get(style) || styles.get('reset');
+  const selectedBackground = backgroundColors.get(background) || backgroundColors.get('reset');
 
-  // Print the text and reset the color afterwards to default
-  console.log(`${prefix}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${suffix}`);
-}
-
-/*
- * This functions prints a User data in a certain style between a given prefix and suffix.
- * It prints a given string in the console in a certain color and style. If the color or style doesn't exists, it will use the default settings.
- */
-export function printUserInColorStyle(userName: string, color: string, style: string, prefix: string, suffix: string) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  // Print the text and reset the color afterwards to default
-  console.log(`${prefix}${selectedColor}${selectedStyle}${userName}${colors.get('reset')}${suffix}`);
+  return `${selectedColor}${selectedStyle}${selectedBackground}${text}${colors.get('reset')}`;
 }
 
 /*
@@ -68,35 +63,6 @@ export function printMessageInColorStyle(
   message: string,
   backgroundColor: string,
 ) {
-  // ANSI escape codes for colors
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
   const selectBackgroundColor = backgroundColors.get(backgroundColor) || backgroundColors.get('reset');
@@ -118,33 +84,6 @@ export function createFileMessageInColorStyle(
   MessageAuthor: string,
   FileID: Snowflake,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -163,33 +102,6 @@ export function createTextMessageInColorStyle(
   MessageAuthor: string,
   MessageContent: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -207,33 +119,6 @@ export function createJoinRequestInColorStyle(
   style: string,
   joiningEmail: Snowflake,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -252,33 +137,6 @@ export function createJoinRequestAcceptedInColorStyle(
   joiningEmail: Snowflake,
   acceptinName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -296,33 +154,6 @@ export function createJoinRequestRejectedInColorStyle(
   joiningEmail: Snowflake,
   rejectingName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -339,33 +170,6 @@ export function createPersonalJoinRequestRejectedInColorStyle(
   joiningEmail: Snowflake,
   rejectingName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get('red') || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -383,35 +187,6 @@ export function printUsersColorStyle(
   possibleColors: string[],
   style: string,
 ) {
-  // ANSI escape codes for colors
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedStyle = styles.get(style) || colors.get('reset');
   //const selectBackgroundColor = backgroundColors.get(backgroundColor) || backgroundColors.get('reset');
 
@@ -438,33 +213,6 @@ export function printMakeModeratorInColorStyle(
   newModerator: string,
   acceptinName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -483,33 +231,6 @@ export function printBanInColorStyle(
   ban: string,
   acceptinName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -528,33 +249,6 @@ export function printUnBanInColorStyle(
   unBan: string,
   acceptinName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -573,33 +267,6 @@ export function printRemoveMessagesInColorStyle(
   removed: string,
   acceptinName: string,
 ) {
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
-  const backgroundColors = new Map([
-    ['reset', '\u001b[40m'],
-    ['bright green', '\u001b[42;1m'],
-    ['bright blue', '\u001b[44;1m'],
-    ['bright magenta', '\u001b[45;1m'],
-    ['bright cyan', '\u001b[46;1m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 

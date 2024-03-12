@@ -269,23 +269,11 @@ async function sortRequest(inputRequest: string) {
         // Then, Format the Result resp
         const user_input = inputRequest.split(' ');
         let channel_identifier = undefined;
-        if (user_input.length > 1) {
+        if (user_input.length > 1 && !user_input[1]!.startsWith('--')) {
           channel_identifier = user_input[1];
         }
         const resp = await conn.showParticipants(channel_identifier);
-        if (resp.status === 'success') {
-          const data_array: Array<[string, Snowflake, boolean, boolean]> = [];
-          for (const item of resp.response.members) {
-            const data: [string, Snowflake, boolean, boolean] = [
-              item.username,
-              item.user_id,
-              item.is_moderator,
-              item.is_banned,
-            ];
-            data_array.push(data);
-          }
-          createParticipantsOverview(resp.response.channel_name, data_array);
-        } else if (resp.status === 'failed') {
+        if (resp.status === 'failed') {
           if (resp.pretty_error === 'Channel argument needed') {
             console.error(
               '> Failed to fetch participants. Use this command in a channel or supply a channel identifier.',
@@ -298,6 +286,29 @@ async function sortRequest(inputRequest: string) {
             console.error('> Failed to fetch participants. The given channel does not exist');
           } else if (resp.pretty_error === 'Did not join channel') {
             console.error('> Failed to fetch participants. You are not a participant of that channel.');
+          }
+        } else if (resp.status === 'success') {
+          const data_array: Array<[string, Snowflake, boolean, boolean]> = [];
+          for (const item of resp.response.members) {
+            const data: [string, Snowflake, boolean, boolean] = [
+              item.username,
+              item.user_id,
+              item.is_moderator,
+              item.is_banned,
+            ];
+            data_array.push(data);
+          }
+          if (user_input.length > 1 && user_input[user_input.length - 1]!.startsWith('--')) {
+            // --f Flag for Fancy display with IDs
+            // --b Flag for display of Banned Users
+            createParticipantsOverview(
+              resp.response.channel_name,
+              data_array,
+              user_input[user_input.length - 1]!.includes('f'),
+              user_input[user_input.length - 1]!.includes('b'),
+            );
+          } else {
+            createParticipantsOverview(resp.response.channel_name, data_array, false, false);
           }
         } else {
           console.error('> Failed to fetch participants.');
@@ -331,11 +342,11 @@ async function sortRequest(inputRequest: string) {
             data_array.push(data);
           }
           const user_input = inputRequest.split(' ');
-          if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('v')) {
+          if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('f')) {
             // --v Flag for Full display with IDs
-            createChannelsOverview(data_array);
-          } else {
             createChannelsOverview(data_array, true);
+          } else {
+            createChannelsOverview(data_array, false);
           }
         }
         break;

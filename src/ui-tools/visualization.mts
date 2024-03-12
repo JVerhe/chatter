@@ -10,12 +10,11 @@ import {
   createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printBanInColorStyle,
-  printChannelInColorStyle,
   printMakeModeratorInColorStyle,
   printMessageInColorStyle,
   printRemoveMessagesInColorStyle,
   printUnBanInColorStyle,
-  printUserInColorStyle,
+  getPrintInColorStyleFormat,
 } from './print-color.mjs';
 import { TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
@@ -25,13 +24,16 @@ import type { Snowflake } from '../protocol/common.mjs';
  * This function creates an overview of all channels of a user in the console.
  * It prints the Channel name, the ID, and the corresponding amount of Users and Messages
  * @param channelData An array with the Channel name, the ID, and the amount of Users and Messages
- * @param format [OPTIONAL] If the shorter format should be used :D
+ * @param fancy [OPTIONAL] If the fancy shorter format should be used :D
  */
-export function createChannelsOverview(channelData: Array<[string, Snowflake, number, number]>, format = false): void {
+export function createChannelsOverview(
+  channelData: Array<[string, Snowflake, number, number]>,
+  fancy: boolean = false,
+): void {
   // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
 
-  const possibleColors = ['magenta', 'red', 'cyan', 'blue', 'green'];
-  console.log('\nYou are currently a member of these channels:');
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  console.log('You are currently a member of these channels:');
   for (let i = 0; i < channelData.length; i++) {
     const channel = channelData[i]!;
     const channelName = channel[0]!;
@@ -39,15 +41,13 @@ export function createChannelsOverview(channelData: Array<[string, Snowflake, nu
     const numberofUsers = channel[2]!.toString();
     const numberOfMessageChannel = channel[3]!.toString();
 
-    const j = i % possibleColors.length;
+    const color = possibleColors[i % possibleColors.length];
     const s_Users = numberofUsers === '1' ? '' : 's';
     const s_Messages = numberOfMessageChannel === '1' ? '' : 's';
 
     const prefix = ' - ';
     let suffix =
-      ' (' +
-      channelID +
-      ') with ' +
+      ' with ' +
       numberofUsers +
       ' User' +
       s_Users +
@@ -55,11 +55,11 @@ export function createChannelsOverview(channelData: Array<[string, Snowflake, nu
       numberOfMessageChannel +
       ' Message' +
       s_Messages +
-      '.';
-    if (format) {
+      getPrintInColorStyleFormat(' (' + channelID + ')', color, 'fontSizeSmall');
+    if (fancy) {
       suffix = ': ' + numberofUsers + '㋡ and ' + numberOfMessageChannel + '🖂';
     }
-    printChannelInColorStyle(channelName, possibleColors[j]!, 'bold', prefix, suffix);
+    console.log(prefix + getPrintInColorStyleFormat(channelName, color, 'bold') + suffix);
   }
   console.log('');
 }
@@ -69,19 +69,41 @@ export function createChannelsOverview(channelData: Array<[string, Snowflake, nu
  * It prints the Channel name, and for each User the name, the ID, and Member/Moderator/Banned-status
  * @param channelName The name of the Channel
  * @param userData An array with the Username, the ID, and if they are Moderator and/or Banned
- * @param format [OPTIONAL] If the shorter format should be used :D
+ * @param fancy [OPTIONAL] If the fancy shorter format should be used
+ * @param showBanned [OPTIONAL] If the users that are banned from this channel should be displayed
  */
 export function createParticipantsOverview(
   channelName: string,
   userData: Array<[string, Snowflake, boolean, boolean]>,
-  format = false,
+  fancy: boolean = false,
+  showBanned: boolean = false,
 ) {
-  console.log("\nThese users are currently in the channel '" + channelName + "':");
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  console.log('These users are currently in ' + getPrintInColorStyleFormat(channelName, 'cyan', 'bold') + ':');
   for (let i = 0; i < userData.length; i++) {
     const user = userData[i]!;
     const color = possibleColors[i % possibleColors.length]!;
-    printUserInColorStyle(user[0], color, 'bold', ' - ', '');
+
+    const prefix = ' - ';
+    let suffix = '';
+    if (user[2]) {
+      // Moderator-status
+      suffix = fancy ? ' ' + getPrintInColorStyleFormat('★', 'yellow', 'bold') : ': Moderator';
+    } else if (user[3]) {
+      // Banned-status
+      suffix = fancy ? ' ' + getPrintInColorStyleFormat('✖︎', 'red', 'bold') : ': Banned';
+    } else {
+      // Peasant-status
+      suffix = fancy ? '' : ': Member';
+    }
+    // Append the ID when NOT Fancy (--f)
+    suffix = fancy
+      ? suffix
+      : suffix + getPrintInColorStyleFormat(' (' + user[1].toString() + ')', color, 'fontSizeSmall');
+    if (showBanned || !user[3]) {
+      // If only the not-banned Users should be printed, they need to be not-banned
+      console.log(prefix + getPrintInColorStyleFormat(user[0], color, 'bold') + suffix);
+    }
   }
   console.log('');
 }
@@ -96,7 +118,7 @@ export function createMessagesOverview(
   possibleColors: string[],
   channelColor: string,
 ) {
-  printChannelInColorStyle(channel.displayName, channelColor, 'underline', '', '');
+  console.log(' ' + getPrintInColorStyleFormat(channel.displayName, channelColor, 'underline') + ' ');
   for (let i = 0; i++; i < channel.messagesIDs.length) {
     const message = messages[0]!; // TODO
     const userID = parseInt(''); // TODO
