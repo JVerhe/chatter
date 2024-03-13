@@ -1,15 +1,10 @@
 // @author Thomas Borry
 // 2023-11-27
 
-import { Channel } from '../chat-server/channel.mjs';
-import {
-  createFileMessageInColorStyle,
-  createTextMessageInColorStyle,
-  printMessageInColorStyle,
-  getPrintInColorStyleFormat,
-} from './print-color.mjs';
-import { TextMessage } from '../chat-server/message.mjs';
-import { User } from '../chat-server/user.mjs';
+//import { Channel } from '../chat-server/channel.mjs';
+import { getPrintInColorStyleFormat } from './print-color.mjs';
+//import { TextMessage } from '../chat-server/message.mjs';
+//import { User } from '../chat-server/user.mjs';
 import type { Snowflake } from '../protocol/common.mjs';
 
 /**
@@ -280,9 +275,7 @@ export function printReceivedJoinRequest(
   console.log(string);
 }
 
-/*
- *  This function creates an overview of all messages in a certain channel in the console.
- */
+/**
 export function createMessagesOverview(
   channel: Channel,
   messages: TextMessage[],
@@ -291,35 +284,56 @@ export function createMessagesOverview(
   channelColor: string,
 ) {
   console.log(' ' + getPrintInColorStyleFormat(channel.displayName, channelColor, 'underline') + ' ');
+
   for (let i = 0; i++; i < channel.messagesIDs.length) {
     const message = messages[0]!; // TODO
     const userID = parseInt(''); // TODO
     const user = users[userID]!; // TODO
     const color = possibleColors[userID % possibleColors.length]!;
-    printMessageInColorStyle(user.username, color, 'bold', message.text, '');
+
+    const string = getPrintInColorStyleFormat(user.username, color, 'bold') + ': ' + message.text;
+    console.log(string);
   }
 }
+*/
 
 export function printReceivedTextMessage(
   channelName: string,
   channelID: Snowflake,
   channelIndex: number,
-  MessageAuthor: string,
-  MessageContent: string,
+  messageAuthor: string,
+  messageContent: string,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
-  createTextMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, MessageContent);
+  const string =
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
+    ' < ' +
+    getPrintInColorStyleFormat(messageAuthor, 'green', 'bold') +
+    ': ' +
+    messageContent;
+  console.log(string);
 }
 
 export function printReceivedFileMessage(
   channelName: string,
   channelID: Snowflake,
   channelIndex: number,
-  MessageAuthor: string,
-  FileIndex: Snowflake,
+  messageAuthor: string,
+  fileIndex: Snowflake,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
-  createFileMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, FileIndex);
+  const string =
+    'New file sent in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
+    ' < ' +
+    getPrintInColorStyleFormat(messageAuthor, 'green', 'bold') +
+    ': Download the file with /askfile and ID ' +
+    getPrintInColorStyleFormat(fileIndex.toString(), 'magenta');
+  console.log(string);
 }

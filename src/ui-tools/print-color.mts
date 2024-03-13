@@ -1,8 +1,6 @@
 // @author Thomas Borry
 // 2023-11-27
 
-import type { Snowflake } from '../protocol/common.mjs';
-
 // ANSI escape codes for colors in hexadicmal
 const colors = new Map([
   ['reset', '\x1b[0m'],
@@ -50,89 +48,4 @@ export function getPrintInColorStyleFormat(
   const selectedBackground = backgroundColors.get(background) || backgroundColors.get('reset');
 
   return `${selectedColor}${selectedStyle}${selectedBackground}${text}${colors.get('reset')}`;
-}
-
-/*
- * This functions needs to print a text message in a certain style.
- * It prints a given string in the console in a certain color, style and backgroundcolor. If the color or style doesn't exists, it will use the default settings.
- */
-export function printMessageInColorStyle(
-  userName: string,
-  color: string,
-  style: string,
-  message: string,
-  backgroundColor: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-  const selectBackgroundColor = backgroundColors.get(backgroundColor) || backgroundColors.get('reset');
-  message = ': ' + message;
-
-  // Print the text and reset the color afterwards to default
-  console.log(
-    `${selectBackgroundColor}${selectedColor}${selectedStyle}${userName}${colors.get(
-      'reset',
-    )}${message}${backgroundColors.get('reset')}`,
-  );
-}
-
-export function createFileMessageInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  MessageAuthor: string,
-  FileID: Snowflake,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${'New file send in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
-      ' (channel ID ' + channelID + ')' + ' < ' + MessageAuthor + ': Download the file with ID = ' + FileID.toString()
-    }`,
-  );
-}
-
-export function createTextMessageInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  MessageAuthor: string,
-  MessageContent: string,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
-      ' (' + channelID + ')' + ' < ' + MessageAuthor + ': ' + MessageContent
-    }`,
-  );
-}
-
-export function printUsersColorStyle(
-  emails: Snowflake[],
-  names: string[],
-  moderators: Set<Snowflake>,
-  possibleColors: string[],
-  style: string,
-) {
-  const selectedStyle = styles.get(style) || colors.get('reset');
-  //const selectBackgroundColor = backgroundColors.get(backgroundColor) || backgroundColors.get('reset');
-
-  let is_moderator = '';
-  for (let i = 0; i < emails.length; i++) {
-    const color = possibleColors[i % possibleColors.length]!;
-    const selectedColor = colors.get(color) || colors.get('reset');
-    if (moderators.has(emails[i]!)) {
-      is_moderator = 'moderator';
-    } else {
-      is_moderator = 'member';
-    }
-    console.log(
-      `${selectedColor}${selectedStyle}${names[i]}${colors.get('reset')} ${'('}${emails[i]}${'):'} ${is_moderator}`,
-    );
-  }
 }
