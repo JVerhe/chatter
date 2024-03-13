@@ -291,8 +291,8 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     };
 
     assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, join_request_no_channel));
-    assert(!(await chatServer.db.hasPermission(user_id, join_request_no_channel.channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(user_id, join_request_no_channel.channel_id)));
+    assert(!(await chatServer.db.hasPermission(user_id, BigInt(join_request_no_channel.channel_id))));
+    assert(!(await chatServer.db.hasJoinRequest(user_id, BigInt(join_request_no_channel.channel_id))));
 
     assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, join_request_already_in_channel));
     assert(await chatServer.db.hasPermission(user_id, channel_id));

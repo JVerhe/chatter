@@ -76,7 +76,7 @@ export const SendMessageRequest = z.object({
   channel_id: Snowflake,
 });
 export const ChannelAskToJoinRequest = z.object({
-  channel_id: Snowflake,
+  channel_id: ChannelIdentifier,
   // user_id: Snowflake,
 });
 export const ChannelAcceptRequest = z.object({

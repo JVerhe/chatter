@@ -201,7 +201,7 @@ describe('ServerConnection', () => {
     const json = await jsonPromise;
     const [req, request] = parseRequest(json, ChannelAskToJoinRequest);
 
-    expect(request.channel_id).toEqual(channelId);
+    expect(request.channel_id).toEqual(channelId.toString());
 
     const response: ServerResponse = { status: 'success', id: req.id };
     mockWs.receive(Buffer.from(encode(response)));

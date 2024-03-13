@@ -437,60 +437,65 @@ export class ClientConnection {
 
   /**
    * Make a request to join a channel
+   * The request contains a ChannelIdentifier of the Channel they want to join
    */
   async onClientChannelAskToJoinRequest(_ws: IWebSocket, req: ChannelAskToJoinRequest): Promise<Response<void>> {
-    debug('Received channeljoin request: %o', req);
+    debug('Received ChannelJoin request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
-    } else if (req.channel_id < 0) {
-      return failure('Invalid channel id');
     }
-    // The target channel must exist. The user is also not in the channel
-    else if (!(await this.server.db.channelExists(req.channel_id))) {
+
+    // Translate the User Input to the corresponding Channel, or {} if no Channel matches
+    // WARNING: The channel is not necessarily in their joinedChannels!
+    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id, true);
+    if (channel_ids.size === 0) {
       return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
     }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+
     // Email is already in channel
-    else if (await this.server.db.hasPermission(this.currentUserID, req.channel_id)) {
+    if (await this.server.db.hasPermission(this.currentUserID, channel_id)) {
       return failure('Already in channel');
     }
     // Email is already in join requests
-    else if (await this.server.db.hasJoinRequest(this.currentUserID, req.channel_id)) {
+    if (await this.server.db.hasJoinRequest(this.currentUserID, channel_id)) {
       return failure('Already sent a join request');
     }
     // Email is banned
-    else if ((await this.server.db.getChannelBannedUsers(req.channel_id))?.has(this.currentUserID)) {
+    if ((await this.server.db.getChannelBannedUsers(channel_id))?.has(this.currentUserID)) {
       return failure('You are banned');
-    } else {
-      await this.server.db.addUserToJoinRequests(this.currentUserID, req.channel_id);
-      // this.sendResponse(req.id, 'join_request_success', req.channel_id);
-
-      const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
-      if (typeof channelParticipants === 'undefined') {
-        return failure('Invalid channel id');
-      }
-
-      const channelName = (await this.server.db.getChannelDisplay(req.channel_id)) || 'Unkown';
-      const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-
-      for (const client of Array.from(this.server.connectedClients)) {
-        if (
-          client.currentUserID !== null &&
-          client.currentUserID !== this.currentUserID &&
-          channelParticipants.has(client.currentUserID)
-        ) {
-          debug('Notified %o of new join request', client.currentUserID);
-          const channels = await getChannelInformationOfUser(client.server, client.currentUserID);
-          client.sendNotification('newJoinRequest', {
-            channel_name: channelName,
-            channel_id: req.channel_id,
-            channel_index: channels[0].indexOf(channelName),
-            joining_id: this.currentUserID,
-            joining_name: joiningName,
-          });
-        }
-      }
-      return success(undefined);
     }
+
+    await this.server.db.addUserToJoinRequests(this.currentUserID, channel_id);
+    // this.sendResponse(req.id, 'join_request_success', req.channel_id);
+
+    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+
+    if (channelParticipants === undefined) return failure('UNEXPECTED');
+
+    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+    const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentUserID !== null &&
+        client.currentUserID !== this.currentUserID &&
+        channelParticipants.has(client.currentUserID)
+      ) {
+        debug('Notified %o of new join request', client.currentUserID);
+        const channels = await getChannelInformationOfUser(client.server, client.currentUserID);
+        client.sendNotification('newJoinRequest', {
+          channel_name: channelName,
+          channel_id: channel_id,
+          channel_index: channels[0].indexOf(channelName),
+          joining_id: this.currentUserID,
+          joining_name: joiningName,
+        });
+      }
+    }
+    return success(undefined);
   }
 
   /**
@@ -1321,10 +1326,14 @@ export class ClientConnection {
   /**
    * Given a ChannelIdentifier from a Client Request, find the Channel Snowflake it refers to
    * @param identifier ChannelIdentifier that can be a string or a Snowflake itself
+   * @param global [OPTIONAL, Default = False] Should Channels from outside the Users joinedChannels be selected?
    * @returns A set of matching Channels
    * @author Tom
    */
-  private async SnowflakeFromChannelIdentifier(identifier: ChannelIdentifier): Promise<Set<Snowflake>> {
+  private async SnowflakeFromChannelIdentifier(
+    identifier: ChannelIdentifier,
+    global: boolean = false,
+  ): Promise<Set<Snowflake>> {
     if (this.currentUserID === null) return new Set<Snowflake>();
     // Try to cast it as BigInt, and if it failed, assume a String was given
     let snowflakeID: Snowflake = 0n;
@@ -1333,12 +1342,21 @@ export class ClientConnection {
     } catch {
       snowflakeID = 0n;
     }
-    if (snowflakeID !== 0n && (await this.server.db.channelExists(snowflakeID))) {
+    if (
+      // If the cast was SUCCESSfull, The channelID should exist,
+      // and the User should have permission to this Channel (or GLOBAL)
+      snowflakeID !== 0n &&
+      (await this.server.db.channelExists(snowflakeID)) &&
+      ((await this.server.db.hasPermission(this.currentUserID, snowflakeID)) || global)
+    ) {
       return new Set([snowflakeID]);
     } else {
+      // The cast to Snowflake FAILED. It can be a channelName?
       // Search for a matching ChannelDisplayname in the Joined Channels of the User
-      // This assumes that there are no multiple Joined Channels with the same Name!
-      const possibleChannelIDs = (await this.server.db.getPermissions(this.currentUserID))!;
+      // or if GLOBAL, check through every possible ChannelDisplayname
+      const possibleChannelIDs = global
+        ? await this.server.db.getAllChannels()
+        : (await this.server.db.getPermissions(this.currentUserID))!;
       const matchingChannels: Set<Snowflake> = new Set();
       for (const channelID of possibleChannelIDs) {
         if (identifier === (await this.server.db.getChannelDisplay(channelID))) {

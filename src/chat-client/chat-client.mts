@@ -135,7 +135,13 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/joinRequest': {
-        const resp = await conn.channelJoinRequest(BigInt(inputRequest.split(' ')[1] || 0n));
+        // The User requests to join a Channel they are not a part of
+        // Else, try for Channel Name or Channel Snowflake using ChannelIdentifier
+        const user_input = inputRequest.split(' ');
+        if (user_input.length !== 2) console.error('> Failed to send a join request. Please refer to a channel.');
+        const channel_identifier = user_input[1]!;
+
+        const resp = await conn.channelJoinRequest(channel_identifier);
         if (resp.status === 'success') {
           console.log('> Sent join request');
         } else if (resp.status === 'failed') {
@@ -143,6 +149,8 @@ async function sortRequest(inputRequest: string) {
             console.error('> Failed to send join request, please login first');
           } else if (resp.pretty_error === 'Invalid channel id') {
             console.error('> Failed to send join request, please use a valid channel ID');
+          } else if (resp.pretty_error === 'Multiple channels selected') {
+            console.error('> Failed to send join request. There are multiple channels with that name.');
           } else if (resp.pretty_error === 'Already in channel') {
             console.error('> You are already in this channel');
           } else if (resp.pretty_error === 'Already sent a join request') {

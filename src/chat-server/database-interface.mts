@@ -32,6 +32,11 @@ export interface DatabaseInterface {
   getChannelsArray(): Promise<Channel[]>;
 
   /**
+   * Returns a Set of all Channel-SNOWFLAKEs
+   */
+  getAllChannels(): Promise<Set<Snowflake>>;
+
+  /**
    * Returns the amount of USER-objects
    */
   getUsersCount(): Promise<number>;

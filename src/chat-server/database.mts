@@ -129,6 +129,10 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
+  getAllChannels(): Promise<Set<bigint>> {
+    return Promise.resolve(new Set(this.#channels.keys()));
+  }
+
   getUsersCount(): Promise<number> {
     return Promise.resolve(this.#users.size);
   }

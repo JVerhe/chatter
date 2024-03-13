@@ -190,7 +190,7 @@ export class ServerConnection {
     return resp;
   }
 
-  async channelJoinRequest(channel_id: Snowflake): Promise<ServerResponse> {
+  async channelJoinRequest(channel_id: ChannelIdentifier): Promise<ServerResponse> {
     const req = {
       channel_id,
     };
