@@ -2,19 +2,17 @@ import readline from 'node:readline';
 
 /**
  * TODO:
- *      -Crash with commands with no arguments
  *      -clear right side of line <channelID> -> <email>
  */
 export function printArguments(command: string, rl: readline.Interface): void {
-  const spaces = 1;
+  const spaces = rl.line.split(' ').length - 1;
   const args = getArguments(command);
-  if (spaces - 1 < args.length) {
-    const arg = args.at(spaces - 1);
+  if (spaces > 0 && spaces - 1 < args.length) {
+    const nextArg = args.at(spaces - 1);
     let messageLength = 0;
 
-    process.stdout.write('  \x1b[2m' + arg + '\x1b[0m');
-    // Gevaarlijke line!!!
-    messageLength = arg!.length + 2;
+    process.stdout.write('  \x1b[2m' + nextArg + '\x1b[0m');
+    messageLength = nextArg!.length + 2;
     readline.moveCursor(process.stdout, -messageLength, 0);
   }
   return;
