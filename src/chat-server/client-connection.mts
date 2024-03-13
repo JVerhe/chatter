@@ -729,8 +729,10 @@ export class ClientConnection {
       return failure('You are not in this channel');
     if (channel_id === req.current_channel) return failure('Already in channel');
 
+    const channelName: string = (await this.server.db.getChannelDisplay(channel_id))!;
+
     await this.sendLastMessages(channel_id, this.currentUserID);
-    return success({ channel_id: channel_id });
+    return success({ channel_id: channel_id, channel_name: channelName });
   }
 
   /**

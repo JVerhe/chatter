@@ -56,6 +56,7 @@ export class ServerConnection {
   ws: IWebSocket;
   currentUserID: Snowflake | null = null;
   activeChannel: Snowflake | null = null;
+  activeChannelDisplay: string | null = null;
   messageId = 0;
   pendingResponses = new Map<number, (result: RealServerResponse | ServerError) => void>();
   notificationHandler: NotificationHandler;
@@ -140,6 +141,7 @@ export class ServerConnection {
     if (rc.status === 'success') {
       this.currentUserID = null;
       this.activeChannel = null;
+      this.activeChannelDisplay = null;
     }
     return rc;
   }
@@ -183,6 +185,7 @@ export class ServerConnection {
     const resp = await this.sendRequest('createChannel', req);
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = displayname;
     }
     return resp;
   }
@@ -242,6 +245,7 @@ export class ServerConnection {
       const resp = await this.sendRequest('channelLeave', req);
       if (resp.status === 'success') {
         this.activeChannel = null;
+        this.activeChannelDisplay = null;
       }
       return resp;
     } else {
@@ -257,6 +261,7 @@ export class ServerConnection {
     const resp = await this.sendRequest('channelSwitch', req);
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = resp.response.channel_name;
     }
     return resp;
   }
@@ -288,8 +293,11 @@ export class ServerConnection {
     return await this.sendRequest('askFile', req);
   }
 
-  async channelActive(): Promise<Response<Snowflake | null>> {
-    return Promise.resolve({ status: 'success', response: this.activeChannel });
+  async channelActive(): Promise<Response<[Snowflake, string] | null>> {
+    if (this.currentUserID === null) return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    if (this.activeChannel)
+      return Promise.resolve({ status: 'success', response: [this.activeChannel, this.activeChannelDisplay!] });
+    return Promise.resolve({ status: 'success', response: null });
   }
 
   async channelAlive(channel_id: Snowflake): Promise<ServerResponse> {

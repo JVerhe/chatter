@@ -97,6 +97,7 @@ export const ChannelSwitchRequest = z.object({
 });
 export const ChannelSwitchResponse = z.object({
   channel_id: Snowflake,
+  channel_name: z.string(),
 });
 
 // export const ChannelActiveRequest = z.object({

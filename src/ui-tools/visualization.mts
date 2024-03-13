@@ -250,6 +250,15 @@ export function printRemoveMessages(
   console.log(string);
 }
 
+export function printActiveChannel(name: string, id: Snowflake) {
+  const string =
+    'You are currently active in ' +
+    getPrintInColorStyleFormat(name, 'cyan', 'bold') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + id.toString() + ')', 'cyan', 'fontSizeSmall');
+  console.log(string);
+}
+
 /*
  *  This function creates an overview of all messages in a certain channel in the console.
  */

@@ -24,6 +24,7 @@ import {
   createChannelsOverview,
   printPersonalBan,
   printPersonalUnBan,
+  printActiveChannel,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
@@ -288,14 +289,16 @@ async function sortRequest(inputRequest: string) {
       case '/active': {
         const resp = await conn.channelActive();
         if (resp.status === 'success') {
-          console.log(
-            '> You are currently in channel %i with name "%i"' /* TODO: switch all this active channel stuff to client side */,
-          );
+          if (resp.response === null) {
+            console.log('> You are currently not active in a channel. Use the /switch command to enter a channel.');
+          } else {
+            printActiveChannel(resp.response[1], resp.response[0]);
+          }
         } else if (resp.status === 'failed') {
           if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to get active channel, please login first');
+            console.error('> Failed to get active channel. Please /login or /signup first.');
           } else {
-            console.error('> Login failed');
+            console.error('> Failed to get active channel.');
           }
         }
         break;
