@@ -469,6 +469,9 @@ export class ClientConnection {
         return failure('Invalid channel id');
       }
 
+      const channelName = (await this.server.db.getChannelDisplay(req.channel_id)) || 'Unkown';
+      const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+
       for (const client of Array.from(this.server.connectedClients)) {
         if (
           client.currentUserID !== null &&
@@ -476,14 +479,13 @@ export class ClientConnection {
           channelParticipants.has(client.currentUserID)
         ) {
           debug('Notified %o of new join request', client.currentUserID);
-          const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-          assert(channelname !== undefined);
           const channels = await getChannelInformationOfUser(client.server, client.currentUserID);
           client.sendNotification('newJoinRequest', {
-            channel_name: channelname,
+            channel_name: channelName,
             channel_id: req.channel_id,
-            channel_index: channels[0].indexOf(channelname),
+            channel_index: channels[0].indexOf(channelName),
             joining_id: this.currentUserID,
+            joining_name: joiningName,
           });
         }
       }

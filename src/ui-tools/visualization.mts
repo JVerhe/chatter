@@ -4,7 +4,6 @@
 import { Channel } from '../chat-server/channel.mjs';
 import {
   createFileMessageInColorStyle,
-  createJoinRequestInColorStyle,
   createTextMessageInColorStyle,
   printMessageInColorStyle,
   getPrintInColorStyleFormat,
@@ -259,6 +258,28 @@ export function printActiveChannel(name: string, id: Snowflake) {
   console.log(string);
 }
 
+export function printReceivedJoinRequest(
+  channelName: string,
+  channelID: Snowflake,
+  channelIndex: number,
+  joiningName: string,
+  joiningID: Snowflake,
+) {
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const string =
+    'New joinrequest in ' +
+    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
+    ' > ' +
+    getPrintInColorStyleFormat(joiningName, 'green', 'bold') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + joiningID.toString() + ')', 'green', 'fontSizeSmall') +
+    ' wants to join!';
+  console.log(string);
+}
+
 /*
  *  This function creates an overview of all messages in a certain channel in the console.
  */
@@ -301,15 +322,4 @@ export function printReceivedFileMessage(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   createFileMessageInColorStyle(channelName, channelID, color, 'underline', MessageAuthor, FileIndex);
-}
-
-export function printReceivedJoinRequest(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  JoiningEmail: Snowflake,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
-  createJoinRequestInColorStyle(channelName, channelID, color, 'underline', JoiningEmail);
 }

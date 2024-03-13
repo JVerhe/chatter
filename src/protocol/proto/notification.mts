@@ -32,6 +32,7 @@ export const NewJoinRequestNotification = z.object({
   channel_name: z.string(),
   channel_index: z.number(),
   joining_id: Snowflake,
+  joining_name: z.string(),
 });
 export type NewJoinRequestNotification = z.infer<typeof NewJoinRequestNotification>;
 

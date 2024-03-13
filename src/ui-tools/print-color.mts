@@ -112,23 +112,6 @@ export function createTextMessageInColorStyle(
   );
 }
 
-export function createJoinRequestInColorStyle(
-  channelName: string,
-  channelID: Snowflake,
-  color: string,
-  style: string,
-  joiningEmail: Snowflake,
-) {
-  const selectedColor = colors.get(color) || colors.get('reset');
-  const selectedStyle = styles.get(style) || colors.get('reset');
-
-  console.log(
-    `${'New join request in '}${selectedColor}${selectedStyle}${channelName}${colors.get('reset')}${
-      ' (channel ID ' + channelID + ') <'
-    } ${joiningEmail} ${'wants to join'}`,
-  );
-}
-
 export function printUsersColorStyle(
   emails: Snowflake[],
   names: string[],

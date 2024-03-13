@@ -781,7 +781,13 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       }
       break;
     case 'newJoinRequest':
-      printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.channel_index, notif.joining_id);
+      printReceivedJoinRequest(
+        notif.channel_name,
+        notif.channel_id,
+        notif.channel_index,
+        notif.joining_name,
+        notif.joining_id,
+      );
       restoreUserPrompt(prompt);
       break;
     case 'newJoinRequestAccepted':
