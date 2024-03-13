@@ -1,14 +1,12 @@
 import readline from 'node:readline';
+import { printArguments } from './argument-completion.mjs';
 
 /**
  * MAIN-function
  * Records key inputs and suggests different things:
- *    line 10-18 prints the possible commands automatically to the terminal
- *    line 22-34 is responsible for the autocompletion when only 1 suggestion is possible
- *    line 36-38 gives all the commands when multiple suggestions are possible
- *
- * TODO:
- *  Arrow key bugs
+ *    line 16-28 prints the possible commands automatically to the terminal
+ *    line 33-38 is responsible for the autocompletion when only 1 suggestion is possible
+ *    line 45-48 gives all the commands when multiple suggestions are possible
  */
 export function startTabCompletion(rl: readline.Interface): void {
   const completions =
@@ -19,7 +17,9 @@ export function startTabCompletion(rl: readline.Interface): void {
   process.stdin.on('keypress', (str, key) => {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (key.name !== 'left' && key.name !== 'right') {
+      //
       // Auto-Completion
+      //
       const input = rl.line;
       const autocompletions = completer(input);
       const stopAutocompletions = !input.includes('/');
@@ -30,10 +30,12 @@ export function startTabCompletion(rl: readline.Interface): void {
         const addition = suggestion.substring(input.length);
         printAutocompletion(addition);
       }
-
+      //
       // Tab-Completion
+      //
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       if (key.name === 'tab') {
+        rl.pause();
         rl.write(null, { name: 'backspace' });
         const current = rl.line;
         const completions = completer(rl.line);
@@ -41,18 +43,21 @@ export function startTabCompletion(rl: readline.Interface): void {
         if (completions[0]?.length === 1 && !stopCompletions) {
           // Only 1 completion possible: Fill in command
           const suggestion = String(completions[0][0]);
-          const addition = suggestion.substring(current.length);
-          readline.cursorTo(process.stdout, current.length);
-          rl.write(addition);
-          rl.write(' ');
+          rl.write(null, { ctrl: true, name: 'u' }); // Delete everything to the left of line
+          rl.write(null, { ctrl: true, name: 'k' }); // Delete everything to the right of line
+          rl.write(suggestion + ' ');
         } else if (!stopCompletions) {
           printSuggestions(completions[0]!);
         }
+        rl.resume();
       }
-    }
-    const command = rl.line.split(' ')[0];
-    if (completions.includes(command!)) {
-      printArguments(command!);
+      //
+      // Argument Suggestion
+      //
+      const command = rl.line.split(' ')[0];
+      if (completions.includes(command!)) {
+        printArguments(command!, rl);
+      }
     }
   });
 
@@ -98,8 +103,6 @@ export function startTabCompletion(rl: readline.Interface): void {
     }
     readline.cursorTo(process.stdout, rl.line.length);
   }
-
-  function printArguments(command: string): void {}
 }
 
 export function findClosestCommand(line: string): string {
