@@ -10,7 +10,7 @@ import { printArguments } from './argument-completion.mjs';
  */
 export function startTabCompletion(rl: readline.Interface): void {
   const completions =
-    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
+    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /muteChannel /unmuteChannel /muteUser /unmuteUser /makemoderator /ban /unban /removemessages /help'.split(
       ' ',
     );
 
@@ -108,7 +108,7 @@ export function startTabCompletion(rl: readline.Interface): void {
 export function findClosestCommand(line: string): string {
   // List with all possible command commands
   const commands =
-    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
+    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /muteChannel /unmuteChannel /muteUser /unmuteUser /makemoderator /ban /unban /removemessages /help'.split(
       ' ',
     );
   const distances = commands.map((cmd) => stringLevenshteinDistance(cmd, line));
