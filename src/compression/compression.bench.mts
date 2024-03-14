@@ -24,7 +24,7 @@ describe.each([
   { text: 'aaaaaaa' },
   { text: 'SJDHJASHDJHAJSDHHWGJHHJAGSFHGJASDHGASHJDHJKBHJHJKDBHAGJDHJAWBDJ' },
   { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallSample.txt') },
-  { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallConvo.txt') }, // not usable yet, since dictionarys not made
+  { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallConvo.txt') },
 ])('compression', ({ text }) => {
   bench('Huffman', () => {
     const compressed = HuffCompression(text);

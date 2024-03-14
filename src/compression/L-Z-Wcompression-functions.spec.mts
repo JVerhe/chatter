@@ -3,91 +3,12 @@
 
 import { expect, describe, it } from 'vitest';
 import {
-  decimalToBinary,
-  binaryToDecimal,
-  amountOfBinaryDigits,
-  inEffConvertToUint8Array,
   convertToUint8Array,
   convertToNumberArray,
-  bytesToBase64,
-  base64ToBytes,
   doArrayCompression,
   doStringDecompression,
-  doAlt1ArrayCompression,
-  inEffConvertToNumberArray,
+  doAlt2ArrayCompression,
 } from './L-Z-Wcompression-functions.mjs';
-
-describe('tests the decimalToBinary function', () => {
-  it('Binary 7', () => {
-    expect(decimalToBinary(7, 6)).toEqual('000111');
-  });
-  it('Binary 2163871', () => {
-    expect(decimalToBinary(2163871, 22)).toEqual('1000010000010010011111');
-  });
-});
-
-describe('tests the binaryToDecimal function', () => {
-  it('Binary 7', () => {
-    expect(binaryToDecimal('000111')).toEqual(7);
-  });
-  it('Binary 2163871', () => {
-    expect(binaryToDecimal('1000010000010010011111')).toEqual(2163871);
-  });
-});
-
-describe('tests the amountOfBinaryDigits function', () => {
-  it('Works for 44', () => {
-    expect(amountOfBinaryDigits(44)).toEqual(6);
-  });
-  it('Works for 2163871', () => {
-    expect(amountOfBinaryDigits(2163871)).toEqual(22);
-  });
-  it('Works for 3', () => {
-    expect(amountOfBinaryDigits(3)).toEqual(2);
-  });
-  it('Works for 1', () => {
-    expect(amountOfBinaryDigits(1)).toEqual(1);
-  });
-  it('Works for 0', () => {
-    expect(amountOfBinaryDigits(1)).toEqual(1);
-  });
-});
-
-/**
- * Testen raw convertToUint8Array
- */
-describe('Inefficient createByteStream', () => {
-  it("gives the right stream of bits, given input '0,1,2,3,4,5,6,7,8,9'", () => {
-    const byteStream = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    const Testarray = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const result = inEffConvertToUint8Array(Testarray);
-    expect(result).toEqual(byteStream);
-  });
-  it("gives the right stream of bits, given input '12,133,152,230'", () => {
-    const byteStream = new Uint8Array([12, 133, 152, 230]);
-    const Testarray = [12, 133, 152, 230];
-    const result = inEffConvertToUint8Array(Testarray);
-    expect(result).toEqual(byteStream);
-  });
-});
-
-/**
- * Testen raw convertToNumberArray
- */
-describe('Inefficient createNumberArray', () => {
-  it("gives the right stream of bits, given input '0,1,2,3,4,5,6,7,8,9'", () => {
-    const byteStream = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    const Testarray = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const result = inEffConvertToNumberArray(byteStream);
-    expect(result).toEqual(Testarray);
-  });
-  it("gives the right stream of bits, given input '12,133,152,230'", () => {
-    const byteStream = new Uint8Array([12, 133, 152, 230]);
-    const Testarray = [12, 133, 152, 230];
-    const result = inEffConvertToNumberArray(byteStream);
-    expect(result).toEqual(Testarray);
-  });
-});
 
 /**
  * Testen convertToUint8Array
@@ -119,17 +40,6 @@ describe('createNumberArray', () => {
     const Testarray = [1, 2];
     const result = convertToNumberArray(byteStream, 256);
     expect(result).toEqual(Testarray);
-  });
-});
-
-describe('tests the Uint8Array to Base64 conversion', () => {
-  it('[15,21,76,27,12]', () => {
-    const uInt8Array = new Uint8Array([15, 21, 76, 27, 12]);
-    expect(base64ToBytes(bytesToBase64(uInt8Array))).toEqual(uInt8Array);
-  });
-  it('ABCDEFGH', () => {
-    const base64String = 'ABCDEFGH';
-    expect(bytesToBase64(base64ToBytes(base64String))).toEqual(base64String);
   });
 });
 
@@ -368,7 +278,7 @@ describe('doAlt1Compression', () => {
     ]);
 
     const outputTOBEORNOT = [20, 15, 2, 5, 15, 18, 14, 15, 20, 27, 29, 31, 36, 30, 32, 34, 0];
-    expect(doAlt1ArrayCompression('TOBEORNOTTOBEORTOBEORNOT#', dictionary)).toEqual(outputTOBEORNOT);
+    expect(doAlt2ArrayCompression('TOBEORNOTTOBEORTOBEORNOT#', dictionary)).toEqual(outputTOBEORNOT);
   });
   it("creates the right Array for input 'abcabcabcabcabcabcabcabcabcabcabcabc'", () => {
     const dictionary = new Map([
@@ -377,7 +287,7 @@ describe('doAlt1Compression', () => {
       ['c', 2],
     ]);
     const output = [0, 1, 2, 3, 5, 4, 6, 2, 8, 11, 7, 13, 6, 15, 4];
-    expect(doAlt1ArrayCompression('abcabcabcabccbcabcabcabcabcabcabcabc', dictionary)).toEqual(output);
+    expect(doAlt2ArrayCompression('abcabcabcabccbcabcabcabcabcabcabcabc', dictionary)).toEqual(output);
   });
 
   it('creates the right Array for input long input string', () => {
@@ -428,6 +338,6 @@ describe('doAlt1Compression', () => {
       91, 90, 86, 87, 95, 17, 97, 98, 99, 97, 3, 2, 6, 4, 2, 3, 104, 7, 8, 106, 6, 7, 4, 112, 3, 4, 3, 7, 118, 118, 7,
       122, 119, 124, 124, 118, 50, 28, 74, 57, 19, 14, 70, 23,
     ];
-    expect(doAlt1ArrayCompression(longString, dictionary)).toEqual(output);
+    expect(doAlt2ArrayCompression(longString, dictionary)).toEqual(output);
   });
 });

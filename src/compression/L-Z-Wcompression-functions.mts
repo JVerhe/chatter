@@ -464,15 +464,23 @@ export function doStringDecompression(encodedMessage: Array<number>, inverseDict
   return output;
 }
 
-//When implemented (without the last number working) this was 1.25x faster for long strings
-/*
-export function doAlt1ArrayCompression(message: string, dictionary: Map<string, number>): Array<number> {
+/**
+ * @param message
+ * @param dictionary
+ * @returns
+ * A different version of doArrayCompression the major change is that instead
+ * of taking the characters one by one, we pick them in pairs this should result in less iterating over loops and thus
+ * in a faster run time
+ */
+export function doAlt2ArrayCompression(message: string, dictionary: Map<string, number>): Array<number> {
   const end = message.length;
+  //With the resulting algoritm the last character is skipped, thus we insert a dummy character in this place
+  message = message.concat('#');
   let position = 0;
   let nextNumber = dictionary.size;
   const output = new Array<number>();
 
-  while (position < end - 1) {
+  while (position < end) {
     let substring = message.charAt(position).concat(message.charAt(position + 1));
     position++;
 
@@ -487,12 +495,10 @@ export function doAlt1ArrayCompression(message: string, dictionary: Map<string, 
 
     nextNumber++;
   }
-  if (position === end - 1) {
-    output.push(dictionary.get(message.charAt(end - 1))!);
-  }
   return output;
-}*/
+}
 
+/*
 export function doAlt1ArrayCompression(message: string, dictionary: Map<string, number>): Array<number> {
   const end = message.length;
   let position = 0;
@@ -516,3 +522,4 @@ export function doAlt1ArrayCompression(message: string, dictionary: Map<string, 
   }
   return output;
 }
+*/
