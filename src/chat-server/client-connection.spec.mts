@@ -1,18 +1,16 @@
 // author: Laurens Lempens, Kobus Michielsen, Jens Verherstraeten
 // date: 2022-11-13
 
-import { expect, describe, it, vi, test, assert } from 'vitest';
+import { expect, describe, it, assert } from 'vitest';
 import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
 import { ClientConnection, type Response } from './client-connection.mjs';
-import { WebSocketServer } from 'ws';
-import { request } from 'https';
 import { Database } from './database.mjs';
 import { hashPassword } from '../password-hashing/hashing.mjs';
 import {
   BanUserRequest,
   ChannelAliveRequest,
-  ChannelJoinRequest,
+  ChannelAcceptRequest,
   ChannelLeaveRequest,
   CreateChannelRequest,
   DeleteUserRequest,
@@ -24,14 +22,13 @@ import {
   AskFileRequest,
   UnbanUserRequest,
   RemoveMessagesRequest,
-  SendMessageRequest,
   ChannelAskToJoinRequest,
   ChannelRejectRequest,
 } from '../protocol/proto.mjs';
 import { mkdtemp } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { Snowflake, generateSnowflake } from '../protocol/common.mjs';
+import { generateSnowflake } from '../protocol/common.mjs';
 import { AssertionError } from 'assert';
 
 async function setupTestServer(): Promise<[MockWebSocket, ChatServer]> {
@@ -228,7 +225,7 @@ describe('createChannel', () => {
   });
 });
 
-describe('channelJoinRequest, channelJoin and rejectRequest', () => {
+describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
   it('handles joinchannel requests', async () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
@@ -248,7 +245,7 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
     const askToJoinChannel: ChannelAskToJoinRequest = {
       channel_id,
     };
-    const joinChannel: ChannelJoinRequest = {
+    const joinChannel: ChannelAcceptRequest = {
       channel_id,
       joining_id: user_id,
     };
@@ -259,7 +256,7 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
 
     testconnection.currentUserID = moderator_id;
 
-    assertSuccess(await testconnection.onClientChannelJoinRequest(ws, joinChannel));
+    assertSuccess(await testconnection.onClientChannelAcceptRequest(ws, joinChannel));
     assert(await chatServer.db.hasPermission(user_id, channel_id));
     assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
   });
@@ -302,18 +299,19 @@ describe('channelJoinRequest, channelJoin and rejectRequest', () => {
     assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
 
     // Not in join requests
-    const joinChannel1: ChannelJoinRequest = {
+    const joinChannel1: ChannelAcceptRequest = {
       channel_id,
       joining_id: generateSnowflake(),
     };
+    const joining_id = BigInt(joinChannel1.joining_id);
 
-    assert(!(await chatServer.db.hasPermission(joinChannel1.joining_id, channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(joinChannel1.joining_id, channel_id)));
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
 
-    assertFailed(await testconnection.onClientChannelJoinRequest(ws, joinChannel1));
+    assertFailed(await testconnection.onClientChannelAcceptRequest(ws, joinChannel1));
 
-    assert(!(await chatServer.db.hasPermission(joinChannel1.joining_id, channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(joinChannel1.joining_id, channel_id)));
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
   });
   it('handles rejectRequest', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -410,11 +408,13 @@ describe('channelAlive', () => {
   });
 });
 
+/**
 async function makeUser(db: Database, name: string, pass: string = ''): Promise<Snowflake> {
   const user_id = await db.addUser(name, `${name}@email`, await hashPassword(pass), 100000);
   assert(user_id);
   return user_id;
 }
+*/
 
 describe('Login', () => {
   it('Server handels login request', async () => {

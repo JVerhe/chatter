@@ -79,9 +79,9 @@ export const ChannelAskToJoinRequest = z.object({
   channel_id: Snowflake,
   // user_id: Snowflake,
 });
-export const ChannelJoinRequest = z.object({
-  channel_id: Snowflake,
-  joining_id: Snowflake,
+export const ChannelAcceptRequest = z.object({
+  channel_id: ChannelIdentifier,
+  joining_id: UserIdentifier,
 });
 export const ChannelRejectRequest = z.object({
   channel_id: Snowflake,
@@ -198,7 +198,7 @@ export type PreLoginRequest = z.infer<typeof PreLoginRequest>;
 export type LogoutRequest = z.infer<typeof LogoutRequest>;
 export type SendMessageRequest = z.infer<typeof SendMessageRequest>;
 export type ChannelAskToJoinRequest = z.infer<typeof ChannelAskToJoinRequest>;
-export type ChannelJoinRequest = z.infer<typeof ChannelJoinRequest>;
+export type ChannelAcceptRequest = z.infer<typeof ChannelAcceptRequest>;
 export type ChannelRejectRequest = z.infer<typeof ChannelRejectRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
 // export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
@@ -242,7 +242,7 @@ export interface Api {
   deleteUser(req: DeleteUserRequest): void;
 
   channelJoinRequest(req: ChannelAskToJoinRequest): void;
-  channelJoin(req: ChannelJoinRequest): void;
+  channelAccept(req: ChannelAcceptRequest): void;
   channelReject(req: ChannelRejectRequest): void;
   // channelSwitch(req: ChannelSwitchRequest): void;
   // channelActive(req: ChannelActiveRequest): void;
@@ -287,7 +287,7 @@ export const respMap: RespMap = {
   channelJoinRequest: [ChannelAskToJoinRequest, z.void()],
   // channelActive: [ChannelActiveRequest, z.void()],
   channelAlive: [ChannelAliveRequest, z.void()],
-  channelJoin: [ChannelJoinRequest, z.void()],
+  channelAccept: [ChannelAcceptRequest, z.void()],
   channelReject: [ChannelRejectRequest, z.void()],
   // channelSwitch: [ChannelSwitchRequest, z.void()],
   showChannels: [ShowChannelsRequest, ShowChannelsResponse],

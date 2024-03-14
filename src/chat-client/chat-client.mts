@@ -154,21 +154,45 @@ async function sortRequest(inputRequest: string) {
       }
 
       case '/acceptRequest': {
-        const channel_id = BigInt(inputRequest.split(' ')[1] || 0n);
-        const joiningEmail = BigInt(inputRequest.split(' ')[2] || 0n);
+        // The User wants to accept a JoinRequest from another User
+        // The User supplies a UserIdentifier, and potentially a ChannelIdentifier
+        const user_input = inputRequest.split(' ');
+        if (user_input.length < 2 || user_input.length > 3) {
+          console.error('> Failed to accept join request. Please supply a User and optionally, a Channel.');
+        } else {
+          const user_identifier: string = user_input[1]!;
+          let channel_identifier: ChannelIdentifier | undefined = undefined;
+          if (user_input.length > 2 && user_input[2] !== '') {
+            channel_identifier = user_input[2];
+          }
 
-        const resp = await conn.channelJoin(channel_id, joiningEmail);
-        if (resp.status === 'success') {
-          console.log('> Accepted join request');
-        } else if (resp.status === 'failed') {
-          if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to accept join request, please login first');
-          } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to accept join request, please use a valid channel ID');
-          } else if (resp.pretty_error === 'Invalid email') {
-            console.error('> Failed to accept join request, please use a valid email');
-          } else {
-            console.error('> Failed to accept join request');
+          const resp = await conn.channelAcceptRequest(user_identifier, channel_identifier);
+          if (resp.status === 'success') {
+            console.log('> Accepted join request');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              console.error('> Failed to accept join request, please login first');
+            } else if (resp.pretty_error === 'Channel argument needed') {
+              console.error(
+                '> Failed to accept join request. Use this command in a channel or supply a channel identifier. ',
+              );
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              console.error('> Failed to accept join request, please use a valid channel ID');
+            } else if (resp.pretty_error === 'Multiple channels selected') {
+              console.error('> Failed to accept join request. There are multiple channels that can be selected.');
+            } else if (resp.pretty_error === 'Invalid email') {
+              console.error('> Failed to accept join request, please use a valid user.');
+            } else if (resp.pretty_error === 'No join requested') {
+              console.error('> Failed to accept join request. There is no join request for this user.');
+            } else if (resp.pretty_error === 'Multiple users selected') {
+              console.error('> Failed to accept join request. There are multiple users about to be accepted.');
+            } else if (resp.pretty_error === 'Moderator required') {
+              console.error('> Failed to accept join request. You need to be a moderator in that channel.');
+            } else if (resp.pretty_error === 'user already in channel') {
+              console.error('> Failed to accept join request. The user is already in the channel.');
+            } else {
+              console.error('> Failed to accept join request');
+            }
           }
         }
         break;
@@ -448,9 +472,11 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/makemoderator': {
+        // The User wants to make another User a Moderator
+        // They could supply a UserIdentifier, and an optional ChannelIdentifier
         const user_input = inputRequest.split(' ');
         if (user_input.length < 2 || user_input.length > 3) {
-          console.error('Failed to make anyone moderator. Please supply only a User and an optional Channel.');
+          console.error('> Failed to make anyone moderator. Please supply only a User and an optional Channel.');
         } else {
           const user_identifier: string = user_input[1]!;
           let channel_identifier: ChannelIdentifier | undefined = undefined;
@@ -691,7 +717,7 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
         notif.channel_name,
         notif.channel_id,
         notif.channel_index,
-        notif.joining_id,
+        notif.joiningName,
         notif.acceptingName,
       );
       restoreUserPrompt(prompt);
