@@ -26,6 +26,7 @@ import {
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
+import type { ChannelIdentifier } from '../protocol/proto.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -439,24 +440,31 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/makemoderator': {
-        const id = BigInt(inputRequest.split(' ')[1] || 0n);
-        if (Number.isNaN(id)) {
-          console.log('invalid channel ID');
-          break;
+        const user_input = inputRequest.split(' ');
+        let channel_identifier: ChannelIdentifier | undefined = undefined;
+        if (user_input.length > 2 && user_input[2] !== '') {
+          channel_identifier = user_input[2];
         }
-        const email = BigInt(inputRequest.split(' ')[2] || 0n);
-        const resp = await conn.makeModerator(id, email);
+        const email = BigInt(inputRequest.split(' ')[1] || 0n);
+        const resp = await conn.makeModerator(email, channel_identifier);
         if (resp.status === 'success') {
           console.log('> %s is now a moderator.', email);
         } else if (resp.status === 'failed') {
           if (resp.pretty_error === 'Login required') {
             console.error('> Failed to make %s a moderator, please login first', email);
+          } else if (resp.pretty_error === 'Channel argument needed') {
+            console.error(
+              '> Failed to make %s a moderator. Use this command in a channel or supply a channel identifier.',
+              email,
+            );
+          } else if (resp.pretty_error === 'Invalid channel id') {
+            console.error('> Failed to make %s a moderator. The given channel does not exist.', email);
           } else if (resp.pretty_error === 'Not a moderator') {
             console.error('> Failed to make %s a moderator, you have to be a moderator to use this command', email);
-          } else if (resp.pretty_error === 'Not in this channel') {
-            console.error('> Failed to make %s a moderator, they are not a member of this channel', email);
+          } else if (resp.pretty_error === 'New moderator not in channel') {
+            console.error('> Failed to make %s a moderator. The user is not a member of this channel.', email);
           } else if (resp.pretty_error === 'Already moderator') {
-            console.error('> Failed to make %s a moderator, they are already a moderator of this channel', email);
+            console.error('> Failed to make %s a moderator. The user is already a moderator of this channel.', email);
           } else {
             console.log('> Failed to make %s a moderator', email);
           }

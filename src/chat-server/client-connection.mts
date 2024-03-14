@@ -683,49 +683,54 @@ export class ClientConnection {
   }
   /**
    * Makes a user a moderator of the channel
+   * The server receives a request containing the Channel Identifier and User ID
    * @param _ws
-   * @param req
+   * @param req Request containing Channel Identifier and User ID
    * @returns
    */
   async onClientMakeModeratorRequest(_ws: IWebSocket, req: MakeModeratorRequest): Promise<Response<void>> {
     if (this.currentUserID === null) {
       return failure('Login required');
     }
-    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+    // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
+    const channel_id = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_id === 0n) {
+      return failure('Invalid channel id');
+    }
+    if (!(await this.server.db.isModerator(this.currentUserID, channel_id))) {
       return failure('Not a moderator');
     }
-
-    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentUserID)) {
-      return failure('Not a moderator');
+    if (!(await this.server.db.getChannelParticipants(channel_id))?.has(req.new_moderator_id)) {
+      return failure('New moderator not in channel');
     }
-    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.new_moderator_id)) {
-      return failure('TODO write error messages');
-    }
-    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.new_moderator_id)) {
-      return failure('TODO write error messages');
+    if ((await this.server.db.getChannelModerators(channel_id))?.has(req.new_moderator_id)) {
+      return failure('Already moderator');
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') {
-      return failure('Not in this channel');
+      return failure('Invalid channel id');
     }
 
-    const username = await this.server.db.getUsername(this.currentUserID);
-    assert(username !== undefined);
+    const username: string = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    if (username === 'Unknown') {
+      console.error('ERROR - MakeModeratorRequest had Unknown executor?!');
+    }
+
     for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentUserID !== null &&
         client.currentUserID !== this.currentUserID &&
         channelParticipants.has(client.currentUserID)
       ) {
-        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+        const channelname = await this.server.db.getChannelDisplay(channel_id);
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         const newModeratorName = await this.server.db.getUsername(req.new_moderator_id);
         assert(channelname !== undefined);
         assert(newModeratorName !== undefined);
         client.sendNotification('newModerator', {
           author: username,
-          channel_id: req.channel_id,
+          channel_id: channel_id,
           channel_name: channelname,
           channel_index: channels[0].indexOf(channelname),
           new_moderator: newModeratorName,
@@ -733,7 +738,7 @@ export class ClientConnection {
       }
     }
 
-    await this.server.db.addModeratorToChannel(req.new_moderator_id, req.channel_id);
+    await this.server.db.addModeratorToChannel(req.new_moderator_id, channel_id);
 
     return success(undefined);
   }

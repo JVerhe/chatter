@@ -271,7 +271,18 @@ export class ServerConnection {
     return await this.sendRequest('channelAlive', req);
   }
 
-  async makeModerator(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  async makeModerator(user_id: Snowflake, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id,
       new_moderator_id: user_id,

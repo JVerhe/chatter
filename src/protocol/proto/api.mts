@@ -139,7 +139,7 @@ export const DeleteUserRequest = z.object({
 });
 
 export const MakeModeratorRequest = z.object({
-  channel_id: Snowflake,
+  channel_id: ChannelIdentifier,
   new_moderator_id: Snowflake,
 });
 
