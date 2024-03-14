@@ -22,6 +22,7 @@ import {
   printRemoveMessages,
   printUnBan,
   createChannelsOverview,
+  printPersonalBan,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
@@ -552,28 +553,44 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/ban': {
-        const id = BigInt(inputRequest.split(' ')[1] || 0n);
-        if (Number.isNaN(id)) {
-          console.log('invalid channel ID');
-          break;
-        }
-        const email = BigInt(inputRequest.split(' ')[2] || 0n);
-        const resp = await conn.banUser(id, email);
-        if (resp.status === 'success') {
-          console.log('> Banned user.');
-        } else if (resp.status === 'failed') {
-          if (resp.pretty_error === 'Login required') {
-            console.error('> Failed to ban %s, please login first', email);
-          } else if (resp.pretty_error === 'Invalid channel id') {
-            console.error('> Failed to ban %s, please use a valid channel id', email);
-          } else if (resp.pretty_error === 'Insufficient permission') {
-            console.error('> Failed to ban %s, you have to be a moderator to use this command', email);
-          } else if (resp.pretty_error === 'Unknown user') {
-            console.error('> Failed to ban %s, they are not a member of this channel', email);
-          } else if (resp.pretty_error === 'Cannot ban moderator') {
-            console.error('> Failed to ban %s, moderators cannot be banned', email);
-          } else {
-            console.log('> Failed to ban %s', email);
+        // The User wants to ban a User from a Channel
+        // They could supply a UserIdentifier, and an optional ChannelIdentifier
+        const user_input = inputRequest.split(' ');
+        if (user_input.length < 2 || user_input.length > 3) {
+          console.error('> Failed to ban anyone. Please supply only a User and an optional Channel.');
+        } else {
+          const user_identifier: string = user_input[1]!;
+          let channel_identifier: ChannelIdentifier | undefined = undefined;
+          if (user_input.length > 2 && user_input[2] !== '') {
+            channel_identifier = user_input[2];
+          }
+
+          const resp = await conn.banUser(user_identifier, channel_identifier);
+          if (resp.status === 'success') {
+            console.log('> Banned user.');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              console.error("> Failed to ban '%s', please login first", user_identifier);
+            } else if (resp.pretty_error === 'Channel argument needed') {
+              console.error(
+                "> Failed to ban '%s'. Use this command in a channel or supply a channel identifier.",
+                user_identifier,
+              );
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              console.error("> Failed to ban '%s', please use a valid channel id", user_identifier);
+            } else if (resp.pretty_error === 'Multiple channels selected') {
+              console.error("> Failed to ban '%s'. There are multiple channels that can be selected.");
+            } else if (resp.pretty_error === 'Insufficient permission') {
+              console.error("> Failed to ban '%s', you have to be a moderator to use this command", user_identifier);
+            } else if (resp.pretty_error === 'user_to_ban not in channel') {
+              console.error("> Failed to ban '%s'. The user isn't in this channel.", user_identifier);
+            } else if (resp.pretty_error === 'Multiple users selected') {
+              console.error("> Failed to ban '%s'. There is more than one user selected.", user_identifier);
+            } else if (resp.pretty_error === 'Cannot ban moderator') {
+              console.error("> Failed to ban '%s'. Moderators cannot be banned.", user_identifier);
+            } else {
+              console.log("> Failed to ban '%s'.", user_identifier);
+            }
           }
         }
         break;
@@ -763,7 +780,11 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newBan':
-      printBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.banned, notif.author);
+      printBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.bannedName, notif.moderatorName);
+      restoreUserPrompt(prompt);
+      break;
+    case 'newPersonalBan':
+      printPersonalBan(notif.channel_name, notif.channel_id);
       restoreUserPrompt(prompt);
       break;
     case 'newUnban':

@@ -24,8 +24,8 @@
 /unmuteChannel <channelID>                  Unmutes the channel
 /muteUser <userID>                          Mutes the given user for this session
 /unmuteUser <userID>                        Unmutes the given user
-/makemoderator <channelID> <email>          Makes the given user moderator of the given channel (only moderators)
-/ban <channelID> <email>                    Removes user from the channel (only moderators)
-/unban <channelID> <email>                  Unbans a user (only moderators)
-/removemessages <channelID> <email>         Removes the message of a user in a channel (only moderators)
+/makemoderator <user> <?channel>            Makes the given user moderator of the given channel (only moderators)
+/ban <user> <?channel>                      Removes user from the channel (only moderators)
+/unban <user> <?channel>                    Unbans a user (only moderators)
+/removemessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
 /help                                       View the list of commands

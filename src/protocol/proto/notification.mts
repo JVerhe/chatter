@@ -78,10 +78,17 @@ export const newBanNotification = z.object({
   channel_id: Snowflake,
   channel_name: z.string(),
   channel_index: z.number(),
-  author: z.string(),
-  banned: z.string(),
+  moderatorName: z.string(),
+  bannedName: z.string(),
 });
 export type newBanNotification = z.infer<typeof newBanNotification>;
+
+export const newPersonalBanNotification = z.object({
+  notification_kind: z.literal('newPersonalBan'),
+  channel_id: Snowflake,
+  channel_name: z.string(),
+});
+export type newPersonalBanNotification = z.infer<typeof newPersonalBanNotification>;
 
 export const newUnBanNotification = z.object({
   notification_kind: z.literal('newUnban'),
@@ -114,6 +121,7 @@ export const ServerNotificationObject = z.discriminatedUnion('notification_kind'
   newRemoveMessagesNotification,
   newJoinRequestRejectedNotification,
   newPersonalJoinRequestRejectedNotification,
+  newPersonalBanNotification,
 ]);
 export type ServerNotificationObject = z.infer<typeof ServerNotificationObject>;
 

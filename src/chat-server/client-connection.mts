@@ -788,54 +788,75 @@ export class ClientConnection {
     return success(undefined);
   }
 
+  /**
+   * Requested to remove a member-User from a given Channel
+   * @param _ws
+   * @param req The request containing the UserIdentifier and the ChannelIdentifier
+   * @returns ServerResponse containing success or failed
+   */
   async onClientBanUserRequest(_ws: IWebSocket, req: BanUserRequest): Promise<Response<void>> {
     if (this.currentUserID === null) {
       return failure('Login required');
     }
-    if (this.server.db.getChannelModerators(req.channel_id) === undefined) {
+    // Translate the User Input to the corresponding Channel, or {} if no Channel matches
+    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_ids.size === 0) {
       return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
     }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if (!(await this.server.db.getChannelModerators(req.channel_id))?.has(this.currentUserID)) {
+    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
       return failure('Insufficient permission');
     }
-    if (!(await this.server.db.getChannelParticipants(req.channel_id))?.has(req.user_to_ban)) {
-      return failure('Unknown user');
+
+    const user_ids = await this.SnowflakeFromUserIdentifier(
+      req.user_to_ban,
+      await this.server.db.getChannelParticipants(channel_id),
+    );
+    if (user_ids.size === 0) {
+      return failure('user_to_ban not in channel');
+    } else if (user_ids.size >= 2) {
+      return failure('Multiple users selected');
     }
-    if ((await this.server.db.getChannelModerators(req.channel_id))?.has(req.user_to_ban)) {
+    const user_to_ban: Snowflake = Array.from(user_ids.values())![0]!;
+
+    if (!(await this.server.db.getChannelParticipants(channel_id))?.has(user_to_ban)) {
+      return failure('user_to_ban not in channel');
+    }
+    if ((await this.server.db.getChannelModerators(channel_id))?.has(user_to_ban)) {
       return failure('Cannot ban moderator');
     }
-    await this.server.db.removeUserFromChannel(req.user_to_ban, req.channel_id);
-    await this.server.db.addBannedUserToChannel(req.user_to_ban, req.channel_id);
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
-    if (typeof channelParticipants === 'undefined') {
-      return failure('Invalid channel id');
-    }
+    // Ban the User from the Channel
+    await this.server.db.removeUserFromChannel(user_to_ban, channel_id);
+    await this.server.db.addBannedUserToChannel(user_to_ban, channel_id);
 
-    const username = await this.server.db.getUsername(this.currentUserID);
-    assert(username !== undefined);
+    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    if (typeof channelParticipants === 'undefined') return failure('Invalid channel id');
+
+    const moderatorName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    const bannedName = (await this.server.db.getUsername(user_to_ban)) || 'Unknown';
+    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+
     for (const client of Array.from(this.server.connectedClients)) {
-      if (
-        client.currentUserID !== null &&
-        client.currentUserID !== this.currentUserID &&
-        channelParticipants.has(client.currentUserID)
-      ) {
-        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+      if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
         const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
-        const newBan = await this.server.db.getUsername(req.user_to_ban);
-        assert(channelname !== undefined);
-        assert(newBan !== undefined);
         client.sendNotification('newBan', {
-          author: username,
-          channel_id: req.channel_id,
-          channel_name: channelname,
-          channel_index: channels[0].indexOf(channelname),
-          banned: newBan,
+          moderatorName: moderatorName,
+          channel_id: channel_id,
+          channel_name: channelName,
+          channel_index: channels[0].indexOf(channelName),
+          bannedName: bannedName,
+        });
+      } else if (client.currentUserID === user_to_ban) {
+        client.sendNotification('newPersonalBan', {
+          channel_name: channelName,
+          channel_id: channel_id,
         });
       }
     }
-
     return success(undefined);
   }
 

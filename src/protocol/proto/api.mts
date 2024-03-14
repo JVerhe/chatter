@@ -149,8 +149,8 @@ export const MakeModeratorRequest = z.object({
 });
 
 export const BanUserRequest = z.object({
-  user_to_ban: Snowflake,
-  channel_id: Snowflake,
+  user_to_ban: UserIdentifier,
+  channel_id: ChannelIdentifier,
 });
 
 export const UnbanUserRequest = z.object({
