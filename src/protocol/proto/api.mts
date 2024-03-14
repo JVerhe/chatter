@@ -4,6 +4,17 @@
 import { z } from 'zod';
 import { Snowflake } from '../common.mjs';
 
+/**
+ * ZOD-schemas for ChannelIdentifiers
+ * Used if the User issues a command that needs to take a Channel as Input,
+ * but it can be a Snowflake, or the Channel Name of a Channel they joined
+ */
+export const ChannelIdentifier = z.string().or(Snowflake);
+export type ChannelIdentifier = z.infer<typeof ChannelIdentifier>;
+
+/**
+ * ZOD-schemas for Message-types and Files
+ */
 // checking that it's a view is sufficient, cborg will return binary buffers as uint8arrays
 export const uint8array: z.ZodType<Uint8Array> = z.custom<Uint8Array>((data) => ArrayBuffer.isView(data));
 export const encodedFile = z.object({
@@ -148,14 +159,16 @@ export const RemoveMessagesRequest = z.object({
 });
 
 export const ShowParticipantsRequest = z.object({
-  channel_id: Snowflake,
+  channel_id: ChannelIdentifier,
 });
 export const ShowParticipantsResponse = z.object({
+  channel_name: z.string(),
   members: z.array(
     z.object({
       user_id: Snowflake,
       username: z.string(),
       is_moderator: z.boolean(),
+      is_banned: z.boolean(),
     }),
   ),
 });

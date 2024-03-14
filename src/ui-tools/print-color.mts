@@ -3,6 +3,27 @@
 
 import type { Snowflake } from '../protocol/common.mjs';
 
+// ANSI escape codes for colors in hexadicmal
+const colors = new Map([
+  ['reset', '\x1b[0m'],
+  ['black', '\x1b[30m'],
+  ['red', '\x1b[31m'],
+  ['green', '\x1b[32m'],
+  ['yellow', '\x1b[33m'],
+  ['blue', '\x1b[34m'],
+  ['magenta', '\x1b[35m'],
+  ['cyan', '\x1b[36m'],
+  ['white', '\x1b[37m'],
+]);
+
+const styles = new Map([
+  ['reset', '\x1b[0m'],
+  ['bold', '\x1b[1m'],
+  ['fontSizeSmall', '\x1b[2m'],
+  ['italic', '\x1b[3m'],
+  ['underline', '\x1b[4m'],
+]);
+
 /*
  * This functions prints a Channel name in a certain style between a given prefix and suffix.
  * It prints a given string in the console in a certain color and style. If the color or style doesn't exists, it will use the default settings.
@@ -17,27 +38,6 @@ export function printChannelInColorStyle(
   // Sorry Thomas, Ik heb deze functie een beetje aangepast om wat meer vrijheid te geven aan de caller -. Tom
   // PS. Waarom is deze file 500 lijnen lang o_O
 
-  // ANSI escape codes for colors in hexadicmal
-  const colors = new Map([
-    ['reset', '\x1b[0m'],
-    ['black', '\x1b[30m'],
-    ['red', '\x1b[31m'],
-    ['green', '\x1b[32m'],
-    ['yellow', '\x1b[33m'],
-    ['blue', '\x1b[34m'],
-    ['magenta', '\x1b[35m'],
-    ['cyan', '\x1b[36m'],
-    ['white', '\x1b[37m'],
-  ]);
-
-  const styles = new Map([
-    ['reset', '\x1b[0m'],
-    ['bold', '\x1b[1m'],
-    ['fontSizeSmall', '\x1b[2m'],
-    ['italic', '\x1b[3m'],
-    ['underline', '\x1b[4m'],
-  ]);
-
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || colors.get('reset');
 
@@ -46,10 +46,21 @@ export function printChannelInColorStyle(
 }
 
 /*
+ * This functions prints a User data in a certain style between a given prefix and suffix.
+ * It prints a given string in the console in a certain color and style. If the color or style doesn't exists, it will use the default settings.
+ */
+export function printUserInColorStyle(userName: string, color: string, style: string, prefix: string, suffix: string) {
+  const selectedColor = colors.get(color) || colors.get('reset');
+  const selectedStyle = styles.get(style) || colors.get('reset');
+
+  // Print the text and reset the color afterwards to default
+  console.log(`${prefix}${selectedColor}${selectedStyle}${userName}${colors.get('reset')}${suffix}`);
+}
+
+/*
  * This functions needs to print a text message in a certain style.
  * It prints a given string in the console in a certain color, style and backgroundcolor. If the color or style doesn't exists, it will use the default settings.
  */
-
 export function printMessageInColorStyle(
   userName: string,
   color: string,

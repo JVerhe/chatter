@@ -20,6 +20,7 @@ import {
   CreateChannelResponse,
   encodedFile,
   ShowChannelsResponse,
+  ChannelIdentifier,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -301,7 +302,23 @@ export class ServerConnection {
     return await this.sendRequest('removeMessages', req);
   }
 
-  async showParticipants(channel_id: Snowflake): Promise<Response<ShowParticipantsResponse>> {
+  /**
+   * @param channel_id [OPTIONAL] The Snowflake ID or the Channel name of the Requested Channel, or nothing for the Active channel
+   * @returns The Response from the Server requesting ShowParticipants
+   */
+  async showParticipants(channel_id?: ChannelIdentifier): Promise<Response<ShowParticipantsResponse>> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
+    // Send the Request to the Server, and return the response
     const req = {
       channel_id,
     };

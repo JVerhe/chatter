@@ -15,7 +15,7 @@ import {
   printMessageInColorStyle,
   printRemoveMessagesInColorStyle,
   printUnBanInColorStyle,
-  printUsersColorStyle,
+  printUserInColorStyle,
 } from './print-color.mjs';
 import { TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
@@ -60,6 +60,28 @@ export function createChannelsOverview(channelData: Array<[string, Snowflake, nu
       suffix = ': ' + numberofUsers + '㋡ and ' + numberOfMessageChannel + '🖂';
     }
     printChannelInColorStyle(channelName, possibleColors[j]!, 'bold', prefix, suffix);
+  }
+  console.log('');
+}
+
+/**
+ * This function creates an overview of all users in a channel in the console.
+ * It prints the Channel name, and for each User the name, the ID, and Member/Moderator/Banned-status
+ * @param channelName The name of the Channel
+ * @param userData An array with the Username, the ID, and if they are Moderator and/or Banned
+ * @param format [OPTIONAL] If the shorter format should be used :D
+ */
+export function createParticipantsOverview(
+  channelName: string,
+  userData: Array<[string, Snowflake, boolean, boolean]>,
+  format = false,
+) {
+  console.log("\nThese users are currently in the channel '" + channelName + "':");
+  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  for (let i = 0; i < userData.length; i++) {
+    const user = userData[i]!;
+    const color = possibleColors[i % possibleColors.length]!;
+    printUserInColorStyle(user[0], color, 'bold', ' - ', '');
   }
   console.log('');
 }
@@ -197,10 +219,4 @@ export function printRemoveMessages(
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
   const color = possibleColors[channelIndex % possibleColors.length]!;
   printRemoveMessagesInColorStyle(channelName, channelID, color, 'underline', newRemove, acceptingName);
-}
-
-export function createParticipantsOverview(emails: Snowflake[], names: string[], moderators: Snowflake[]) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const moderators_set = new Set(moderators);
-  printUsersColorStyle(emails, names, moderators_set, possibleColors, 'bold');
 }

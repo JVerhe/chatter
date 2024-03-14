@@ -263,22 +263,44 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/showParticipants': {
-        const resp = await conn.showParticipants(BigInt(inputRequest.split(' ')[1] || 0n));
+        // The User resuests to show a list of all Users in the requested Channel
+        // If no Channel was supplied, assume they mean the Active Channel (argument = undefined)
+        // Else, try for Channel Name or Channel Snowflake using ChannelIdentifier
+        // Then, Format the Result resp
+        const user_input = inputRequest.split(' ');
+        let channel_identifier = undefined;
+        if (user_input.length > 1) {
+          channel_identifier = user_input[1];
+        }
+        const resp = await conn.showParticipants(channel_identifier);
         if (resp.status === 'success') {
-          // TODO: refactor visualization methods to remove the need for these conversions
-          const ids = [];
-          const names = [];
-          const mod_ids = [];
+          const data_array: Array<[string, Snowflake, boolean, boolean]> = [];
           for (const item of resp.response.members) {
-            ids.push(item.user_id);
-            names.push(item.username);
-            if (item.is_moderator) {
-              mod_ids.push(item.user_id);
-            }
+            const data: [string, Snowflake, boolean, boolean] = [
+              item.username,
+              item.user_id,
+              item.is_moderator,
+              item.is_banned,
+            ];
+            data_array.push(data);
           }
-          createParticipantsOverview(ids, names, mod_ids);
+          createParticipantsOverview(resp.response.channel_name, data_array);
+        } else if (resp.status === 'failed') {
+          if (resp.pretty_error === 'Channel argument needed') {
+            console.error(
+              '> Failed to fetch participants. Use this command in a channel or supply a channel identifier.',
+            );
+          } else if (resp.pretty_error === 'Login required') {
+            console.error(
+              '> Failed to fetch participants. Please use the command /login or /signup to create an account.',
+            );
+          } else if (resp.pretty_error === 'Invalid channel id') {
+            console.error('> Failed to fetch participants. The given channel does not exist');
+          } else if (resp.pretty_error === 'Did not join channel') {
+            console.error('> Failed to fetch participants. You are not a participant of that channel.');
+          }
         } else {
-          console.error('> Failed to fetch channel member list.');
+          console.error('> Failed to fetch participants.');
         }
         break;
       }
@@ -309,7 +331,7 @@ async function sortRequest(inputRequest: string) {
             data_array.push(data);
           }
           const user_input = inputRequest.split(' ');
-          if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('f')) {
+          if (user_input.length > 1 && user_input[1]?.startsWith('--') && user_input[1].includes('v')) {
             // --v Flag for Full display with IDs
             createChannelsOverview(data_array);
           } else {

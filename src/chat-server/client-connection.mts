@@ -45,6 +45,7 @@ import {
   encodedFile,
   ShowChannelsResponse,
   ShowChannelsRequest,
+  ChannelIdentifier,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -320,35 +321,51 @@ export class ClientConnection {
     return Promise.resolve(success(undefined));
   }
 
+  /**
+   * The client requests the Users in a certain Channel
+   * @param req Request containing a ChannelIdentifier; ie a Possible Name or a Snowflake ID
+   */
   async onClientShowChannelParticipants(
     _ws: IWebSocket,
     req: ShowParticipantsRequest,
   ): Promise<Response<ShowParticipantsResponse>> {
-    // debug('Received logout request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
-    if (req.channel_id < 0) {
+    // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
+    const channel_id = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    if (channel_id === 0n) {
       return failure('Invalid channel id');
-    } // The target channel must exist. The user is also not in the channel
-
-    const participants = await this.server.db.getChannelParticipants(req.channel_id);
+    }
+    // The target channel must exist. The user must also be in the channel
+    const participants = await this.server.db.getChannelParticipants(channel_id);
     if (participants === undefined) {
-      return failure('Channel does not exist');
+      return failure('Invalid channel id');
     }
     if (!participants.has(this.currentUserID)) {
       return failure('Did not join channel');
     }
-    const moderators = (await this.server.db.getChannelModerators(req.channel_id))!;
+    const channel_name = (await this.server.db.getChannelDisplay(channel_id))!;
+    const moderators = (await this.server.db.getChannelModerators(channel_id))!;
+    const banned_users = (await this.server.db.getChannelBannedUsers(channel_id))!;
     const members = [];
     for (const id of participants) {
       members.push({
         user_id: id,
         username: (await this.server.db.getUsername(id))!,
         is_moderator: moderators.has(id),
+        is_banned: false,
       });
     }
-    return success({ members });
+    for (const id of banned_users) {
+      members.push({
+        user_id: id,
+        username: (await this.server.db.getUsername(id))!,
+        is_moderator: false,
+        is_banned: true,
+      });
+    }
+    return success({ channel_name, members });
   }
 
   /**
@@ -1148,5 +1165,32 @@ export class ClientConnection {
       // If No Messages From Active Participants, Make Everyone Moderator
       for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
     }
+  }
+
+  /**
+   * Given a ChannelIdentifier from a Client Request, find the Channel Snowflake it refers to
+   * @param identifier ChannelIdentifier that can be a string or a Snowflake itself
+   * @author Tom
+   */
+  private async SnowflakeFromChannelIdentifier(identifier: ChannelIdentifier): Promise<Snowflake> {
+    if (this.currentUserID === null) return 0n;
+    // Try to cast it as BigInt, and if it failed, assume a String was given
+    let snowflakeID: Snowflake = 0n;
+    try {
+      snowflakeID = BigInt(identifier);
+    } catch {
+      snowflakeID = 0n;
+    }
+    if (snowflakeID === 0n) {
+      // Search for a matching ChannelDisplayname in the Joined Channels of the User
+      // This assumes that there are no multiple Joined Channels with the same Name!
+      const possibleChannelIDs = (await this.server.db.getPermissions(this.currentUserID))!;
+      for (const channelID of possibleChannelIDs) {
+        if (identifier === (await this.server.db.getChannelDisplay(channelID))) {
+          return channelID;
+        }
+      }
+    }
+    return snowflakeID;
   }
 }
