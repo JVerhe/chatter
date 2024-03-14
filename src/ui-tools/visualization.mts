@@ -19,16 +19,14 @@ export function createChannelsOverview(
 ): void {
   // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
 
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
   console.log('You are currently a member of these channels:');
-  for (let i = 0; i < channelData.length; i++) {
-    const channel = channelData[i]!;
+  for (const channel of channelData) {
     const channelName = channel[0]!;
-    const channelID = channel[1]!.toString();
+    const channelID = channel[1]!;
     const numberofUsers = channel[2]!.toString();
     const numberOfMessageChannel = channel[3]!.toString();
 
-    const color = possibleColors[i % possibleColors.length];
+    const color = channelColor(channelID);
     const s_Users = numberofUsers === '1' ? '' : 's';
     const s_Messages = numberOfMessageChannel === '1' ? '' : 's';
 
@@ -42,7 +40,7 @@ export function createChannelsOverview(
       numberOfMessageChannel +
       ' Message' +
       s_Messages +
-      getPrintInColorStyleFormat(' (' + channelID + ')', color, 'fontSizeSmall');
+      getPrintInColorStyleFormat(' (' + channelID.toString() + ')', color, 'fontSizeSmall');
     if (fancy) {
       suffix = ': ' + numberofUsers + '㋡ and ' + numberOfMessageChannel + '🖂';
     }
@@ -98,12 +96,10 @@ export function createParticipantsOverview(
 export function printMakeModerator(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   newModerator: string,
   acceptingName: string,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
     ' made ' +
@@ -118,12 +114,10 @@ export function printMakeModerator(
 export function printJoinRequestAccepted(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   joiningName: string,
   acceptingName: string,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
     ' accepted the joinrequest of ' +
@@ -138,12 +132,10 @@ export function printJoinRequestAccepted(
 export function printJoinRequestRejected(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   joiningName: string,
   rejectingName: string,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(rejectingName, 'cyan', 'bold') +
     ' rejected the joinrequest of ' +
@@ -165,15 +157,8 @@ export function printPersonalJoinRequestRejected(channelName: string, channelID:
   console.log(string);
 }
 
-export function printBan(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  bannedName: string,
-  modName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+export function printBan(channelName: string, channelID: Snowflake, bannedName: string, modName: string) {
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(modName, 'cyan', 'bold') +
     ' banned ' +
@@ -194,15 +179,8 @@ export function printPersonalBan(channelName: string, channelID: Snowflake) {
   console.log(string);
 }
 
-export function printUnBan(
-  channelName: string,
-  channelID: Snowflake,
-  channelIndex: number,
-  unbannedName: string,
-  modName: string,
-) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+export function printUnBan(channelName: string, channelID: Snowflake, unbannedName: string, modName: string) {
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(modName, 'cyan', 'bold') +
     ' lifted the ban of ' +
@@ -227,12 +205,10 @@ export function printPersonalUnBan(channelName: string, channelID: Snowflake) {
 export function printRemoveMessages(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   removedName: string,
   moderatorName: string,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(moderatorName, 'cyan', 'bold') +
     ' removed all the messages sent by ' +
@@ -256,12 +232,10 @@ export function printActiveChannel(name: string, id: Snowflake) {
 export function printReceivedJoinRequest(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   joiningName: string,
   joiningID: Snowflake,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     'New joinrequest in ' +
     getPrintInColorStyleFormat(channelName, color, 'underline') +
@@ -300,12 +274,10 @@ export function createMessagesOverview(
 export function printReceivedTextMessage(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   messageAuthor: string,
   messageContent: string,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(channelName, color, 'underline') +
     ' ' +
@@ -320,12 +292,10 @@ export function printReceivedTextMessage(
 export function printReceivedFileMessage(
   channelName: string,
   channelID: Snowflake,
-  channelIndex: number,
   messageAuthor: string,
   fileIndex: Snowflake,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  const color = possibleColors[channelIndex % possibleColors.length]!;
+  const color = channelColor(channelID);
   const string =
     'New file sent in ' +
     getPrintInColorStyleFormat(channelName, color, 'underline') +
@@ -336,4 +306,14 @@ export function printReceivedFileMessage(
     ': Download the file with /askfile and ID ' +
     getPrintInColorStyleFormat(fileIndex.toString(), 'magenta');
   console.log(string);
+}
+
+/**
+ * Chooses a color for the Channel based on the ID
+ * @param channelID
+ */
+function channelColor(channelID: Snowflake): string {
+  const possibleColors: Array<string> = ['magenta', 'red', 'blue', 'green'];
+  const index: bigint = (channelID >> 16n) % BigInt(possibleColors.length);
+  return possibleColors[Number(index)]!;
 }

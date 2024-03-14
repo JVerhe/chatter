@@ -766,56 +766,26 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
     case 'newMessage':
       // New message
       if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
-        printReceivedTextMessage(
-          notif.channel_name,
-          notif.channel_id,
-          notif.channel_index,
-          notif.author,
-          notif.contents,
-        ); // Write message
+        printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.author, notif.contents); // Write message
       }
       restoreUserPrompt(prompt);
       break;
     case 'newFileMessage':
       if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
-        printReceivedFileMessage(
-          notif.channel_name,
-          notif.channel_id,
-          notif.channel_index,
-          notif.author,
-          notif.file_id,
-        );
+        printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.author, notif.file_id);
         restoreUserPrompt(prompt);
       }
       break;
     case 'newJoinRequest':
-      printReceivedJoinRequest(
-        notif.channel_name,
-        notif.channel_id,
-        notif.channel_index,
-        notif.joining_name,
-        notif.joining_id,
-      );
+      printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.joining_name, notif.joining_id);
       restoreUserPrompt(prompt);
       break;
     case 'newJoinRequestAccepted':
-      printJoinRequestAccepted(
-        notif.channel_name,
-        notif.channel_id,
-        notif.channel_index,
-        notif.joiningName,
-        notif.acceptingName,
-      );
+      printJoinRequestAccepted(notif.channel_name, notif.channel_id, notif.joiningName, notif.acceptingName);
       restoreUserPrompt(prompt);
       break;
     case 'newJoinRequestRejected':
-      printJoinRequestRejected(
-        notif.channel_name,
-        notif.channel_id,
-        notif.channel_index,
-        notif.joiningName,
-        notif.rejectingName,
-      );
+      printJoinRequestRejected(notif.channel_name, notif.channel_id, notif.joiningName, notif.rejectingName);
       restoreUserPrompt(prompt);
       break;
     case 'newPersonalJoinRequestRejected':
@@ -823,11 +793,11 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newModerator':
-      printMakeModerator(notif.channel_name, notif.channel_id, notif.channel_index, notif.new_moderator, notif.author);
+      printMakeModerator(notif.channel_name, notif.channel_id, notif.new_moderator, notif.author);
       restoreUserPrompt(prompt);
       break;
     case 'newBan':
-      printBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.bannedName, notif.moderatorName);
+      printBan(notif.channel_name, notif.channel_id, notif.bannedName, notif.moderatorName);
       restoreUserPrompt(prompt);
       break;
     case 'newPersonalBan':
@@ -835,7 +805,7 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newUnban':
-      printUnBan(notif.channel_name, notif.channel_id, notif.channel_index, notif.unbannedName, notif.moderatorName);
+      printUnBan(notif.channel_name, notif.channel_id, notif.unbannedName, notif.moderatorName);
       restoreUserPrompt(prompt);
       break;
     case 'newPersonalUnban':
@@ -843,13 +813,7 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       restoreUserPrompt(prompt);
       break;
     case 'newRemoveMessages':
-      printRemoveMessages(
-        notif.channel_name,
-        notif.channel_id,
-        notif.channel_index,
-        notif.removedName,
-        notif.moderatorName,
-      );
+      printRemoveMessages(notif.channel_name, notif.channel_id, notif.removedName, notif.moderatorName);
       restoreUserPrompt(prompt);
       break;
   }
