@@ -8,7 +8,6 @@ export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   author: z.string(),
   author_id: z.number(),
   contents: z.string(),
@@ -19,7 +18,6 @@ export const NewFileMessageNotification = z.object({
   notification_kind: z.literal('newFileMessage'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   author: z.string(),
   author_id: z.number(),
   file_id: Snowflake,
@@ -30,7 +28,6 @@ export const NewJoinRequestNotification = z.object({
   notification_kind: z.literal('newJoinRequest'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   joining_id: Snowflake,
   joining_name: z.string(),
 });
@@ -40,7 +37,6 @@ export const newJoinRequestAcceptedNotification = z.object({
   notification_kind: z.literal('newJoinRequestAccepted'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   joiningName: z.string(),
   acceptingName: z.string(),
 });
@@ -50,7 +46,6 @@ export const newJoinRequestRejectedNotification = z.object({
   notification_kind: z.literal('newJoinRequestRejected'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   joiningName: z.string(),
   rejectingName: z.string(),
 });
@@ -68,7 +63,6 @@ export const newModeratorNotification = z.object({
   notification_kind: z.literal('newModerator'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   author: z.string(),
   new_moderator: z.string(),
 });
@@ -78,7 +72,6 @@ export const newBanNotification = z.object({
   notification_kind: z.literal('newBan'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   moderatorName: z.string(),
   bannedName: z.string(),
 });
@@ -95,7 +88,6 @@ export const newUnBanNotification = z.object({
   notification_kind: z.literal('newUnban'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   moderatorName: z.string(),
   unbannedName: z.string(),
 });
@@ -112,7 +104,6 @@ export const newRemoveMessagesNotification = z.object({
   notification_kind: z.literal('newRemoveMessages'),
   channel_id: Snowflake,
   channel_name: z.string(),
-  channel_index: z.number(),
   moderatorName: z.string(),
   removedName: z.string(),
 });

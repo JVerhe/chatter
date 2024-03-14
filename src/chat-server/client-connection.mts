@@ -53,8 +53,7 @@ import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
-import assert from 'assert';
-import { getChannelInformationOfUser } from './user-channel-information.mjs';
+//import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { type Snowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
 
@@ -249,6 +248,7 @@ export class ClientConnection {
       return failure('Unknown user');
     }
 
+    const channelname = (await this.server.db.getChannelDisplay(req.channel_id)) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentUserID !== null &&
@@ -256,15 +256,11 @@ export class ClientConnection {
         channelParticipants.has(client.currentUserID)
       ) {
         debug('Notified %o of new message', client.currentUserID);
-        const channelname = await this.server.db.getChannelDisplay(req.channel_id);
-        assert(channelname !== undefined);
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         client.sendNotification('newMessage', {
           author: String(await this.server.db.getUsername(this.currentUserID)),
           author_id: Number(this.currentUserID),
           channel_id: req.channel_id,
           channel_name: channelname,
-          channel_index: channels[0].indexOf(channelname),
           contents: req.message,
         });
       }
@@ -485,11 +481,9 @@ export class ClientConnection {
         channelParticipants.has(client.currentUserID)
       ) {
         debug('Notified %o of new join request', client.currentUserID);
-        const channels = await getChannelInformationOfUser(client.server, client.currentUserID);
         client.sendNotification('newJoinRequest', {
           channel_name: channelName,
           channel_id: channel_id,
-          channel_index: channels[0].indexOf(channelName),
           joining_id: this.currentUserID,
           joining_name: joiningName,
         });
@@ -551,11 +545,9 @@ export class ClientConnection {
       const joiningName = (await this.server.db.getUsername(joining_id)) || 'Unknown';
       for (const client of Array.from(this.server.connectedClients)) {
         if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
-          const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
           client.sendNotification('newJoinRequestAccepted', {
             channel_name: channelname,
             channel_id: channel_id,
-            channel_index: channels[0].indexOf(channelname),
             joiningName: joiningName,
             acceptingName: acceptingName,
           });
@@ -625,11 +617,9 @@ export class ClientConnection {
     const joiningName = (await this.server.db.getUsername(joining_id)) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         client.sendNotification('newJoinRequestRejected', {
           channel_name: channelname,
           channel_id: channel_id,
-          channel_index: channels[0].indexOf(channelname),
           joiningName: joiningName,
           rejectingName: rejectingName,
         });
@@ -645,40 +635,33 @@ export class ClientConnection {
   /**
    * Helperfunction that sends the last messages
    */
-  private async sendLastMessages(channelID: Snowflake, user_id: Snowflake): Promise<void> {
+  private async sendLastMessages(channelID: Snowflake): Promise<void> {
     const messages: Message[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
     if (messages === undefined) {
       debug('Failed to get messages from channel with ID %d', channelID);
       return;
     }
 
+    const channelname = (await this.server.db.getChannelDisplay(channelID)) || 'Unknown';
     for (const i of messages.reverse()) {
       if (i instanceof TextMessage) {
         // Text Message
-        const channelname = await this.server.db.getChannelDisplay(channelID);
-        assert(channelname !== undefined);
-        const channels = await getChannelInformationOfUser(this.server, user_id);
         this.sendNotification('newMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
           author_id: Number(this.currentUserID),
           channel_name: channelname,
           channel_id: channelID,
-          channel_index: channels[0].indexOf(channelname),
           contents: i.text,
         });
       } else if (i instanceof FileMessage) {
         // File Message
-        const channelname = await this.server.db.getChannelDisplay(channelID);
-        const channels = await getChannelInformationOfUser(this.server, user_id);
-        assert(channelname !== undefined);
         this.sendNotification('newFileMessage', {
           author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
           author_id: Number(this.currentUserID),
           channel_id: channelID,
           channel_name: channelname,
-          channel_index: channels[0].indexOf(channelname),
           file_id: i._id,
         });
       } else debug('Invalid message type!');
@@ -738,7 +721,7 @@ export class ClientConnection {
 
     const channelName: string = (await this.server.db.getChannelDisplay(channel_id))!;
 
-    await this.sendLastMessages(channel_id, this.currentUserID);
+    await this.sendLastMessages(channel_id);
     return success({ channel_id: channel_id, channel_name: channelName });
   }
 
@@ -816,16 +799,14 @@ export class ClientConnection {
       console.error('ERROR - MakeModeratorRequest had ' + this.currentUserID.toString() + ' executor?!');
     }
 
+    const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+    const newModeratorName = (await this.server.db.getUsername(new_moderator_id)) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
-        const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
-        const newModeratorName = (await this.server.db.getUsername(new_moderator_id)) || 'Unknown';
         client.sendNotification('newModerator', {
           author: username,
           channel_id: channel_id,
           channel_name: channelname,
-          channel_index: channels[0].indexOf(channelname),
           new_moderator: newModeratorName,
         });
       }
@@ -891,12 +872,10 @@ export class ClientConnection {
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         client.sendNotification('newBan', {
           moderatorName: moderatorName,
           channel_id: channel_id,
           channel_name: channelName,
-          channel_index: channels[0].indexOf(channelName),
           bannedName: bannedName,
         });
       } else if (client.currentUserID === user_to_ban) {
@@ -958,12 +937,10 @@ export class ClientConnection {
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
         client.sendNotification('newUnban', {
           moderatorName: moderatorName,
           channel_id: channel_id,
           channel_name: channelName,
-          channel_index: channels[0].indexOf(channelName),
           unbannedName: unbannedName,
         });
       } else if (client.currentUserID === user_to_unban) {
@@ -1025,13 +1002,10 @@ export class ClientConnection {
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
-
         client.sendNotification('newRemoveMessages', {
           moderatorName: moderatorName,
           channel_id: channel_id,
           channel_name: channelName,
-          channel_index: channels[0].indexOf(channelName),
           removedName: removedName,
         });
       }
@@ -1159,23 +1133,19 @@ export class ClientConnection {
       return failure('Channel does not exist');
     }
 
-    const username = await this.server.db.getUsername(this.currentUserID);
-    assert(username !== undefined);
+    const username = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    const channelname = (await this.server.db.getChannelDisplay(currentChannel)) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentUserID !== null &&
         client.currentUserID !== this.currentUserID &&
         channelParticipants.has(client.currentUserID)
       ) {
-        const channelname = await this.server.db.getChannelDisplay(currentChannel);
-        const channels = await getChannelInformationOfUser(this.server, client.currentUserID);
-        assert(channelname !== undefined);
         client.sendNotification('newFileMessage', {
           author: username,
           author_id: Number(this.currentUserID),
           channel_id: currentChannel,
           channel_name: channelname,
-          channel_index: channels[0].indexOf(channelname),
           file_id: id,
         });
       }
