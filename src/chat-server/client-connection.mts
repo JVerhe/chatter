@@ -236,9 +236,13 @@ export class ClientConnection {
 
     const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
 
-    if (typeof channelParticipants === 'undefined') {
+    if (channelParticipants === undefined) {
       debug('Client sent invalid channel in message send request');
       return failure('Invalid channel id');
+    }
+
+    if (!channelParticipants.has(this.currentUserID)) {
+      return failure('Insufficient permission to Channel');
     }
 
     const msg_id = await this.server.db.sendTextMessage(this.currentUserID, req.channel_id, req.message);
