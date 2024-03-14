@@ -43,6 +43,8 @@ import {
   SignUpResponse,
   type IServerResponses,
   encodedFile,
+  ShowChannelsResponse,
+  ShowChannelsRequest,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 import { type Message, TextMessage, FileMessage } from './message.mjs';
@@ -204,6 +206,11 @@ export class ClientConnection {
           this.sendResponse(id, resp);
           break;
         }
+        case 'showChannels': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onClientShowChannels(ws, req);
+          this.sendResponse(id, resp);
+        }
       }
     } catch (e) {
       console.error('Client sent invalid message');
@@ -342,6 +349,32 @@ export class ClientConnection {
       });
     }
     return success({ members });
+  }
+
+  /**
+   * Return an array of Channel Data of all the Channels the User is currently in
+   * The data contains the displayname, the ID, and the amount of Users and Messages
+   */
+  async onClientShowChannels(_ws: IWebSocket, _req: ShowChannelsRequest): Promise<Response<ShowChannelsResponse>> {
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+    const data_array = [];
+    if (await this.server.db.userExists(this.currentUserID)) {
+      const channel_ids = (await this.server.db.getPermissions(this.currentUserID))!;
+      for (const c_id of channel_ids) {
+        if (await this.server.db.channelExists(c_id)) {
+          const c_data = {
+            name: (await this.server.db.getChannelDisplay(c_id))!,
+            id: c_id,
+            user_count: (await this.server.db.getChannelUserCount(c_id))!,
+            message_count: (await this.server.db.getChannelMessageCount(c_id))!,
+          };
+          data_array.push(c_data);
+        }
+      }
+    }
+    return success({ channels: data_array });
   }
 
   /**

@@ -284,11 +284,26 @@ export interface DatabaseInterface {
   getChannelDisplay(id: Snowflake): Promise<string | undefined>;
 
   /**
+   * Returns the amount of Users in the given Channel
+   * @param id  The Channel ID [KEY]
+   * @returns The amount of Users in the Channel
+   */
+  getChannelUserCount(id: Snowflake): Promise<number | undefined>;
+
+  /**
+   * Returns the amount of Messages in the given Channel
+   * @param id The Channel ID [KEY]
+   * @returns The amount of Messages in the Channem
+   */
+  getChannelMessageCount(id: Snowflake): Promise<number | undefined>;
+
+  /**
    * Returns the moderators of the given Channel
    * @param id The Channel ID
    * @returns The Set of moderators, or UNDEFINED if the Channel does not exists
    */
   getChannelModerators(id: Snowflake): Promise<Set<Snowflake> | undefined>;
+
   /**
    * Returns the moderators of the given Channel
    * @param id The ChannelID

@@ -8,7 +8,6 @@ import {
   ServerResponse as RealServerResponse,
 } from '../protocol/proto/base.mjs';
 import WebSocket, { type RawData } from 'ws';
-
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import {
   type IClientRequests,
@@ -20,6 +19,7 @@ import {
   SignUpResponse,
   CreateChannelResponse,
   encodedFile,
+  ShowChannelsResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -306,6 +306,11 @@ export class ServerConnection {
       channel_id,
     };
     return await this.sendRequest('showParticipants', req);
+  }
+
+  async showChannels(): Promise<Response<ShowChannelsResponse>> {
+    const req = {};
+    return await this.sendRequest('showChannels', req);
   }
 
   handleServerMessage(data: RawData) {

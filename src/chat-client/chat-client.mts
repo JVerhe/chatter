@@ -2,19 +2,14 @@
 // @date 2023-12-01
 
 import readline from 'node:readline';
-import { ServerConnection, type Response } from './server-connection.mjs';
+import { ServerConnection } from './server-connection.mjs';
 import { readFileSync } from 'node:fs';
 // import {doCompressed} from '../compression/compression-use.mjs'
 // import {readFile} from 'somewhere'
 import { doCompression } from '../compression/Huffcompression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
-import { writeToNewFile } from '../file-tools/write-file.mjs';
-import { doDecompression } from '../compression/Huffcompression-use.mjs';
 import Debug from 'debug';
-import assert from 'assert';
-import type { ServerResponse } from '../protocol/proto.mjs';
 import {
-  createChannelsOverview,
   printBan,
   createParticipantsOverview,
   printJoinRequestAccepted,
@@ -26,9 +21,11 @@ import {
   printReceivedTextMessage,
   printRemoveMessages,
   printUnBan,
+  createChannelsOverview,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
+import type { Snowflake } from '../protocol/common.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -51,10 +48,8 @@ function printHelpMessage() {
  *
  *  TODO:
  * -channelCheck (I need to check what this function is used for)
- * -
- * -
  *
- * @param text User input string
+ * @param text User input string (from the Terminal)
  */
 async function sortRequest(inputRequest: string) {
   try {
@@ -287,7 +282,30 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
-
+      case '/showChannels': {
+        // The User requests their joined Channels
+        // Request the Channel Info from their Channels
+        // Format this Info, or if None, tell they can Join a Channel
+        const resp = await conn.showChannels();
+        if (resp.status !== 'success') {
+          console.error('> Failed to fetch channels list.');
+        } else {
+          if (resp.response.channels.length === 0) {
+            console.log(
+              '> You are not currently a member of any channel. Please use the command /joinRequest or /create to join or create a channel.',
+            );
+          }
+          const data_array: Array<[string, Snowflake, number, number]> = new Array<
+            [string, Snowflake, number, number]
+          >();
+          for (const item of resp.response.channels) {
+            const data: [string, Snowflake, number, number] = [item.name, item.id, item.user_count, item.message_count];
+            data_array.push(data);
+          }
+          createChannelsOverview(data_array);
+        }
+        break;
+      }
       case '/lookup': {
         const datum = inputRequest.split(' ')[1];
         if (typeof datum === 'undefined') {
@@ -549,7 +567,7 @@ if (process.argv.length > 2) {
 console.log(`Connecting to ${serverURL}`);
 
 // Connect to the server
-
+// Incoming notifications (not client-requests) are handled here
 const conn = await ServerConnection.connect(serverURL, (notif) => {
   const prompt = saveCommandLine();
 

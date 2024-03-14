@@ -17,21 +17,29 @@ import {
   printUnBanInColorStyle,
   printUsersColorStyle,
 } from './print-color.mjs';
-import { Message, TextMessage } from '../chat-server/message.mjs';
+import { TextMessage } from '../chat-server/message.mjs';
 import { User } from '../chat-server/user.mjs';
 import type { Snowflake } from '../protocol/common.mjs';
 
-/*
- *  This function creates an overview of all channels of a user in the console.
+/**
+ * This function creates an overview of all channels of a user in the console.
+ * It prints the Channel name, the ID, and the corresponding amount of Users and Messages
+ * @param channelData An array with the Channel name, the ID, and the amount of Users and Messages
  */
-export function createChannelsOverview(channelNames: string[], numberOfMessages: number[]) {
-  // Nog aan te passen
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  for (let i = 0; i < channelNames.length; i++) {
-    const channelname = channelNames[i]!;
-    const numberOfMessageChannel = numberOfMessages[i]!;
+export function createChannelsOverview(channelData: Array<[string, Snowflake, number, number]>): void {
+  // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
+
+  const possibleColors = ['magenta', 'red', 'blue', 'cyan', 'green', 'yellow'];
+  for (let i = 0; i < channelData.length; i++) {
+    const channel = channelData[i]!;
+    const channelName = channel[0]!;
+    const channelID = channel[1]!.toString();
+    const numberofUsers = channel[2]!.toString();
+    const numberOfMessageChannel = channel[3]!.toString();
     const j = i % possibleColors.length;
-    printChannelInColorStyle(channelname, possibleColors[j]!, 'underline', numberOfMessageChannel.toString());
+    const extraInfo =
+      ' (' + channelID + ') with ' + numberofUsers + ' Users and ' + numberOfMessageChannel + ' Messages.';
+    printChannelInColorStyle(channelName, possibleColors[j]!, 'underline', extraInfo);
   }
 }
 
@@ -46,7 +54,7 @@ export function createMessagesOverview(
   channelColor: string,
 ) {
   printChannelInColorStyle(channel.displayName, channelColor, 'underline', '');
-  for (const messageID of channel.messagesIDs) {
+  for (let i = 0; i++; i < channel.messagesIDs.length) {
     const message = messages[0]!; // TODO
     const userID = parseInt(''); // TODO
     const user = users[userID]!; // TODO
@@ -118,7 +126,7 @@ export function printPersonalJoinRequestRejected(
   JoiningEmail: Snowflake,
   rejectingName: string,
 ) {
-  const possibleColors = ['magenta', 'red', 'blue', 'green'];
+  //const possibleColors = ['magenta', 'red', 'blue', 'green'];
   createPersonalJoinRequestRejectedInColorStyle(channelName, channelID, 'underline', JoiningEmail, rejectingName);
 }
 

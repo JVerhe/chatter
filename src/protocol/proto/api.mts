@@ -33,13 +33,13 @@ export const TextMessage = z.object({
   senderNick: z.string(),
 });
 export type TextMessage = z.infer<typeof TextMessage>;
-
 export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMessage]);
 
-export const LookupMessageResult = z.array(Message);
-
-export type LookupMessageResult = z.infer<typeof LookupMessageResult>;
-
+/**
+ * ZOD-schemas for Data in REQUESTS to Server
+ * ZOD-schemas for Data in RESPONSES from Server
+ * Each have their corresponding ZOD-type
+ */
 export const PreLoginRequest = z.object({
   email: z.string(),
 });
@@ -49,12 +49,12 @@ export const LoginRequest = z.object({
   email: z.string(),
   hashedPassword: z.string(),
 });
-
 export const LoginResponse = z.object({
   id: Snowflake,
 });
 
 export const LogoutRequest = z.object({});
+
 export const SendMessageRequest = z.object({
   message: z.string(),
   channel_id: Snowflake,
@@ -74,6 +74,7 @@ export const ChannelRejectRequest = z.object({
 export const ChannelLeaveRequest = z.object({
   channel_id: Snowflake,
 });
+
 // export const ChannelSwitchRequest = z.object({
 //   channel_id: z.number(),
 //   email: z.string(),
@@ -92,6 +93,8 @@ export const LookupRequest = z.object({
   after: Snowflake.optional(),
   amount: z.number(),
 });
+export const LookupMessageResult = z.array(Message);
+
 export const SignUpRequest = z.object({
   nickname: z.string(),
   email: z.string(),
@@ -157,6 +160,21 @@ export const ShowParticipantsResponse = z.object({
   ),
 });
 
+export const ShowChannelsRequest = z.object({});
+export const ShowChannelsResponse = z.object({
+  channels: z.array(
+    z.object({
+      name: z.string(),
+      id: Snowflake,
+      user_count: z.number(),
+      message_count: z.number(),
+    }),
+  ),
+});
+
+/**
+ * ZOD-Types of these Requests and Responses
+ */
 export type LoginRequest = z.infer<typeof LoginRequest>;
 export type PreLoginRequest = z.infer<typeof PreLoginRequest>;
 export type LogoutRequest = z.infer<typeof LogoutRequest>;
@@ -179,11 +197,14 @@ export type BanUserRequest = z.infer<typeof BanUserRequest>;
 export type RemoveMessagesRequest = z.infer<typeof RemoveMessagesRequest>;
 export type UnbanUserRequest = z.infer<typeof UnbanUserRequest>;
 export type ShowParticipantsRequest = z.infer<typeof ShowParticipantsRequest>;
+export type LookupMessageResult = z.infer<typeof LookupMessageResult>;
 
 export type PreLoginResponse = z.infer<typeof PreLoginResponse>;
 export type LoginResponse = z.infer<typeof LoginResponse>;
 export type SignUpResponse = z.infer<typeof SignUpResponse>;
 export type ShowParticipantsResponse = z.infer<typeof ShowParticipantsResponse>;
+export type ShowChannelsRequest = z.infer<typeof ShowChannelsRequest>;
+export type ShowChannelsResponse = z.infer<typeof ShowChannelsResponse>;
 export type CreateChannelResponse = z.infer<typeof CreateChannelResponse>;
 
 export type IClientRequests = {
@@ -194,6 +215,7 @@ export type IServerResponses = {
   [Prop in keyof Api]: ReturnType<Api[Prop]>;
 };
 
+// ?
 export interface Api {
   signup(req: SignUpRequest): SignUpResponse;
   prelogin(req: PreLoginRequest): PreLoginResponse;
@@ -219,12 +241,14 @@ export interface Api {
   unbanUser(req: UnbanUserRequest): void;
   removeMessages(req: RemoveMessagesRequest): void;
   showParticipants(req: ShowParticipantsRequest): ShowParticipantsResponse;
+  showChannels(req: ShowChannelsRequest): ShowChannelsResponse;
 }
 
 export type RespMap = {
   [Prop in keyof Api]: [z.ZodType<IClientRequests[Prop]>, z.ZodType<IServerResponses[Prop]>];
 };
 
+// ?
 export const respMap: RespMap = {
   prelogin: [PreLoginRequest, PreLoginResponse],
   login: [LoginRequest, LoginResponse],
@@ -248,6 +272,7 @@ export const respMap: RespMap = {
   channelJoin: [ChannelJoinRequest, z.void()],
   channelReject: [ChannelRejectRequest, z.void()],
   // channelSwitch: [ChannelSwitchRequest, z.void()],
+  showChannels: [ShowChannelsRequest, ShowChannelsResponse],
 };
 
 export function isValidMethod(m: string): m is keyof Api {

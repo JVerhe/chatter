@@ -14,7 +14,8 @@
 /switch <channelID>                         Switch your current active channel
 /active                                     View your current active channel
 /alive <channelID>                          Check if there are still users in a channel
-/showParticipants <channelID>               Show all participants and their role in the channel.
+/showParticipants <channelID>               Show all participants and their role in the channelID
+/showChannels                               Show all your channels
 
 /sendfile <filepath>                        Send an encoded file in your current active channel
 /askfile <fileID>                           Download a file from the current active channel with given ID

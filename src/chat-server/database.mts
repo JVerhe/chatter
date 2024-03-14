@@ -725,6 +725,15 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
+  getChannelUserCount(id: Snowflake): Promise<number | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.userIDs.size);
+    return Promise.resolve(undefined);
+  }
+  getChannelMessageCount(id: Snowflake): Promise<number | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.messagesIDs.length);
+    return Promise.resolve(undefined);
+  }
+
   getChannelModerators(id: Snowflake): Promise<Set<Snowflake> | undefined> {
     if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.moderators);
     return Promise.resolve(undefined);
