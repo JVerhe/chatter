@@ -8,10 +8,11 @@ import { printArguments } from './argument-completion.mjs';
  *    line 33-38 is responsible for the autocompletion when only 1 suggestion is possible
  *    line 45-48 gives all the commands when multiple suggestions are possible
  *
- * TODO fix print suggestion when no viable suggestions are possible
+ * TODO
+ *      Incorrectly typing but starting a command right -> still has the dim words on screen (autocomplete)
  */
 export function startTabCompletion(rl: readline.Interface): void {
-  const completions =
+  const allCommands =
     '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /muteChannel /unmuteChannel /muteUser /unmuteUser /makemoderator /ban /unban /removemessages /help'.split(
       ' ',
     );
@@ -41,7 +42,8 @@ export function startTabCompletion(rl: readline.Interface): void {
         rl.write(null, { name: 'backspace' });
         const current = rl.line;
         const completions = completer(rl.line);
-        const stopCompletions = current.includes(' ') || rl.line.length === 0; // Function can only autocomplete the command, not arguments
+        const stopCompletions =
+          current.includes(' ') || rl.line.length === 0 || completer(current)[0]?.length === allCommands.length; // Function can only autocomplete the command, not arguments
         if (completions[0]?.length === 1 && !stopCompletions) {
           // Only 1 completion possible: Fill in command
           const suggestion = String(completions[0][0]);
@@ -57,7 +59,7 @@ export function startTabCompletion(rl: readline.Interface): void {
       // Argument Suggestion
       //
       const command = rl.line.split(' ')[0];
-      if (completions.includes(command!)) {
+      if (allCommands.includes(command!)) {
         printArguments(command!, rl);
       }
     }
@@ -77,9 +79,9 @@ export function startTabCompletion(rl: readline.Interface): void {
    * Searches for command completions
    */
   function completer(line: string) {
-    const hits = completions.filter((c) => c.startsWith(line));
+    const hits = allCommands.filter((c) => c.startsWith(line));
     // Show all completions if none found
-    return [hits.length ? hits : completions, line];
+    return [hits.length ? hits : allCommands, line];
   }
 
   /**
