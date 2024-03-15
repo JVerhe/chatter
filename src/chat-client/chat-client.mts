@@ -6,7 +6,7 @@ import { ServerConnection } from './server-connection.mjs';
 import { readFileSync } from 'node:fs';
 // import {doCompressed} from '../compression/compression-use.mjs'
 // import {readFile} from 'somewhere'
-import { doCompression } from '../compression/Huffcompression-use.mjs';
+import { doCompression, doDecompression } from '../compression/Huffcompression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
 import Debug from 'debug';
 import {
@@ -30,6 +30,7 @@ import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completi
 import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
+import { writeToNewFile } from '../file-tools/write-file.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
