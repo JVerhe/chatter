@@ -25,13 +25,16 @@ export function startTabCompletion(rl: readline.Interface): void {
       //
       const input = rl.line;
       const autocompletions = completer(input);
-      const stopAutocompletions = !input.includes('/');
+      const stopAutocompletions = !input.includes('/') || completer(input)[0]?.length === allCommands.length;
 
       if (autocompletions[0]?.length === 1 && !stopAutocompletions) {
         // Dimly write rest of command if 1 option left
         const suggestion = String(autocompletions[0][0]);
         const addition = suggestion.substring(input.length);
         printAutocompletion(addition);
+      }
+      if (stopAutocompletions) {
+        readline.clearScreenDown(process.stdout);
       }
       //
       // Tab-Completion
