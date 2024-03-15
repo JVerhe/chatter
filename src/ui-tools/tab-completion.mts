@@ -7,6 +7,8 @@ import { printArguments } from './argument-completion.mjs';
  *    line 16-28 prints the possible commands automatically to the terminal
  *    line 33-38 is responsible for the autocompletion when only 1 suggestion is possible
  *    line 45-48 gives all the commands when multiple suggestions are possible
+ *
+ * TODO fix print suggestion when no viable suggestions are possible
  */
 export function startTabCompletion(rl: readline.Interface): void {
   const completions =
