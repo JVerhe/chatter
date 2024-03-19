@@ -63,26 +63,28 @@ describe.each([
     LZWAltTDecompression(compressed, prepareBigInverseDictionary());
   });
 
-  console.log('=================================================================');
-  console.log('original message length', Buffer.byteLength(encode(text)));
-  console.log('original message length', Buffer.byteLength(encode(text)));
-  console.log('LZW Default end length', Buffer.byteLength(encode(LZWCompression(text, prepareBigDictionary()))));
-  console.log('LZW Alt1 end length', Buffer.byteLength(encode(LZWAlt1Compression(text, prepareBigDictionary()))));
-  console.log('LZW Alt2 end length', Buffer.byteLength(encode(LZWAlt2Compression(text, prepareBigDictionary()))));
-  console.log('LZW AltT end length', Buffer.byteLength(encode(LZWAltTCompression(text, prepareBigDictionary()))));
+  if (enableCompressionRate === true) {
+    console.log('=================================================================');
+    console.log('original message length', Buffer.byteLength(encode(text)));
+    console.log('original message length', Buffer.byteLength(encode(text)));
+    console.log('LZW Default end length', Buffer.byteLength(encode(LZWCompression(text, prepareBigDictionary()))));
+    console.log('LZW Alt1 end length', Buffer.byteLength(encode(LZWAlt1Compression(text, prepareBigDictionary()))));
+    console.log('LZW Alt2 end length', Buffer.byteLength(encode(LZWAlt2Compression(text, prepareBigDictionary()))));
+    console.log('LZW AltT end length', Buffer.byteLength(encode(LZWAltTCompression(text, prepareBigDictionary()))));
 
-  console.log('Huffman text length', Buffer.byteLength(encode(HuffCompression(text)[0])));
-  console.log('Huffman bitstreamlength length', Buffer.byteLength(encode(HuffCompression(text)[1])));
-  console.log('Huffman table length', Buffer.byteLength(encode(HuffCompression(text)[2])));
-  console.log('Huffman compressionrate length', Buffer.byteLength(encode(HuffCompression(text)[3])));
-  console.log(
-    'Huffman misc. length',
-    Buffer.byteLength(encode(HuffCompression(text))) -
-      (Buffer.byteLength(encode(HuffCompression(text)[0])) +
-        Buffer.byteLength(encode(HuffCompression(text)[1])) +
-        Buffer.byteLength(encode(HuffCompression(text)[2])) +
-        Buffer.byteLength(encode(HuffCompression(text)[3]))),
-  );
-  console.log('HuffmanCompression end length', Buffer.byteLength(encode(HuffCompression(text))));
-  console.log('=================================================================');
+    console.log('Huffman text length', Buffer.byteLength(encode(HuffCompression(text)[0])));
+    console.log('Huffman bitstreamlength length', Buffer.byteLength(encode(HuffCompression(text)[1])));
+    console.log('Huffman table length', Buffer.byteLength(encode(HuffCompression(text)[2])));
+    console.log('Huffman compressionrate length', Buffer.byteLength(encode(HuffCompression(text)[3])));
+    console.log(
+      'Huffman misc. length',
+      Buffer.byteLength(encode(HuffCompression(text))) -
+        (Buffer.byteLength(encode(HuffCompression(text)[0])) +
+          Buffer.byteLength(encode(HuffCompression(text)[1])) +
+          Buffer.byteLength(encode(HuffCompression(text)[2])) +
+          Buffer.byteLength(encode(HuffCompression(text)[3]))),
+    );
+    console.log('HuffmanCompression end length', Buffer.byteLength(encode(HuffCompression(text))));
+    console.log('=================================================================');
+  }
 });
