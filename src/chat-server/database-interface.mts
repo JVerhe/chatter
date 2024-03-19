@@ -32,6 +32,11 @@ export interface DatabaseInterface {
   getChannelsArray(): Promise<Channel[]>;
 
   /**
+   * Returns a Set of all Channel-SNOWFLAKEs
+   */
+  getAllChannels(): Promise<Set<Snowflake>>;
+
+  /**
    * Returns the amount of USER-objects
    */
   getUsersCount(): Promise<number>;
@@ -167,7 +172,12 @@ export interface DatabaseInterface {
    */
   getUser(user_id: Snowflake): Promise<User | undefined>;
 
-  getUserByEmail(email: string): Promise<User | undefined>;
+  /**
+   * Returns the Snowflake-ID of the User with a matching Email, or 0n
+   * @param email The email of the User [KEY]
+   * @returns The Snowflake ID with matching email, or 0n if the User does not exist
+   */
+  getUserByEmail(email: string): Promise<Snowflake>;
 
   /**
    * Returns the Username of a User, or UNDEFINED, or Deleted User
@@ -284,11 +294,26 @@ export interface DatabaseInterface {
   getChannelDisplay(id: Snowflake): Promise<string | undefined>;
 
   /**
+   * Returns the amount of Users in the given Channel
+   * @param id  The Channel ID [KEY]
+   * @returns The amount of Users in the Channel
+   */
+  getChannelUserCount(id: Snowflake): Promise<number | undefined>;
+
+  /**
+   * Returns the amount of Messages in the given Channel
+   * @param id The Channel ID [KEY]
+   * @returns The amount of Messages in the Channem
+   */
+  getChannelMessageCount(id: Snowflake): Promise<number | undefined>;
+
+  /**
    * Returns the moderators of the given Channel
    * @param id The Channel ID
    * @returns The Set of moderators, or UNDEFINED if the Channel does not exists
    */
   getChannelModerators(id: Snowflake): Promise<Set<Snowflake> | undefined>;
+
   /**
    * Returns the moderators of the given Channel
    * @param id The ChannelID
@@ -367,6 +392,13 @@ export interface DatabaseInterface {
    * @returns The set of privileged Users, or UNDEFINED if the Channel does not exist
    */
   getChannelParticipants(id: Snowflake): Promise<Set<Snowflake> | undefined>;
+
+  /**
+   * Returns a set of all the IDs of the Users who have issued a joinRequest to this Channel
+   * @param id The Channel ID [KEY]
+   * @returns The set of joinRequests, or UNDEFINED if the Channel does not exist
+   */
+  getChannelJoinRequests(id: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
    * Returns the (last k) messages sent in the selected Channel
@@ -455,7 +487,7 @@ export interface DatabaseInterface {
    * @param email The email of the user
    * @returns A boolean value indicating whether or not the removal has succeeded.
    */
-  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): boolean;
+  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): Promise<boolean>;
 
   hasJoinRequest(user_id: Snowflake, channel_id: Snowflake): Promise<boolean>;
   addUserToJoinRequests(user_id: Snowflake, channel_id: Snowflake): Promise<boolean>;

@@ -8,7 +8,6 @@ import {
   ServerResponse as RealServerResponse,
 } from '../protocol/proto/base.mjs';
 import WebSocket, { type RawData } from 'ws';
-
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import {
   type IClientRequests,
@@ -19,6 +18,11 @@ import {
   ShowParticipantsResponse,
   SignUpResponse,
   CreateChannelResponse,
+  encodedFile,
+  ShowChannelsResponse,
+  ChannelIdentifier,
+  UserIdentifier,
+  ChannelSwitchResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -26,6 +30,7 @@ import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
 import Debug from 'debug';
 import { z } from 'zod';
 import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
+import { decode, encode } from 'cborg';
 const debug = Debug('ServerConnection');
 
 // Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
@@ -51,6 +56,7 @@ export class ServerConnection {
   ws: IWebSocket;
   currentUserID: Snowflake | null = null;
   activeChannel: Snowflake | null = null;
+  activeChannelDisplay: string | null = null;
   messageId = 0;
   pendingResponses = new Map<number, (result: RealServerResponse | ServerError) => void>();
   notificationHandler: NotificationHandler;
@@ -70,9 +76,8 @@ export class ServerConnection {
     obj: IClientRequests[T],
   ): Promise<Response<IServerResponses[T]>> {
     const request: ClientRequest = { method: req, id: this.messageId++, request: obj };
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-    const msg = JSON.stringify(request, (key, value) => (typeof value === 'bigint' ? value.toString() : value));
-    this.ws.send(Buffer.from(msg, 'utf-8'));
+    const msg = encode(request);
+    this.ws.send(Buffer.from(msg));
     return new Promise((resolve, _reject) => {
       const timeoutHandle = setTimeout(() => {
         if (this.pendingResponses.has(request.id)) {
@@ -136,6 +141,7 @@ export class ServerConnection {
     if (rc.status === 'success') {
       this.currentUserID = null;
       this.activeChannel = null;
+      this.activeChannelDisplay = null;
     }
     return rc;
   }
@@ -179,18 +185,30 @@ export class ServerConnection {
     const resp = await this.sendRequest('createChannel', req);
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = displayname;
     }
     return resp;
   }
 
-  async channelJoinRequest(channel_id: Snowflake): Promise<ServerResponse> {
+  async channelJoinRequest(channel_id: ChannelIdentifier): Promise<ServerResponse> {
     const req = {
       channel_id,
     };
     return await this.sendRequest('channelJoinRequest', req);
   }
 
-  async channelRejectRequest(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  async channelRejectRequest(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id: channel_id,
       joining_id: user_id,
@@ -198,16 +216,24 @@ export class ServerConnection {
     return await this.sendRequest('channelReject', req);
   }
 
-  async channelJoin(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  async channelAcceptRequest(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id: channel_id,
       joining_id: user_id,
     };
 
-    const resp = await this.sendRequest('channelJoin', req);
-    if (resp.status === 'success') {
-      this.activeChannel = channel_id;
-    }
+    const resp = await this.sendRequest('channelAccept', req);
     return resp;
   }
 
@@ -219,6 +245,7 @@ export class ServerConnection {
       const resp = await this.sendRequest('channelLeave', req);
       if (resp.status === 'success') {
         this.activeChannel = null;
+        this.activeChannelDisplay = null;
       }
       return resp;
     } else {
@@ -226,21 +253,29 @@ export class ServerConnection {
     }
   }
 
-  async channelSwitch(channel_id: Snowflake): Promise<ServerResponse> {
-    this.activeChannel = channel_id;
-    return Promise.resolve({ status: 'success', response: undefined });
+  async channelSwitch(channel_id: ChannelIdentifier): Promise<Response<ChannelSwitchResponse>> {
+    const req = {
+      channel_id: channel_id,
+      current_channel: this.activeChannel,
+    };
+    const resp = await this.sendRequest('channelSwitch', req);
+    if (resp.status === 'success') {
+      this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = resp.response.channel_name;
+    }
+    return resp;
   }
 
   async sendText(
     filename: string,
-    bitsToNumbers: number[],
+    bits: Uint8Array,
     bitLength: number,
     frequencyTable: [string, number][],
   ): Promise<Response<Snowflake>> {
     if (this.activeChannel) {
       const req = {
         filename,
-        bitsToNumbers,
+        bits,
         bitLength,
         frequencyTable,
         channel_id: this.activeChannel,
@@ -250,7 +285,7 @@ export class ServerConnection {
       return { status: 'failed', pretty_error: 'no active channel' };
     }
   }
-  async askText(message_id: Snowflake): Promise<Response<unknown>> {
+  async askText(message_id: Snowflake): Promise<Response<encodedFile>> {
     const req = {
       message_id,
       email: String(this.currentUserID),
@@ -258,8 +293,11 @@ export class ServerConnection {
     return await this.sendRequest('askFile', req);
   }
 
-  async channelActive(): Promise<Response<Snowflake | null>> {
-    return Promise.resolve({ status: 'success', response: this.activeChannel });
+  async channelActive(): Promise<Response<[Snowflake, string] | null>> {
+    if (this.currentUserID === null) return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    if (this.activeChannel)
+      return Promise.resolve({ status: 'success', response: [this.activeChannel, this.activeChannelDisplay!] });
+    return Promise.resolve({ status: 'success', response: null });
   }
 
   async channelAlive(channel_id: Snowflake): Promise<ServerResponse> {
@@ -269,7 +307,24 @@ export class ServerConnection {
     return await this.sendRequest('channelAlive', req);
   }
 
-  async makeModerator(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  /**
+   * Sends a Request to make userID a moderator in the channelID
+   * @param user_id
+   * @param channel_id
+   * @returns Server Response
+   */
+  async makeModerator(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id,
       new_moderator_id: user_id,
@@ -277,14 +332,36 @@ export class ServerConnection {
     return await this.sendRequest('makeModerator', req);
   }
 
-  async banUser(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  async banUser(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id,
       user_to_ban: user_id,
     };
     return await this.sendRequest('banUser', req);
   }
-  async unBanUser(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  async unBanUser(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id,
       user_to_unban: user_id,
@@ -292,7 +369,18 @@ export class ServerConnection {
     return await this.sendRequest('unbanUser', req);
   }
 
-  async removeMessages(channel_id: Snowflake, user_id: Snowflake): Promise<ServerResponse> {
+  async removeMessages(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
     const req = {
       channel_id,
       user_id,
@@ -300,17 +388,38 @@ export class ServerConnection {
     return await this.sendRequest('removeMessages', req);
   }
 
-  async showParticipants(channel_id: Snowflake): Promise<Response<ShowParticipantsResponse>> {
+  /**
+   * @param channel_id [OPTIONAL] The Snowflake ID or the Channel name of the Requested Channel, or nothing for the Active channel
+   * @returns The Response from the Server requesting ShowParticipants
+   */
+  async showParticipants(channel_id?: ChannelIdentifier): Promise<Response<ShowParticipantsResponse>> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'Login required' });
+    }
+    // No ChannelIdentifier supplied? Maybe they mean the Active Channel?
+    if (channel_id === undefined) {
+      if (this.activeChannel === null) {
+        return Promise.resolve({ status: 'failed', pretty_error: 'Channel argument needed' });
+      } else {
+        channel_id = this.activeChannel;
+      }
+    }
+    // Send the Request to the Server, and return the response
     const req = {
       channel_id,
     };
     return await this.sendRequest('showParticipants', req);
   }
 
+  async showChannels(): Promise<Response<ShowChannelsResponse>> {
+    const req = {};
+    return await this.sendRequest('showChannels', req);
+  }
+
   handleServerMessage(data: RawData) {
     try {
       if (!(data instanceof Buffer)) throw 'Expected nodejs buffer';
-      const json: unknown = JSON.parse(data.toString('utf-8'));
+      const json: unknown = decode(data);
 
       const msg = ServerMessage.parse(json);
       if ('id' in msg) {

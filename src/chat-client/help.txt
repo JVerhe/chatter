@@ -6,22 +6,27 @@
 /logout                                     Logout from the server
 /deleteuser                                 Delete this account
 
-/create <channelID> <channelName>           Create a new channel with given ID and Name
-/joinRequest <channelID>                    Join the chat channel with the given channelID
-/acceptRequest <channelID> <email>          Accept the join request of this user in your active channel
-/rejectRequest <channelID> <email>          Reject the join request of this user in your active channel
+/create <channelName>                       Create a new channel with given Name
+/joinRequest <channel>                      Join the chat channel with the given channelID
+/acceptRequest <user> <?channel>            Accept the join request of this user in your active channel
+/rejectRequest <user> <?channel>            Reject the join request of this user in your active channel
 /leave                                      Leave your current active channel
-/switch <channelID>                         Switch your current active channel
+/switch <channel>                           Switch your current active channel
 /active                                     View your current active channel
-/alive <channelID>                          Check if there are still users in a channel
-/showParticipants <channelID>               Show all participants and their role in the channel.
+/alive <channelID/Name>                     Check if there are still users in a channel
+/showParticipants <?channel>                Show all participants and their role in the channel.
+/showChannels                               Show all your channels
 
 /sendfile <filepath>                        Send an encoded file in your current active channel
 /askfile <fileID>                           Download a file from the current active channel with given ID
 /lookup <date>                              Get messages that were sent around the given date
-/makemoderator <channelID> <email>          Makes the given user moderator of the given channel (only moderators)
-/ban <channelID> <email>                    Removes user from the channel (only moderators)
-/unban <channelID> <email>                  Unbans a user (only moderators)
-/removemessages <channelID> <email>         Removes the message of a user in a channel (only moderators)
+/muteChannel <channelID>                    Mutes the given channel for this session
+/unmuteChannel <channelID>                  Unmutes the channel
+/muteUser <userID>                          Mutes the given user for this session
+/unmuteUser <userID>                        Unmutes the given user
+/makemoderator <user> <?channel>            Makes the given user moderator of the given channel (only moderators)
+/ban <user> <?channel>                      Removes user from the channel (only moderators)
+/unban <user> <?channel>                    Unbans a user (only moderators)
+/removemessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
 /help                                       View the list of commands
 /help <command>                             Request extra information on a certain command

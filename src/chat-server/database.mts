@@ -1,6 +1,6 @@
 //author: Tom Schraepen, Robbe Titeca, Laurens Lempens, Borry Thomas
 
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import { User } from './user.mjs';
@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import Debug from 'debug';
+import { decode, encode } from 'cborg';
 const debug = Debug('chatter:Database');
 
 export class Database implements DatabaseInterface {
@@ -128,6 +129,10 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
+  getAllChannels(): Promise<Set<bigint>> {
+    return Promise.resolve(new Set(this.#channels.keys()));
+  }
+
   getUsersCount(): Promise<number> {
     return Promise.resolve(this.#users.size);
   }
@@ -173,10 +178,10 @@ export class Database implements DatabaseInterface {
     id: Snowflake,
     username: z.string(),
     email: z.string(),
-    lastSeenUtcTimestamp: z.string().pipe(z.coerce.date()),
+    lastSeenUtcTimestamp: z.number().pipe(z.coerce.date()),
     hashedPass: z.string(),
     channelIDs: Snowflake.array(),
-    selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    selfDestructAtUtcTimestamp: z.number().pipe(z.coerce.date()),
     notified: z.boolean(),
     joinRequests: Snowflake.array(),
   });
@@ -185,7 +190,7 @@ export class Database implements DatabaseInterface {
     id: Snowflake,
     senderID: Snowflake,
     channelID: Snowflake,
-    sendAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    sendAtUtcTimestamp: z.number().pipe(z.coerce.date()),
     text: z.string(),
   });
 
@@ -193,7 +198,7 @@ export class Database implements DatabaseInterface {
     id: Snowflake,
     senderID: Snowflake,
     channelID: Snowflake,
-    sendAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+    sendAtUtcTimestamp: z.number().pipe(z.coerce.date()),
     path: z.string(),
   });
 
@@ -210,191 +215,192 @@ export class Database implements DatabaseInterface {
   async loadDB(path: string): Promise<boolean> {
     // Save the folder path for internal saveDB()-calls
     this.#folderPath = path;
-    // Load each part of the Database
-    return (
-      (await this.loadUsers(path.concat('/users.json'))) &&
-      (await this.loadMessages(path.concat('/messages.json'))) &&
-      (await this.loadChannels(path.concat('/channels.json')))
-    );
+    try {
+      return (
+        (await this.loadUsers(path.concat('/users.cbor'))) &&
+        (await this.loadMessages(path.concat('/messages.cbor'))) &&
+        (await this.loadChannels(path.concat('/channels.cbor')))
+      );
+    } catch (_e) {
+      return true;
+    }
   }
 
-  async loadUsers(file: string): Promise<boolean> {
+  async loadUsers(path: string): Promise<boolean> {
     this.#users.clear();
     this.#email_map.clear();
 
-    // Read the User-JSON-file and JSON.parse
-    let contentsJSON: unknown = {};
+    let file = null;
+    try {
+      file = await open(path);
+      let contentsCBOR: unknown = {};
 
-    let parsedCorrectly = false;
-    while (!parsedCorrectly) {
-      try {
-        const contents = await readFile(file, 'utf-8');
-        contentsJSON = JSON.parse(contents);
-      } catch (error) {
-        console.error('LOAD-ERROR: readFile or JSON Parsing of Users failed!');
-        continue;
+      let parsedCorrectly = false;
+      while (!parsedCorrectly) {
+        try {
+          const contents = await readFile(file);
+          contentsCBOR = decode(contents);
+        } catch (error) {
+          console.error('LOAD-ERROR: readFile or CBOR Parsing of Users failed!');
+          continue;
+        }
+        parsedCorrectly = true;
       }
-      parsedCorrectly = true;
-    }
 
-    // Convert the parsed document into valid Typescript-types with ZOD
-    const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsJSON);
-    if (!parsed.success) {
-      console.error('LOAD-ERROR: ZOD SafeParsing of Users failed!');
-      return false;
-    }
+      // Convert the parsed document into valid Typescript-types with ZOD
+      const parsed = z.object({ users: this.userObj.array() }).safeParse(contentsCBOR);
+      if (!parsed.success) {
+        console.error('LOAD-ERROR: ZOD SafeParsing of Users failed!');
+        return false;
+      }
 
-    // Initiate each User-object and add to this.#users
-    for (const i of parsed.data.users) {
-      this.#users.set(
-        i.id,
-        new User(
+      // Initiate each User-object and add to this.#users
+      for (const i of parsed.data.users) {
+        this.#users.set(
           i.id,
-          i.username,
-          i.email,
-          i.lastSeenUtcTimestamp,
-          i.hashedPass,
-          new Set(i.channelIDs),
-          i.selfDestructAtUtcTimestamp,
-          i.notified,
-          new Set(i.joinRequests),
-        ),
-      );
-      this.#email_map.set(i.email, i.id);
+          new User(
+            i.id,
+            i.username,
+            i.email,
+            i.lastSeenUtcTimestamp,
+            i.hashedPass,
+            new Set(i.channelIDs),
+            i.selfDestructAtUtcTimestamp,
+            i.notified,
+            new Set(i.joinRequests),
+          ),
+        );
+        this.#email_map.set(i.email, i.id);
+      }
+    } catch (_e) {
+      /* empty */
+    } finally {
+      await file?.close();
     }
 
     return true;
   }
 
-  async loadMessages(file: string): Promise<boolean> {
+  async loadMessages(path: string): Promise<boolean> {
     this.#messages.clear();
+    let file = null;
+    try {
+      file = await open(path);
+      let contentsCBOR: unknown = {};
 
-    // Read the Message-JSON-file and JSON.parse
-    let contentsJSON: unknown = {};
-
-    let parsedCorrectly = false;
-    while (!parsedCorrectly) {
-      try {
-        const contents = await readFile(file, 'utf-8');
-        contentsJSON = JSON.parse(contents);
-      } catch (error) {
-        console.error('LOAD-ERROR: readFile or JSON Parsing of Messages failed!');
-        continue;
+      let parsedCorrectly = false;
+      while (!parsedCorrectly) {
+        try {
+          const contents = await readFile(file);
+          contentsCBOR = decode(contents);
+        } catch (error) {
+          console.error('LOAD-ERROR: readFile or CBOR Parsing of Messages failed!');
+          continue;
+        }
+        parsedCorrectly = true;
       }
-      parsedCorrectly = true;
-    }
 
-    // Convert the parsed document into valid Typescript-types with ZOD
-    const parsed = z
-      .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
-      .safeParse(contentsJSON);
-    if (!parsed.success) {
-      console.error('LOAD-ERROR: ZOD SafeParsing of Messages failed!');
-      return false;
-    }
+      // Convert the parsed document into valid Typescript-types with ZOD
+      const parsed = z
+        .object({ textMessages: this.textMessageObj.array(), fileMessages: this.fileMessageObj.array() })
+        .safeParse(contentsCBOR);
+      if (!parsed.success) {
+        console.error('LOAD-ERROR: ZOD SafeParsing of Messages failed!');
+        return false;
+      }
 
-    // Initiate each TextMessage-object and add to this.#messages
-    for (const i of parsed.data.textMessages) {
-      this.#messages.set(i.id, new TextMessage(i.text, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
-      // if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
-    }
+      // Initiate each TextMessage-object and add to this.#messages
+      for (const i of parsed.data.textMessages) {
+        this.#messages.set(i.id, new TextMessage(i.text, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+        // if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
+      }
 
-    // Initiate each FileMessage-object and add to this.#messages
-    for (const i of parsed.data.fileMessages) {
-      this.#messages.set(i.id, new FileMessage(i.path, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
-      // if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
+      // Initiate each FileMessage-object and add to this.#messages
+      for (const i of parsed.data.fileMessages) {
+        this.#messages.set(i.id, new FileMessage(i.path, i.id, i.senderID, i.channelID, i.sendAtUtcTimestamp));
+        // if (i.id >= this.#nextMessageIndex) this.#nextMessageIndex = i.id + 1;
+      }
+    } catch (_e) {
+      /* empty */
+    } finally {
+      await file?.close();
     }
 
     return true;
   }
 
-  async loadChannels(file: string): Promise<boolean> {
+  async loadChannels(path: string): Promise<boolean> {
     this.#channels.clear();
+    let file = null;
+    try {
+      file = await open(path);
+      let contentsCBOR: unknown = {};
 
-    // Read the Channel-JSON-file and JSON.parse
-    let contentsJSON: unknown = {};
-
-    let parsedCorrectly = false;
-    while (!parsedCorrectly) {
-      try {
-        const contents = await readFile(file, 'utf-8');
-        contentsJSON = JSON.parse(contents);
-      } catch (error) {
-        console.error('LOAD-ERROR: readFile or JSON Parsing of Channels failed!');
-        continue;
+      let parsedCorrectly = false;
+      while (!parsedCorrectly) {
+        try {
+          const contents = await readFile(file);
+          contentsCBOR = decode(contents);
+        } catch (error) {
+          console.error('LOAD-ERROR: readFile or CBOR Parsing of Channels failed!');
+          continue;
+        }
+        parsedCorrectly = true;
       }
-      parsedCorrectly = true;
-    }
 
-    // Convert the parsed document into valid Typescript-types with ZOD
-    const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsJSON);
-    if (!parsed.success) {
-      console.error('LOAD-ERROR: ZOD SafeParsing of Channels failed!');
-      return false;
-    }
+      // Convert the parsed document into valid Typescript-types with ZOD
+      const parsed = z.object({ channels: this.channelObj.array() }).safeParse(contentsCBOR);
+      if (!parsed.success) {
+        console.error('LOAD-ERROR: ZOD SafeParsing of Channels failed!');
+        return false;
+      }
 
-    // Initiate each Channel-object and add to this.#channels
-    for (const i of parsed.data.channels) {
-      this.#channels.set(
-        i.id,
-        new Channel(
+      // Initiate each Channel-object and add to this.#channels
+      for (const i of parsed.data.channels) {
+        this.#channels.set(
           i.id,
-          new Set(i.userIDs),
-          i.messageIDs,
-          i.displayName,
-          new Set(i.moderators),
-          new Set(i.bannedUsers),
-        ),
-      );
+          new Channel(
+            i.id,
+            new Set(i.userIDs),
+            i.messageIDs,
+            i.displayName,
+            new Set(i.moderators),
+            new Set(i.bannedUsers),
+          ),
+        );
+      }
+    } catch (_e) {
+      /* empty */
+    } finally {
+      await file?.close();
     }
 
     return true;
   }
 
   async saveDB(path: string): Promise<void> {
-    await this.saveUsers(path.concat('/users.json'));
-    await this.saveMessages(path.concat('/messages.json'));
-    await this.saveChannels(path.concat('/channels.json'));
+    await this.saveUsers(join(path, 'users.cbor'));
+    await this.saveMessages(join(path, 'messages.cbor'));
+    await this.saveChannels(join(path, 'channels.cbor'));
   }
 
   async saveUsers(file: string): Promise<void> {
-    // JSON.stringify and write to the save-file
-    await writeFile(
-      file,
-      JSON.stringify(
-        { users: Array.from(this.#users.values()) },
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        (key, val) => (typeof val === 'bigint' ? val.toString() : val),
-      ),
-    );
+    await writeFile(file, encode({ users: Array.from(this.#users.values()).map((u) => u.toJSON()) }));
   }
 
   async saveMessages(file: string): Promise<void> {
-    // JSON.stringify and write to the save-file
     const messageArray = Array.from(this.#messages.values());
     await writeFile(
       file,
-      JSON.stringify(
-        {
-          textMessages: messageArray.filter((m) => m instanceof TextMessage),
-          fileMessages: messageArray.filter((m) => m instanceof FileMessage),
-        },
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        (key, val) => (typeof val === 'bigint' ? val.toString() : val),
-      ),
+      encode({
+        textMessages: messageArray.filter((m) => m instanceof TextMessage).map((m) => m.toJSON()),
+        fileMessages: messageArray.filter((m) => m instanceof FileMessage).map((m) => m.toJSON()),
+      }),
     );
   }
 
   async saveChannels(file: string): Promise<void> {
-    // JSON.stringify and write to the save-file
-    await writeFile(
-      file,
-      JSON.stringify(
-        { channels: Array.from(this.#channels.values()) },
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-return
-        (key, val) => (typeof val === 'bigint' ? val.toString() : val),
-      ),
-    );
+    await writeFile(file, encode({ channels: Array.from(this.#channels.values()).map((c) => c.toJSON()) }));
   }
 
   async addUser(
@@ -426,7 +432,7 @@ export class Database implements DatabaseInterface {
     this.#email_map.set(email, id);
 
     // Save the changes made in this.#users
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveUsers(join(this.#folderPath, 'users.cbor'));
     return id;
   }
 
@@ -526,11 +532,11 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
-  getUserByEmail(email: string): Promise<User | undefined> {
+  getUserByEmail(email: string): Promise<Snowflake> {
     if (this.#email_map.has(email)) {
-      return Promise.resolve(this.#users.get(this.#email_map.get(email)!)!);
+      return Promise.resolve(this.#email_map.get(email)!);
     }
-    return Promise.resolve(undefined);
+    return Promise.resolve(0n);
   }
 
   getUsername(user_id: Snowflake): Promise<string | undefined> {
@@ -566,19 +572,17 @@ export class Database implements DatabaseInterface {
   }
 
   getLastSeenDate(user_id: Snowflake): Promise<Date | undefined> {
-    if (this.#users.has(user_id)) return Promise.resolve(this.#users.get(user_id)!.lastSeenUtcTimestamp);
+    if (this.#users.has(user_id)) return Promise.resolve(new Date(this.#users.get(user_id)!.lastSeenUtcTimestamp));
     return Promise.resolve(undefined);
   }
 
   async updateLastSeenDate(user_id: Snowflake, date?: Date | undefined): Promise<boolean> {
     // If the date is set, use the given date, else Date.now()
-    let new_date = new Date(Date.now());
-    if (date !== undefined) new_date = date;
-
+    const new_date = date ?? new Date();
     if (this.#users.has(user_id)) {
       // If the User exists, change the timestamp and save the changes of this.#users, return TRUE
       this.#users.get(user_id)!.setLastSeenUtcTimestamp(new_date);
-      await this.saveUsers(this.#folderPath.concat('/users.json'));
+      await this.saveUsers(join(this.#folderPath, 'users.cbor'));
       return Promise.resolve(true);
     }
     return Promise.resolve(false);
@@ -596,7 +600,7 @@ export class Database implements DatabaseInterface {
 
     // Change the timestamp and save the changes of this.#users, return TRUE
     this.#users.get(user_id)!.setSelfDestructAtUtcTimestamp(new Date(Date.now() + extra_days * 24 * 60 * 60 * 1000));
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveUsers(join(this.#folderPath, 'users.cbor'));
     return true;
   }
 
@@ -606,7 +610,7 @@ export class Database implements DatabaseInterface {
 
     // Change the Notification status and Save the changes of this.#users, return TRUE
     this.#users.get(user_id)!.setNotified(notificationStatus);
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
+    await this.saveUsers(join(this.#folderPath, 'users.cbor'));
     return true;
   }
 
@@ -625,7 +629,7 @@ export class Database implements DatabaseInterface {
   //   // Change the Active Channel and save the changes of this.#users, return TRUE
   //   const success = user.setActiveChannel(channel);
   //   if (!success) return false;
-  //   await this.saveUsers(this.#folderPath.concat('/users.json'));
+  //   await this.saveUsers(join(this.#folderPath, 'users.cbor'));
   //   return true;
   // }
 
@@ -660,7 +664,7 @@ export class Database implements DatabaseInterface {
     const id = generateSnowflake();
     // Create a new Channel-object and add it to this.#channels, and save the changes
     this.#channels.set(id, new Channel(id, new Set(), [], displayname, new Set(), new Set()));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveChannels(join(this.#folderPath, 'channels.cbor'));
     return id;
   }
 
@@ -725,6 +729,15 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
+  getChannelUserCount(id: Snowflake): Promise<number | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.userIDs.size);
+    return Promise.resolve(undefined);
+  }
+  getChannelMessageCount(id: Snowflake): Promise<number | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.messagesIDs.length);
+    return Promise.resolve(undefined);
+  }
+
   getChannelModerators(id: Snowflake): Promise<Set<Snowflake> | undefined> {
     if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.moderators);
     return Promise.resolve(undefined);
@@ -748,7 +761,7 @@ export class Database implements DatabaseInterface {
     // Add user to channel moderators
     this.#channels.get(id)!.addModerator(user_id); //ToDo consistent maken
     // Save changes of this.#channels
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveChannels(join(this.#folderPath, '/channels.cbor'));
     return true;
   }
   async addBannedUserToChannel(user_id: Snowflake, id: Snowflake): Promise<boolean> {
@@ -757,7 +770,7 @@ export class Database implements DatabaseInterface {
     if (!this.#channels.has(id)) return false;
 
     this.#channels.get(id)!.addBannedUser(user_id);
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveChannels(join(this.#folderPath, '/channels.cbor'));
     return true;
   }
 
@@ -785,8 +798,8 @@ export class Database implements DatabaseInterface {
       );
     }
     // Save the changes of this.#users and this.#channels, return TRUE
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveUsers(join(this.#folderPath, 'users.cbor'));
+    await this.saveChannels(join(this.#folderPath, 'channels.cbor'));
     return true;
   }
 
@@ -818,8 +831,8 @@ export class Database implements DatabaseInterface {
     }
 
     // Save the changes of this.#users and this.#channels, return TRUE
-    await this.saveUsers(this.#folderPath.concat('/users.json'));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveUsers(join(this.#folderPath, 'users.cbor'));
+    await this.saveChannels(join(this.#folderPath, 'channels.cbor'));
 
     return true;
   }
@@ -873,13 +886,18 @@ export class Database implements DatabaseInterface {
 
     // Change the display name and save the changes of this.#channels, return TRUE
     this.#channels.get(id)!.setDisplayName(name);
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveChannels(join(this.#folderPath, 'channels.cbor'));
     return true;
   }
 
   getChannelParticipants(id: Snowflake): Promise<Set<Snowflake> | undefined> {
     if (!this.#channels.has(id)) return Promise.resolve(undefined);
     return Promise.resolve(this.#channels.get(id)!.userIDs);
+  }
+
+  getChannelJoinRequests(id: Snowflake): Promise<Set<Snowflake> | undefined> {
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.#channels.get(id)!.joinRequests);
   }
 
   getChannelMessages(id: Snowflake, k?: number | undefined): Promise<Message[] | undefined> {
@@ -942,7 +960,7 @@ export class Database implements DatabaseInterface {
     const messageID: Snowflake = generateSnowflake();
 
     // Create the TextMessage object, and add it to this.#messages, and to messageIDs in the Channel
-    const message: Message = new TextMessage(text, messageID, senderID, channelID, new Date(Date.now()));
+    const message: Message = new TextMessage(text, messageID, senderID, channelID, new Date());
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
@@ -951,8 +969,8 @@ export class Database implements DatabaseInterface {
     this.#messages.set(messageID, message);
 
     // Save the changes of this.#channels and this.#messages
-    await this.saveMessages(this.#folderPath.concat('/messages.json'));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveMessages(join(this.#folderPath, 'messages.cbor'));
+    await this.saveChannels(join(this.#folderPath, 'channels.cbor'));
 
     return messageID;
   }
@@ -974,11 +992,11 @@ export class Database implements DatabaseInterface {
     // Calculate and increment the nextMessageIndex
     const messageID = generateSnowflake();
 
-    let savePath = this.#folderPath.concat('/attachments/' + String(messageID) + '.json');
+    let savePath = join(this.#folderPath, 'attachments', `${messageID}.cbor`);
     if (path !== undefined) savePath = path;
 
     // Create the FileMessage object, and add it to this.#messages, and to messageIDs in the Channel
-    const message: Message = new FileMessage(savePath, messageID, senderID, channelID, new Date(Date.now()));
+    const message: Message = new FileMessage(savePath, messageID, senderID, channelID, new Date());
     const success_C = this.#channels.get(channelID)!.addMessage(messageID);
     if (!success_C) {
       // Case INCONSISTENCY: messageID was already in Channel MessageIDs
@@ -991,15 +1009,15 @@ export class Database implements DatabaseInterface {
     // Save the changes of this.#channels and this.#messages, and write the file to savePath
     await writeFile(
       savePath,
-      JSON.stringify({
+      encode({
         file_name: fileName,
         data_length: arrayLength,
         frequency_table: freqtable,
-        data: Array.from(content.values()),
+        data: content,
       }),
     );
-    await this.saveMessages(this.#folderPath.concat('/messages.json'));
-    await this.saveChannels(this.#folderPath.concat('/channels.json'));
+    await this.saveMessages(join(this.#folderPath, 'messages.cbor'));
+    await this.saveChannels(join(this.#folderPath, 'channels.cbor'));
 
     return messageID;
   }
@@ -1078,19 +1096,19 @@ export class Database implements DatabaseInterface {
     if (!(message instanceof FileMessage)) return undefined;
     const filePath: string = message.path;
 
-    let contents = '';
+    let contents;
     try {
-      contents = await readFile(filePath, 'utf-8');
+      contents = await readFile(filePath);
     } catch {
       console.error('LOAD-ERROR: readFile of getFileFromDatabase failed for Message ' + String(messageID));
       // Het bestand kan niet gelezen worden, return LEGE ARRAY
       return [new Uint8Array(), 0, [], ''];
     }
-    let contentsJSON: unknown = {};
+    let contentsCBOR: unknown;
     try {
-      contentsJSON = JSON.parse(contents);
+      contentsCBOR = decode(contents);
     } catch {
-      console.error('LOAD-ERROR: JSON Parsing of getFileFromDatabase failed for Message ' + String(messageID));
+      console.error('LOAD-ERROR: CBOR Parsing of getFileFromDatabase failed for Message ' + String(messageID));
       return [new Uint8Array(), 0, [], ''];
     }
 
@@ -1100,9 +1118,11 @@ export class Database implements DatabaseInterface {
         file_name: z.string(),
         data_length: z.number(),
         frequency_table: z.array(z.tuple([z.string(), z.number()])),
-        data: z.number().array(),
+        data: z
+          .custom<ArrayBufferView>((data) => ArrayBuffer.isView(data))
+          .transform((val: ArrayBufferView) => new Uint8Array(val.buffer)),
       })
-      .safeParse(contentsJSON);
+      .safeParse(contentsCBOR);
     if (!parsed.success) {
       console.error('LOAD-ERROR: ZOD SafeParsing of getFileFromDatabase failed for Message ' + String(messageID));
       return [new Uint8Array(), 0, [], ''];
@@ -1116,10 +1136,10 @@ export class Database implements DatabaseInterface {
     return [data, data_length, frequency_table, file_name];
   }
 
-  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): boolean {
+  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): Promise<boolean> {
     const a = this.#users.get(user_id)!.removeJoinRequest(channelID);
     const b = this.#channels.get(channelID)!.removeJoinRequest(user_id);
-    return a && b;
+    return Promise.resolve(a && b);
   }
 
   /**

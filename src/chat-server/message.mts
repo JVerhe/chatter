@@ -100,7 +100,7 @@ export class TextMessage extends Message {
       id: this._id.toString(),
       senderID: this._senderID.toString(),
       channelID: this._channelID.toString(),
-      sendAtUtcTimestamp: this._timestamp,
+      sendAtUtcTimestamp: this._timestamp.getTime(),
       text: this.#text,
     };
   }
@@ -145,7 +145,7 @@ export class FileMessage extends Message {
       id: this._id.toString(),
       senderID: this._senderID.toString(),
       channelID: this._channelID.toString(),
-      sendAtUtcTimestamp: this._timestamp,
+      sendAtUtcTimestamp: this._timestamp.getTime(),
       path: this.#path,
     };
   }
