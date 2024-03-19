@@ -1,3 +1,3 @@
-\sendfile <filepath>                        
+/sendfile <filepath>                        
 
 Send an encoded file in your current active channel. It will first compress the file, and also inform you of the compression rate.

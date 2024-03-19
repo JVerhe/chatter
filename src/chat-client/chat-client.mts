@@ -530,7 +530,7 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
-      case '/makemoderator': {
+      case '/makeModerator': {
         // The User wants to make another User a Moderator
         // They could supply a UserIdentifier, and an optional ChannelIdentifier
         const user_input = inputRequest.split(' ');
@@ -673,7 +673,7 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
-      case '/removemessages': {
+      case '/removeMessages': {
         // The User wants to remove the messages of a User from a Channel
         // They could supply a UserIdentifier, and an optional ChannelIdentifier
         const user_input = inputRequest.split(' ');

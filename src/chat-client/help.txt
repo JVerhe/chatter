@@ -1,32 +1,30 @@
 
             List of Possible Commands:
 
-/signup <email> <nickname> <password>       Create an account with the given credentials
-/login <email> <password>                   Login to the server
-/logout                                     Logout from the server
-/deleteuser                                 Delete this account
-
-/create <channelName>                       Create a new channel with given Name
-/joinRequest <channel>                      Join the chat channel with the given channelID
 /acceptRequest <user> <?channel>            Accept the join request of this user in your active channel
-/rejectRequest <user> <?channel>            Reject the join request of this user in your active channel
-/leave                                      Leave your current active channel
-/switch <channel>                           Switch your current active channel
 /active                                     View your current active channel
 /alive <channelID/Name>                     Check if there are still users in a channel
-/showParticipants <?channel>                Show all participants and their role in the channel.
-/showChannels                               Show all your channels
-
-/sendfile <filepath>                        Send an encoded file in your current active channel
 /askfile <fileID>                           Download a file from the current active channel with given ID
-/lookup <date>                              Get messages that were sent around the given date
-/muteChannel <channelID>                    Mutes the given channel for this session
-/unmuteChannel <channelID>                  Unmutes the channel
-/muteUser <userID>                          Mutes the given user for this session
-/unmuteUser <userID>                        Unmutes the given user
-/makemoderator <user> <?channel>            Makes the given user moderator of the given channel (only moderators)
 /ban <user> <?channel>                      Removes user from the channel (only moderators)
-/unban <user> <?channel>                    Unbans a user (only moderators)
-/removemessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
+/create <channelName>                       Create a new channel with given Name
+/deleteuser                                 Delete this account
 /help                                       View the list of commands
 /help <command>                             Request extra information on a certain command
+/joinRequest <channel>                      Join the chat channel with the given channelID
+/leave                                      Leave your current active channel
+/login <email> <password>                   Login to the server
+/logout                                     Logout from the server
+/lookup <date>                              Get messages that were sent around the given date
+/makeModerator <user> <?channel>            Makes the given user moderator of the given channel (only moderators)
+/muteChannel <channelID>                    Mutes the given channel for this session
+/muteUser <userID>                          Mutes the given user for this session
+/rejectRequest <user> <?channel>            Reject the join request of this user in your active channel
+/removeMessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
+/sendfile <filepath>                        Send an encoded file in your current active channel
+/showChannels                               Show all your channels
+/showParticipants <?channel>                Show all participants and their role in the channel
+/signup <email> <nickname> <password>       Create an account with the given credentials
+/switch <channel>                           Switch your current active channel
+/unban <user> <?channel>                    Unbans a user (only moderators)
+/unmuteChannel <channelID>                  Unmutes the channel
+/unmuteUser <userID>                        Unmutes the given user

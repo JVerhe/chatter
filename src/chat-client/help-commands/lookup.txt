@@ -1,4 +1,4 @@
-\lookup <date>                              
+/lookup <date>                              
 
 The date format has to be (D)D/(M)M/YYYY.
 Will return the 10 messages closest to that day sent in your current active channel.

@@ -1,3 +1,3 @@
-\removeMessages <channelID> <email>         
+/removeMessages <channelID> <email>         
 
 Removes all the messages of a user in a channel. Can only be done by moderators.

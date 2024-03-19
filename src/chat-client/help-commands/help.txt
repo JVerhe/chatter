@@ -1,4 +1,4 @@
-\help <command>                             
+/help <command>                             
 
 When used without a parameter: Prints a list of all the commands
 With a command as paramater: View documantation of this specific command (what you just did...)
