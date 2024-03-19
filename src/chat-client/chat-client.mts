@@ -479,7 +479,8 @@ async function sortRequest(inputRequest: string) {
         const filename = basename(filepath);
         try {
           const text = await fileToString(filepath ?? '');
-          const compressed = doCompression(text);
+          const loadingBar = setUpLoadingBar();
+          const compressed = doCompression(text, loadingBar);
           const bits = compressed[0];
           const bitLength = compressed[1];
           const frequencyTable = compressed[2];
