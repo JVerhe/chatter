@@ -31,14 +31,23 @@ import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { readFile } from 'node:fs/promises';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
 const mutedUsers: Set<number> = new Set<number>();
 
-function printHelpMessage() {
-  const message = readFileSync('src/chat-client/help.txt', 'utf-8');
-  console.log(message);
+async function printHelpMessage(command: string) {
+  if (command === 'undefined' || command === '') {
+    const message = readFileSync('src/chat-client/help.txt', 'utf-8');
+    console.log(message);
+  } else {
+    try {
+      console.log(await readFile('src/chat-client/help-commands/' + command + '.txt', 'utf-8'));
+    } catch (err) {
+      console.error('> %s is not a known command', command);
+    }
+  }
 }
 
 /**
