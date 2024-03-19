@@ -61,16 +61,18 @@ export function doDecompression(
   byteStream: Uint8Array,
   bitStreamLength: number,
   frequencyTable: [string, number][],
+  loadingBar?: EventEmitter,
 ): [string, number] {
-  console.log(' - Initializing decompression process.');
+  // console.log(' - Initializing decompression process.');
+  loadingBar?.emit('init');
   const nodeTable = MakeNodeTable(frequencyTable);
   const startNode = MakeTree(nodeTable);
   const bitRepresentationToValue = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[1];
 
-  console.log(' - Ready for decompression.');
-  const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength);
+  // console.log(' - Ready for decompression.');
+  const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength, loadingBar);
 
-  console.log(' - finished');
+  // console.log(' - finished');
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
   return [message, compressionRate];

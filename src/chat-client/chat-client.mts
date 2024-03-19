@@ -504,7 +504,8 @@ async function sortRequest(inputRequest: string) {
         if (resp.status === 'success') {
           console.log('File received');
           const { data, data_length, file_name, frequency_table } = resp.response;
-          const [text, _] = doDecompression(data, data_length, frequency_table);
+          const loadingBar = setUpLoadingBar();
+          const [text, _] = doDecompression(data, data_length, frequency_table, loadingBar);
           const path = writeToNewFile('./', file_name, text);
           console.log('Saved file to %s', path);
         } else if (resp.status === 'failed') {

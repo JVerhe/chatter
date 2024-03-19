@@ -157,6 +157,7 @@ export function createMessage(
   byteStream: Uint8Array,
   bitrepresentationToValue: Map<number[], string>,
   bitStreamLength: number,
+  loadingBar?: EventEmitter,
 ): string {
   const byteLength = 8;
   let message = '';
@@ -174,8 +175,9 @@ export function createMessage(
     if (progress / bitStreamLength > progressMark) {
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
-      const progress_print: string = progress_mark2.toFixed(0);
-      process.stdout.write(' - ' + progress_print + '%');
+      // const progress_print: string = progress_mark2.toFixed(2);
+      loadingBar?.emit('load', progress_mark2);
+      // process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
     progress++;
@@ -185,6 +187,7 @@ export function createMessage(
       i = 0;
     }
   }
+  loadingBar?.emit('end');
   return message;
 }
 

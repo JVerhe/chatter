@@ -273,7 +273,7 @@ export class ServerConnection {
     bitLength: number,
     frequencyTable: [string, number][],
   ): Promise<Response<Snowflake>> {
-    if (this.activeChannel) {
+    if (this.activeChannel !== null) {
       const req = {
         filename,
         bits,
@@ -283,7 +283,7 @@ export class ServerConnection {
       };
       return await this.sendRequest('sendFile', req);
     } else {
-      return { status: 'failed', pretty_error: 'no active channel' };
+      return { status: 'failed', pretty_error: 'No active channel' };
     }
   }
   async askText(message_id: Snowflake): Promise<Response<encodedFile>> {

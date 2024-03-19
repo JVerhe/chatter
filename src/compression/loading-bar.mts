@@ -25,7 +25,7 @@ export function setUpLoadingBar() {
   });
 
   loadingProgressEmitter.on('rate', (rate) => {
-    console.log('\n> Transfered the file with compression rate ' + rate);
+    console.log('\n> Compressed the file with rate ' + rate);
   });
 
   return loadingProgressEmitter;
