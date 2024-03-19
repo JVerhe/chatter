@@ -15,6 +15,7 @@ import {
   inEffConvertToNumberArray,
   inEffConvertToUint8Array,
 } from './conversion-operations.mjs';
+import { decode, encode } from 'cborg';
 
 export function doCompression(message: string, dictionary: Map<string, number>): string {
   const dictionarySize = dictionary.size;

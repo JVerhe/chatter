@@ -31,6 +31,7 @@ import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
+
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -475,7 +476,7 @@ async function sortRequest(inputRequest: string) {
         try {
           const text = await fileToString(filepath);
           const compressed = doCompression(text);
-          const bits = compressed[0];
+          const bits = Uint8Array.from(compressed[0], (m) => m.codePointAt(0)!);
           const bitLength = compressed[1];
           const frequencyTable = compressed[2];
           const resp = await conn.sendText(filename, bits, bitLength, frequencyTable);
@@ -501,7 +502,11 @@ async function sortRequest(inputRequest: string) {
         if (resp.status === 'success') {
           console.log('File received');
           const { data, data_length, file_name, frequency_table } = resp.response;
-          const [text, _] = doDecompression(data, data_length, frequency_table);
+          const [text, _] = doDecompression(
+            Array.from(data, (byte) => String.fromCodePoint(byte)).join(''),
+            data_length,
+            frequency_table,
+          );
           const path = writeToNewFile('./', file_name, text);
           console.log('Saved file to %s', path);
         } else if (resp.status === 'failed') {
