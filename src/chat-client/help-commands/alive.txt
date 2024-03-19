@@ -1,3 +1,0 @@
-\alive <channelID>                          
-
-Check if there are still users in a channel

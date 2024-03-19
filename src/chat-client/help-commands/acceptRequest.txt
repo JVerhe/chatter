@@ -1,6 +1,0 @@
-\acceptRequest <channelID> <email>
-
-Accept the join request of this user in your active channel.
-
-Example: 'bert' with email bert@gmail.com wants to join channel 'family' with channelID 2780
-\acceptrequest 2780 bert@gmail.com

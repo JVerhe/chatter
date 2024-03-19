@@ -29,4 +29,3 @@
 /unban <user> <?channel>                    Unbans a user (only moderators)
 /removemessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
 /help                                       View the list of commands
-/help <command>                             Request extra information on a certain command

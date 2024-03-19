@@ -1,3 +1,0 @@
-\switch <channelID>                         
-
-Switch your current active channel, so you can sent messages in the specified channel.

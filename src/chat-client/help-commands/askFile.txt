@@ -1,3 +1,0 @@
-\askFile <fileID>                           
-
-Download a file from the current active channel with given ID.

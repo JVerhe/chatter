@@ -1,3 +1,0 @@
-\deleteUser                                 
-
-Delete this account. Also deletes all your messages. This action can't be undone.

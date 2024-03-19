@@ -1,3 +1,0 @@
-\showParticipants <channelID>               
-
-Gives a list of all participants and their role in the channel.

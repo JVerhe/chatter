@@ -1,3 +1,0 @@
-\login <email> <password>                   
-
-Login to the server, using your unique email and password.
