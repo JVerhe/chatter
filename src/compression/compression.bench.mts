@@ -63,7 +63,7 @@ describe.each([
     LZWAltTDecompression(compressed, prepareBigInverseDictionary());
   });
 
-  if (enableCompressionRate === true) {
+  if (enableCompressionRate) {
     console.log('=================================================================');
     console.log('original message length', Buffer.byteLength(encode(text)));
     console.log('original message length', Buffer.byteLength(encode(text)));
