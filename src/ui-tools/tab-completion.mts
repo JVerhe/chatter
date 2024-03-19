@@ -79,7 +79,7 @@ export function startTabCompletion(rl: readline.Interface): void {
 
   /**
    * HELPER-function for Tab-completion
-   * Searches for command completions
+   * Searches for command completions, if no completion is possible: return allCommands
    */
   function completer(line: string) {
     const hits = allCommands.filter((c) => c.startsWith(line));

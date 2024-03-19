@@ -19,8 +19,7 @@ export function printArguments(command: string, rl: readline.Interface): void {
     messageLength = nextArg!.length + 2;
     readline.moveCursor(process.stdout, -messageLength, 0);
   } else {
-    process.stdout.write(' '.repeat(15)); // Mask previous arguments by printing spaces
-    readline.moveCursor(process.stdout, -15, 0);
+    readline.clearScreenDown(process.stdout); // Mask previous arguments by printing spaces
   }
   return;
 
