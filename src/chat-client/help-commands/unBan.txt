@@ -1,0 +1,3 @@
+\unBan <channelID> <email>
+
+Unbans a user (only moderators). Gives the banned user again permission to sent joinRequests to the channel.

@@ -1,0 +1,3 @@
+\leave                                      
+
+Leave your current active channel. You will be able to send a joinRequest for that channel again if you change your mind.
