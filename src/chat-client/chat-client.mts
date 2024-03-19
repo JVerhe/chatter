@@ -575,6 +575,11 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
+      case '/middlefinger': {
+        const message = readFileSync('assets/txtfiles/inviteList.txt', 'utf-8');
+        console.log(message);
+        break;
+      }
       case '/ban': {
         // The User wants to ban a User from a Channel
         // They could supply a UserIdentifier, and an optional ChannelIdentifier
