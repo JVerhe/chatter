@@ -19,7 +19,7 @@ export function writeToNewFile(directory: PathOrFileDescriptor, filename: string
 
     throw new Error(stringBuilder);
   }
-  const FilePath = stringDirect + filename;
+  const FilePath = stringDirect + filename + '.txt';
   const withoutTxt = FilePath.slice(0, FilePath.length - 4);
   let newFilePath = FilePath;
   if (existsSync(newFilePath)) {
