@@ -32,6 +32,9 @@ import {
 import { startTabCompletion } from '../ui-tools/tab-completion.mjs';
 export const debug = Debug('chatter:ChatClient');
 
+const mutedChannels: Set<bigint> = new Set<bigint>();
+const mutedUsers: Set<number> = new Set<number>();
+
 async function printHelpMessage(command: string) {
   if (command === 'undefined' || command === '') {
     const message = readFileSync('src/chat-client/help.txt', 'utf-8');
