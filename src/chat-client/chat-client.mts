@@ -62,7 +62,6 @@ async function sortRequest(inputRequest: string) {
     // Remove the Arguments that are empty or only whitespace
     const user_input: string[] = inputRequest.split(' ').filter((arg) => arg.replaceAll(/(\s)/g, '') !== '');
     const requestType = user_input[0] || '';
-    console.log(user_input);
     // Execute the correct function based on the first argument
     switch (requestType.toLowerCase()) {
       case '/login': {
