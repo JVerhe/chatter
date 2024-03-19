@@ -129,6 +129,10 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(result);
   }
 
+  getAllChannels(): Promise<Set<bigint>> {
+    return Promise.resolve(new Set(this.#channels.keys()));
+  }
+
   getUsersCount(): Promise<number> {
     return Promise.resolve(this.#users.size);
   }
@@ -528,11 +532,11 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
-  getUserByEmail(email: string): Promise<User | undefined> {
+  getUserByEmail(email: string): Promise<Snowflake> {
     if (this.#email_map.has(email)) {
-      return Promise.resolve(this.#users.get(this.#email_map.get(email)!)!);
+      return Promise.resolve(this.#email_map.get(email)!);
     }
-    return Promise.resolve(undefined);
+    return Promise.resolve(0n);
   }
 
   getUsername(user_id: Snowflake): Promise<string | undefined> {
@@ -725,6 +729,15 @@ export class Database implements DatabaseInterface {
     return Promise.resolve(undefined);
   }
 
+  getChannelUserCount(id: Snowflake): Promise<number | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.userIDs.size);
+    return Promise.resolve(undefined);
+  }
+  getChannelMessageCount(id: Snowflake): Promise<number | undefined> {
+    if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.messagesIDs.length);
+    return Promise.resolve(undefined);
+  }
+
   getChannelModerators(id: Snowflake): Promise<Set<Snowflake> | undefined> {
     if (this.#channels.has(id)) return Promise.resolve(this.#channels.get(id)!.moderators);
     return Promise.resolve(undefined);
@@ -880,6 +893,11 @@ export class Database implements DatabaseInterface {
   getChannelParticipants(id: Snowflake): Promise<Set<Snowflake> | undefined> {
     if (!this.#channels.has(id)) return Promise.resolve(undefined);
     return Promise.resolve(this.#channels.get(id)!.userIDs);
+  }
+
+  getChannelJoinRequests(id: Snowflake): Promise<Set<Snowflake> | undefined> {
+    if (!this.#channels.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.#channels.get(id)!.joinRequests);
   }
 
   getChannelMessages(id: Snowflake, k?: number | undefined): Promise<Message[] | undefined> {
@@ -1118,10 +1136,10 @@ export class Database implements DatabaseInterface {
     return [data, data_length, frequency_table, file_name];
   }
 
-  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): boolean {
+  removeBothJoinRequests(channelID: Snowflake, user_id: Snowflake): Promise<boolean> {
     const a = this.#users.get(user_id)!.removeJoinRequest(channelID);
     const b = this.#channels.get(channelID)!.removeJoinRequest(user_id);
-    return a && b;
+    return Promise.resolve(a && b);
   }
 
   /**
