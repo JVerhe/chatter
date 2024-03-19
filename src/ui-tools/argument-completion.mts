@@ -77,7 +77,7 @@ export function printArguments(command: string, rl: readline.Interface): void {
       case '/unmuteUser': {
         return ['<userID>'];
       }
-      case '/makemoderator': {
+      case '/makeModerator': {
         return ['<user>', '<?channel>'];
       }
       case '/ban': {
@@ -86,7 +86,7 @@ export function printArguments(command: string, rl: readline.Interface): void {
       case '/unban': {
         return ['<user>', '<?channel>'];
       }
-      case '/removemessages': {
+      case '/removeMessages': {
         return ['<user>', '<?channel>'];
       }
       default: {

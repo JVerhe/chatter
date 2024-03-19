@@ -1,0 +1,4 @@
+/joinRequest <channelID>                    
+
+Send a join request for the chat channel with that channelID. A moderator of that channel will have to accept the request before you're in the channel.
+Can't be done if you're banned from that channel.
