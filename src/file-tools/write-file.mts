@@ -21,7 +21,6 @@ export function writeToNewFile(directory: PathOrFileDescriptor, filename: string
   }
   const FilePath = stringDirect + filename + '.txt';
   const withoutTxt = FilePath.slice(0, FilePath.length - 8);
-  console.log(withoutTxt);
   let newFilePath = FilePath;
   if (existsSync(newFilePath)) {
     newFilePath = withoutTxt + '(1)' + '.txt';

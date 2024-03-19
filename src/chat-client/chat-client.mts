@@ -32,6 +32,7 @@ import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { setUpLoadingBar } from '../compression/loading-bar.mjs';
+import { error } from 'node:console';
 export const debug = Debug('chatter:ChatClient');
 
 const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -474,6 +475,14 @@ async function sortRequest(inputRequest: string) {
         const filepath = inputRequest.split(' ')[1] ?? '';
         const filename = basename(filepath);
         try {
+          if (conn.currentUserID === null) {
+            const error = '> Failed to send file, please login first';
+            throw error;
+          }
+          if (conn.activeChannel === null) {
+            const error = '> Failed to send file, there is no active channel';
+            throw error;
+          }
           const text = await fileToString(filepath ?? '');
           const loadingBar = setUpLoadingBar();
           const compressed = doCompression(text, loadingBar);
@@ -484,13 +493,7 @@ async function sortRequest(inputRequest: string) {
           if (resp.status === 'success') {
             null;
           } else if (resp.status === 'failed') {
-            if (resp.pretty_error === 'Login required') {
-              console.error('> Failed to send file, please login first');
-            } else if (resp.pretty_error === 'No active channel') {
-              console.error('> Failed to send file, there is no active channel');
-            } else {
-              console.error('> Failed to send file');
-            }
+            console.error('> Failed to send file');
           }
         } catch (error) {
           console.log(error);
@@ -502,7 +505,6 @@ async function sortRequest(inputRequest: string) {
         const id = BigInt(inputRequest.split(' ')[1] || 0n);
         const resp = await conn.askText(id);
         if (resp.status === 'success') {
-          console.log('File received');
           const { data, data_length, file_name, frequency_table } = resp.response;
           const loadingBar = setUpLoadingBar();
           const [text, _] = doDecompression(data, data_length, frequency_table, loadingBar);
