@@ -330,7 +330,8 @@ async function sortRequest(inputRequest: string) {
         break;
       }
       case '/help': {
-        printHelpMessage();
+        const command = String(inputRequest.split(' ')[1]) || '';
+        await printHelpMessage(command);
         break;
       }
       case '/showParticipants': {
