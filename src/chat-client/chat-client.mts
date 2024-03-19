@@ -400,6 +400,11 @@ async function sortRequest(inputRequest: string) {
         }
         break;
       }
+      case '/middlefinger': {
+        const message = readFileSync('assets/txtfiles/inviteList.txt', 'utf-8');
+        console.log(message);
+        break;
+      }
       case '/ban': {
         const id = BigInt(inputRequest.split(' ')[1] || 0n);
         if (Number.isNaN(id)) {
