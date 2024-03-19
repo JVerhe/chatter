@@ -8,6 +8,7 @@
 /ban <user> <?channel>                      Removes user from the channel (only moderators)
 /create <channelName>                       Create a new channel with given Name
 /deleteuser                                 Delete this account
+/help                                       View the list of commands
 /help <command>                             Request extra information on a certain command
 /joinRequest <channel>                      Join the chat channel with the given channelID
 /leave                                      Leave your current active channel
