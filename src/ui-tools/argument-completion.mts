@@ -36,25 +36,25 @@ export function printArguments(command: string, rl: readline.Interface): void {
         return ['<email>', '<password>'];
       }
       case '/create': {
-        return ['<channelID>', '<ChannelName>'];
+        return ['<ChannelName>'];
       }
       case '/joinRequest': {
-        return ['<channelID>'];
+        return ['<channel>'];
       }
       case '/acceptRequest': {
-        return ['<channelID>', '<email>'];
+        return ['<user>', '<?channel>'];
       }
       case '/rejectRequest': {
-        return ['<channelID>', '<email>'];
+        return ['<user>', '<?channel>'];
       }
       case '/switch': {
-        return ['<channelID>'];
+        return ['<channel>'];
       }
       case '/alive': {
-        return ['<channelID>'];
+        return ['<channel>'];
       }
       case '/showParticipants': {
-        return ['<channelID>'];
+        return ['<?channel>'];
       }
       case '/sendfile': {
         return ['<filepath>'];
@@ -78,16 +78,16 @@ export function printArguments(command: string, rl: readline.Interface): void {
         return ['<userID>'];
       }
       case '/makemoderator': {
-        return ['<channelID>', '<email>'];
+        return ['<user>', '<?channel>'];
       }
       case '/ban': {
-        return ['<channelID>', '<email>'];
+        return ['<user>', '<?channel>'];
       }
       case '/unban': {
-        return ['<channelID>', '<email>'];
+        return ['<user>', '<?channel>'];
       }
       case '/removemessages': {
-        return ['<channelID>', '<email>'];
+        return ['<user>', '<?channel>'];
       }
       default: {
         return [];
