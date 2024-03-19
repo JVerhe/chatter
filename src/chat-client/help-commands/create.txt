@@ -1,0 +1,3 @@
+/create <channelID> <channelName>           
+
+Create a new channel with given ID and Name. Channel ID has to be unique, name doesn't.
