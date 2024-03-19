@@ -2,6 +2,7 @@
 // 2023-11-18
 
 import { getBit, setBit } from './bit-operations.mjs';
+import { binaryToDecimal } from './conversion-operations.mjs';
 
 /*
  * This function modifies an input dataArray so that the bits of the array are similar to the input bits.
@@ -13,6 +14,29 @@ export function modifyBytes(bits: number[], dataArray: Uint8Array) {
     const bitIndex = i % byteLength;
     setBit(bits[i]!, 7 - bitIndex, byteIndex, dataArray);
   }
+}
+
+/*
+ * This function modifies an input dataArray so that the bits of the array are similar to the input bits.
+ */
+export function modifyBytesFromString(bits: string, dataArray: Uint8Array) {
+  const byteLength = 8;
+  for (let i = 0; i < bits.length; i++) {
+    const byteIndex = Math.floor(i / byteLength);
+    const bitIndex = i % byteLength;
+    setBit(Number(bits.charAt(i))!, 7 - bitIndex, byteIndex, dataArray);
+  }
+}
+
+/*
+ * This function modifies an input dataArray so that the bits of the array are similar to the input bits.
+ */
+export function modifyBytesFromStringAlt2(bits: string, dataArray: Uint8Array) {
+  const byteLength = 8;
+  for (let i = 0; i < bits.length; i += byteLength) {
+    dataArray[i] = binaryToDecimal(bits.substring(i, i + byteLength));
+  }
+  return dataArray;
 }
 
 /*

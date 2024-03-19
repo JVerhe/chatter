@@ -21,8 +21,14 @@ import {
   assignBits,
   createByteStream,
   createMessage,
+  MakeTreeAlt1,
+  MakeNodeTableAlt1,
+  assignBitsAlt1,
+  createByteStreamAlt1,
+  createByteStreamAlt2,
 } from './Huffcompression-functions.mjs';
 import { bytesToBase64, base64ToBytes } from './conversion-operations.mjs';
+import { inEffConvertToUint8Array } from './conversion-operations.mjs';
 
 /*
  * This function translates a message to a corresponding bit stream using Huffman coding
@@ -67,4 +73,37 @@ export function doDecompression(
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
   return [message, compressionRate];
+}
+
+/*
+ * This function currently does not work
+ */
+export function doCompressionAlt1(message: string): [string, number, [string, number][]] {
+  //console.log(' - Initializing compression process.');
+  const frequencyTable = MakeFrequencyTable(message);
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const valueToBitRepresentation = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
+  //console.log(' - Ready for compression.');
+  const byteStreamInformation = createByteStreamAlt1(message, valueToBitRepresentation);
+  const byteStream = byteStreamInformation[0];
+  const bitStreamLength = byteStreamInformation[1];
+
+  return [bytesToBase64(byteStream), bitStreamLength, frequencyTable];
+}
+
+/*
+ * This function currently does not work
+ */
+export function doCompressionAlt2(message: string): [string, number, [string, number][]] {
+  //console.log(' - Initializing compression process.');
+  const frequencyTable = MakeFrequencyTable(message);
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const valueToBitRepresentation = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
+  //console.log(' - Ready for compression.');
+  const byteStreamInformation = createByteStreamAlt2(message, valueToBitRepresentation);
+  const byteStream = byteStreamInformation[0];
+  const bitStreamLength = byteStreamInformation[1];
+  return [bytesToBase64(byteStream), bitStreamLength, frequencyTable];
 }
