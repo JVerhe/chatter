@@ -24,13 +24,15 @@ import {
   prepareBigDictionary,
   prepareBigInverseDictionary,
 } from './L-Z-Wcompression-functions.mjs';
+import { decode, encode } from 'cborg';
+
 const enableCompressionRate = false;
 
 describe.each([
   { text: 'aaaaaaa' },
   { text: 'SJDHJASHDJHAJSDHHWGJHHJAGSFHGJASDHGASHJDHJKBHJHJKDBHAGJDHJAWBDJ' },
-  { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallSample.txt') },
-  { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallConvo.txt') },
+  { text: await fileToString('C:/Users/laure/team-08/assets/txtfiles/smallConvo.txt') },
+  { text: await fileToString('C:/Users/laure/team-08/assets/txtfiles/smallSample.txt') },
 ])('compression', ({ text }) => {
   bench('Huffman', () => {
     const compressed = HuffCompression(text);
@@ -61,6 +63,43 @@ describe.each([
     LZWAltTDecompression(compressed, prepareBigInverseDictionary());
   });
 
+<<<<<<< src/compression/compression.bench.mts
+  console.log('=================================================================');
+  console.log('original message length', Buffer.byteLength(encode(text)));
+  console.log('original message length', Buffer.byteLength(encode(text)));
+  console.log('LZW Default end length', Buffer.byteLength(encode(LZWCompression(text, prepareBigDictionary()))));
+  console.log('LZW Alt1 end length', Buffer.byteLength(encode(LZWAlt1Compression(text, prepareBigDictionary()))));
+  console.log('LZW Alt2 end length', Buffer.byteLength(encode(LZWAlt2Compression(text, prepareBigDictionary()))));
+  console.log('LZW AltT end length', Buffer.byteLength(encode(LZWAltTCompression(text, prepareBigDictionary()))));
+
+  console.log('Huffman text length', Buffer.byteLength(encode(HuffCompression(text)[0])));
+  console.log('Huffman bitstreamlength length', Buffer.byteLength(encode(HuffCompression(text)[1])));
+  console.log('Huffman table length', Buffer.byteLength(encode(HuffCompression(text)[2])));
+  console.log('Huffman compressionrate length', Buffer.byteLength(encode(HuffCompression(text)[3])));
+  console.log(
+    'Huffman misc. length',
+    Buffer.byteLength(encode(HuffCompression(text))) -
+      (Buffer.byteLength(encode(HuffCompression(text)[0])) +
+        Buffer.byteLength(encode(HuffCompression(text)[1])) +
+        Buffer.byteLength(encode(HuffCompression(text)[2])) +
+        Buffer.byteLength(encode(HuffCompression(text)[3]))),
+  );
+  console.log('HuffmanCompression end length', Buffer.byteLength(encode(HuffCompression(text))));
+  console.log(
+    'HuffmanCompression added by base64',
+    Buffer.byteLength(encode(HuffCompression(text)[0])) - Buffer.byteLength(encode(HuffCompression(text)[0]), 'base64'),
+  );
+  console.log(
+    'HuffmanCompression raw',
+    Buffer.byteLength(encode(HuffCompression(text)[0]), 'base64') +
+      Buffer.byteLength(encode(HuffCompression(text)[1])) +
+      Buffer.byteLength(encode(HuffCompression(text)[2])) +
+      Buffer.byteLength(encode(HuffCompression(text)[3])) +
+      5,
+  );
+  console.log('HuffmanCompression estimated length', HuffCompression(text)[0].length);
+  console.log('=================================================================');
+=======
   if (enableCompressionRate) {
     console.log('=================================================================');
     console.log('original message length', Buffer.byteLength(JSON.stringify(text)));
@@ -111,4 +150,5 @@ describe.each([
     console.log('HuffmanCompression estimated length', HuffCompression(text)[0].length);
     console.log('=================================================================');
   }
+>>>>>>> src/compression/compression.bench.mts
 });

@@ -1,11 +1,13 @@
 //author: Robbe Titeca, Thomas Borry
 //date: 30/10/2023
 
-export class Message {
+import type { Snowflake } from '../protocol/common.mjs';
+
+export abstract class Message {
   // Protected Class Variables
-  _id: number;
-  _senderID: string;
-  _channelID: number;
+  _id: Snowflake;
+  _senderID: Snowflake;
+  _channelID: Snowflake;
   _timestamp: Date;
 
   /**
@@ -15,7 +17,7 @@ export class Message {
    * @param channelID The ID of the channel where the message was sent
    * @param timestamp The timestamp when the message was sent
    */
-  constructor(id: number, senderID: string, channelID: number, timestamp: Date) {
+  constructor(id: Snowflake, senderID: Snowflake, channelID: Snowflake, timestamp: Date) {
     if (this.constructor === Message) {
       throw new Error("Unable to instantiate a Message object! Instantiate a 'TextMessage' or 'FileMessage' instead.");
     }
@@ -29,21 +31,21 @@ export class Message {
   /**
    * Returns the ID of the message [KEY]
    */
-  get id(): number {
+  get id(): Snowflake {
     return this._id;
   }
 
   /**
    * Returns the ID of the User who sent the message
    */
-  get senderID(): string {
+  get senderID(): Snowflake {
     return this._senderID;
   }
 
   /**
    * Returns the ID of the channel where the message was sent
    */
-  get channelID(): number {
+  get channelID(): Snowflake {
     return this._channelID;
   }
 
@@ -54,19 +56,15 @@ export class Message {
     return this._timestamp;
   }
 
-  clone(): Message {
-    throw new Error('This Function should be overriden by its Subclasses');
-  }
+  abstract clone(): Message;
 
-  toJSON() {
-    throw new Error('This Function should be overriden by its Subclasses');
-  }
+  abstract toJSON(): unknown;
 
   /**
    * Changes the senderID of the Message to 'deleted-user'
    */
   anonymizeSender() {
-    this._senderID = 'deleted-user';
+    this._senderID = 0n;
   }
 }
 
@@ -81,7 +79,7 @@ export class TextMessage extends Message {
    * @param channelID The ID of the channel where the message was sent
    * @param timestamp The timestamp when the message was sent
    */
-  constructor(text: string, id: number, senderID: string, channelID: number, timestamp: Date) {
+  constructor(text: string, id: Snowflake, senderID: Snowflake, channelID: Snowflake, timestamp: Date) {
     super(id, senderID, channelID, timestamp);
 
     this.#text = text;
@@ -99,10 +97,10 @@ export class TextMessage extends Message {
    */
   override toJSON() {
     return {
-      id: this._id,
-      senderID: this._senderID,
-      channelID: this._channelID,
-      sendAtUtcTimestamp: this._timestamp,
+      id: this._id.toString(),
+      senderID: this._senderID.toString(),
+      channelID: this._channelID.toString(),
+      sendAtUtcTimestamp: this._timestamp.getTime(),
       text: this.#text,
     };
   }
@@ -126,7 +124,7 @@ export class FileMessage extends Message {
    * @param channelID The ID of the channel where the message was sent
    * @param timestamp The timestamp when the message was sent
    */
-  constructor(path: string, id: number, senderID: string, channelID: number, timestamp: Date) {
+  constructor(path: string, id: Snowflake, senderID: Snowflake, channelID: Snowflake, timestamp: Date) {
     super(id, senderID, channelID, timestamp);
 
     this.#path = path;
@@ -144,10 +142,10 @@ export class FileMessage extends Message {
    */
   override toJSON() {
     return {
-      id: this._id,
-      senderID: this._senderID,
-      channelID: this._channelID,
-      sendAtUtcTimestamp: this._timestamp,
+      id: this._id.toString(),
+      senderID: this._senderID.toString(),
+      channelID: this._channelID.toString(),
+      sendAtUtcTimestamp: this._timestamp.getTime(),
       path: this.#path,
     };
   }

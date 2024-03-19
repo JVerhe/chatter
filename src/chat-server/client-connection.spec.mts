@@ -1,21 +1,17 @@
 // author: Laurens Lempens, Kobus Michielsen, Jens Verherstraeten
 // date: 2022-11-13
 
-import { expect, describe, it, vi, test } from 'vitest';
+import { expect, describe, it, assert } from 'vitest';
 import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
-import { ClientConnection } from './client-connection.mjs';
-import { WebSocketServer } from 'ws';
-import { request } from 'https';
+import { ClientConnection, type Response } from './client-connection.mjs';
 import { Database } from './database.mjs';
 import { hashPassword } from '../password-hashing/hashing.mjs';
 import {
   BanUserRequest,
-  ChannelActiveRequest,
   ChannelAliveRequest,
-  ChannelJoinRequest,
+  ChannelAcceptRequest,
   ChannelLeaveRequest,
-  ChannelSwitchRequest,
   CreateChannelRequest,
   DeleteUserRequest,
   LoginRequest,
@@ -26,63 +22,77 @@ import {
   AskFileRequest,
   UnbanUserRequest,
   RemoveMessagesRequest,
-  SendMessageRequest,
   ChannelAskToJoinRequest,
   ChannelRejectRequest,
 } from '../protocol/proto.mjs';
+import { mkdtemp } from 'fs/promises';
+import { join } from 'path';
+import { tmpdir } from 'os';
+import { generateSnowflake } from '../protocol/common.mjs';
+import { AssertionError } from 'assert';
+
+async function setupTestServer(): Promise<[MockWebSocket, ChatServer]> {
+  const dir = await mkdtemp(join(tmpdir(), 'chatter-test-'));
+  const ws = new MockWebSocket(`${dir}-client`);
+  const wsServer = new MockWebSocketServer(`${dir}-server`);
+  wsServer.connectClient(ws);
+  const db = new Database();
+  db.setFolderPath(dir);
+
+  const chatServer = new ChatServer(wsServer, db);
+
+  return [ws, chatServer];
+}
+
+// async function setupDatabaseTemplate()
+
+function assertSuccess<T>(r: Response<T>): T {
+  if (r.status === 'success') {
+    return r.response;
+  } else {
+    throw new AssertionError({ message: `response error ${r.pretty_error}` });
+  }
+}
+
+function assertFailed<T>(r: Response<T>): asserts r is { status: 'failed'; pretty_error: string } {
+  assert(r.status === 'failed');
+}
 
 describe('Signup', () => {
   it('Server handels signup request', async () => {
-    const ws = new MockWebSocket('foo1.1');
-    const wsServer = new MockWebSocketServer('foo1.2');
-    wsServer.connectClient(ws);
-
-    const chatServer = new ChatServer(wsServer);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
+    const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
-    //TODO make changes when userExists becomes async
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
 
     const signup: SignUpRequest = {
       email: 'fakeuser@email.com',
-
       password: 'password',
       nickname: 'fakeuser',
     };
 
-    await testconnection.onClientSignUpRequest(ws, signup);
-    //TODO make changes when userExists becomes async
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const response = await testconnection.onClientSignUpRequest(ws, signup);
+    assert(response.status === 'success');
+    const { user_id } = response.response;
+
+    expect(await chatServer.db.userExists(user_id)).toEqual(true);
+    expect(await chatServer.db.getUserByEmail(signup.email)).not.toBeUndefined();
   });
   it('Server handels invalid signup request', async () => {
-    const ws2 = new MockWebSocket('foo2.1');
-    const wsServer2 = new MockWebSocketServer('foo2.2');
-    wsServer2.connectClient(ws2);
-    const chatServer = new ChatServer(wsServer2);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws2);
     const signup1: SignUpRequest = {
       email: 'fakeuser@email.com',
-
       password: 'newpass',
       nickname: 'fakeuser',
     };
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    await testconnection.onClientSignUpRequest(ws2, signup1);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.hashedPass).toEqual('hashedpass');
 
-    testconnection.currentEmail = 'fakeuser@email.com';
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id !== undefined);
+    assert((await testconnection.onClientSignUpRequest(ws, signup1)).status === 'failed');
+    expect(await chatServer.db.userExists(user_id)).toEqual(true);
+    expect((await chatServer.db.getUser(user_id))?.hashedPass).toEqual('hashedpass');
 
-    //TODO make changes when userExists becomes async
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    testconnection.currentUserID = user_id;
 
     const signup2: SignUpRequest = {
       email: 'fakeuser@email.com',
@@ -91,1161 +101,595 @@ describe('Signup', () => {
       nickname: 'fakeuser',
     };
 
-    await testconnection.onClientSignUpRequest(ws2, signup2);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.hashedPass).toEqual('hashedpass');
+    assert((await testconnection.onClientSignUpRequest(ws, signup2)).status === 'failed');
+    expect(await chatServer.db.userExists(user_id)).toEqual(true);
+    expect((await chatServer.db.getUser(user_id))?.hashedPass).toEqual('hashedpass');
   });
 });
 
 describe('DeleteUser', () => {
   it('Server handels deleteUser request', async () => {
-    const ws3 = new MockWebSocket('bar1.1');
-    const wsServer3 = new MockWebSocketServer('bar1.2');
-    wsServer3.connectClient(ws3);
-    const chatServer = new ChatServer(wsServer3);
+    const [ws, chatServer] = await setupTestServer();
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id !== undefined);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws3);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const testconnection = new ClientConnection(chatServer, ws);
+    testconnection.currentUserID = user_id;
 
     const deleteUser: DeleteUserRequest = {
-      email: 'fakeuser@email.com',
+      id: user_id,
     };
 
-    await testconnection.onClientDeleteUserRequest(ws3, deleteUser);
+    await testconnection.onClientDeleteUserRequest(ws, deleteUser);
     //TODO make changes when userExists becomes async
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+    expect(await chatServer.db.userExists(user_id)).toEqual(false);
   });
 
   it('Server handels invalid deleteUser request, user does not exist', async () => {
-    const ws4 = new MockWebSocket('bar2.1');
-    const wsServer4 = new MockWebSocketServer('bar2.2');
-    wsServer4.connectClient(ws4);
-    const chatServer = new ChatServer(wsServer4);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const user_id = (testconnection.currentUserID = generateSnowflake());
 
-    const testconnection = new ClientConnection(chatServer, ws4);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
+    expect(await chatServer.db.userExists(user_id)).toEqual(false);
     const userAmount = await chatServer.db.getUsersCount();
 
     const deleteUser: DeleteUserRequest = {
-      email: 'fakeuser@email.com',
+      id: user_id,
     };
 
-    await testconnection.onClientDeleteUserRequest(ws4, deleteUser);
+    assert((await testconnection.onClientDeleteUserRequest(ws, deleteUser)).status === 'failed');
     expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
   });
 
   it('Server handels invalid deleteUser request, user does not match', async () => {
-    const ws5 = new MockWebSocket('bar3.1');
-    const wsServer5 = new MockWebSocketServer('bar3.2');
-    wsServer5.connectClient(ws5);
-    const chatServer = new ChatServer(wsServer5);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const current_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(current_id !== undefined);
+    testconnection.currentUserID;
+    const other_id = await chatServer.db.addUser('otherfakeuser', 'otherfakeuser@email.com', 'hashedpass', 10000);
+    assert(other_id !== undefined);
 
-    const testconnection = new ClientConnection(chatServer, ws5);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('otherfakeuser', 'otherfakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('otherfakeuser@email.com')).toEqual(true);
     const userAmount = await chatServer.db.getUsersCount();
 
     const deleteUser: DeleteUserRequest = {
-      email: 'otherfakeuser@email.com',
+      id: other_id,
     };
-    await testconnection.onClientDeleteUserRequest(ws5, deleteUser);
+    await testconnection.onClientDeleteUserRequest(ws, deleteUser);
     expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
   });
 
   it('Server handels invalid deleteUser request, user not logged in', async () => {
-    const ws6 = new MockWebSocket('bar4.1');
-    const wsServer6 = new MockWebSocketServer('bar4.2');
-    wsServer6.connectClient(ws6);
-    const chatServer = new ChatServer(wsServer6);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws6);
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id !== undefined);
     const userAmount = await chatServer.db.getUsersCount();
 
     const deleteUser: DeleteUserRequest = {
-      email: 'fakeuser@email.com',
+      id: user_id,
     };
 
-    await testconnection.onClientDeleteUserRequest(ws6, deleteUser);
+    await testconnection.onClientDeleteUserRequest(ws, deleteUser);
     expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
   });
 });
 
 describe('createChannel', () => {
   it('handles createchannel requests', async () => {
-    const ws99 = new MockWebSocket('create1.1');
-    const wsServer99 = new MockWebSocketServer('create1.2');
-    wsServer99.connectClient(ws99);
-    const chatServer = new ChatServer(wsServer99);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws99);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
+    testconnection.currentUserID = user_id;
 
     const createChannel: CreateChannelRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: 95,
       displayname: 'coolclub',
     };
 
-    expect(await chatServer.db.channelExists(95)).toBe(false);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).not.toBe(95);
-    await testconnection.onClientCreateChannelRequest(ws99, createChannel);
-    expect(await chatServer.db.channelExists(95)).toBe(true);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBe(95);
+    const response = await testconnection.onClientCreateChannelRequest(ws, createChannel);
+    assert(response.status === 'success');
+    const { channel_id } = response.response;
+    assert(await chatServer.db.channelExists(channel_id));
+    assert(await chatServer.db.hasPermission(user_id, channel_id));
+    assert(await chatServer.db.isModerator(user_id, channel_id));
   });
 
   it('handles incorrect createchannel requests', async () => {
-    const ws98 = new MockWebSocket('create1.3');
-    const wsServer98 = new MockWebSocketServer('create1.4');
-    wsServer98.connectClient(ws98);
-    const chatServer = new ChatServer(wsServer98);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws98);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
     const createChannel: CreateChannelRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: 95,
       displayname: 'coolclub',
     };
 
     //User not logged in
-    await testconnection.onClientCreateChannelRequest(ws98, createChannel);
-    expect(await chatServer.db.channelExists(95)).toBe(false);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBeUndefined();
+    assertFailed(await testconnection.onClientCreateChannelRequest(ws, createChannel));
 
-    testconnection.currentEmail = 'fakeuser@email.com';
+    // expect(await chatServer.db.channelExists(95)).toBe(false);
+    // expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toBeUndefined();
 
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    // const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    // assert(user_id);
+    // testconnection.currentUserID = user_id;
 
-    // Invalid channel ID
-    // const createChannel1: CreateChannelRequest = {
-    //   email: 'userA',
-    //   channel_id: -1,
+    // const channel_id = await chatServer.db.addChannel('uncoolclub');
+    // const createChannel2: CreateChannelRequest = {
     //   displayname: 'coolclub',
     // };
-
-    // await testconnection.onClientCreateChannelRequest(ws98, createChannel1);
-
-    // Tests takes more than 5 seconds so these automatically fail
-    // expect(await chatServer.db.channelExists(-1)).toBe(false);
-
-    await chatServer.db.addChannel(96, 'uncoolclub');
-    const createChannel2: CreateChannelRequest = {
-      email: 'userA',
-      channel_id: 96,
-      displayname: 'coolclub',
-    };
-    await testconnection.onClientCreateChannelRequest(ws98, createChannel2);
-
-    expect((await chatServer.db.getChannel(96))?.displayName).toEqual('uncoolclub');
+    // assertFailed(await testconnection.onClientCreateChannelRequest(ws, createChannel2));
   });
 });
 
-describe('channelJoinRequest, channelJoin and rejectRequest', () => {
+describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
   it('handles joinchannel requests', async () => {
-    const ws7 = new MockWebSocket('join1.1');
-    const wsServer7 = new MockWebSocketServer('join1.2');
-    wsServer7.connectClient(ws7);
-    const chatServer = new ChatServer(wsServer7);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    const testconnection = new ClientConnection(chatServer, ws7);
-    testconnection.currentEmail = 'fakeuser@email.com';
+    const moderator_id = await chatServer.db.addUser('moderator', 'moderator@email.com', 'hashedpass', 10000);
+    assert(moderator_id);
 
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    testconnection.currentUserID = user_id;
+
+    const channel_id = await chatServer.db.addChannel('some name');
+    assert(await chatServer.db.addUserToChannel(moderator_id, channel_id));
+    assert(await chatServer.db.addModeratorToChannel(moderator_id, channel_id));
 
     const askToJoinChannel: ChannelAskToJoinRequest = {
-      channel_id: 2,
-      email: 'fakeuser@email.com',
+      channel_id,
     };
-    const joinChannel: ChannelJoinRequest = {
-      activeEmail: 'userA',
-      channel_id: 2,
-      joiningEmail: 'fakeuser@email.com',
+    const joinChannel: ChannelAcceptRequest = {
+      channel_id,
+      joining_id: user_id,
     };
 
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+    assertSuccess(await testconnection.onClientChannelAskToJoinRequest(ws, askToJoinChannel));
+    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
+    assert(await chatServer.db.hasJoinRequest(user_id, channel_id));
 
-    await testconnection.onClientChannelAskToJoinRequest(ws7, askToJoinChannel);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-    expect((await chatServer.db.getJoinRequests(2))?.has('fakeuser@email.com')).toBe(true);
-    await testconnection.onClientChannelJoinRequest(ws7, joinChannel);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(true);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(true);
+    testconnection.currentUserID = moderator_id;
 
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+    assertSuccess(await testconnection.onClientChannelAcceptRequest(ws, joinChannel));
+    assert(await chatServer.db.hasPermission(user_id, channel_id));
+    assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
   });
 
   it('handles incorrect joinRequestchannel and joinChannel requests', async () => {
-    const ws8 = new MockWebSocket('join2.1');
-    const wsServer8 = new MockWebSocketServer('join2.2');
-    wsServer8.connectClient(ws8);
-    const chatServer = new ChatServer(wsServer8);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    const testconnection = new ClientConnection(chatServer, ws8);
+    const channel_id = await chatServer.db.addChannel('some name');
+    assert(await chatServer.db.addUserToChannel(user_id, channel_id));
+    assert(await chatServer.db.addModeratorToChannel(user_id, channel_id));
 
     const askToJoinChannel: ChannelAskToJoinRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: 2,
-    };
-
-    const joinChannel: ChannelJoinRequest = {
-      joiningEmail: 'fakeuser@email.com',
-      channel_id: 2,
-      activeEmail: 'userA',
+      channel_id,
     };
 
     //User not logged in
-    await testconnection.onClientChannelAskToJoinRequest(ws8, askToJoinChannel);
+    assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, askToJoinChannel));
+    assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
 
-    //expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(undefined);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
-    //expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(undefined);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
+    testconnection.currentUserID = user_id;
 
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // Invalid channel_id
-    const joinRequestChannel1: ChannelAskToJoinRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: -1,
+    const join_request_no_channel: ChannelAskToJoinRequest = {
+      channel_id: generateSnowflake(),
     };
 
-    // Non-existing channel
-    const joinRequestChannel2: ChannelAskToJoinRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: 789,
+    const join_request_already_in_channel: ChannelAskToJoinRequest = {
+      channel_id,
     };
 
-    // Already in channel
-    const joinRequestChannel3: ChannelAskToJoinRequest = {
-      email: 'userA',
-      channel_id: 1,
-    };
+    assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, join_request_no_channel));
+    assert(!(await chatServer.db.hasPermission(user_id, BigInt(join_request_no_channel.channel_id))));
+    assert(!(await chatServer.db.hasJoinRequest(user_id, BigInt(join_request_no_channel.channel_id))));
 
-    await testconnection.onClientChannelAskToJoinRequest(ws8, joinRequestChannel1);
-    //expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
-    //expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-
-    await testconnection.onClientChannelAskToJoinRequest(ws8, joinRequestChannel2);
-    //expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
-    //expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-
-    await testconnection.onClientChannelAskToJoinRequest(ws8, joinRequestChannel3);
-    //expect((await chatServer.db.getUser('userA'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('userA')).toBe(false);
-    //expect((await chatServer.db.getUser('userA'))?.channelIDs.has(2)).toBe(true);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('userA')).toBe(true);
+    assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, join_request_already_in_channel));
+    assert(await chatServer.db.hasPermission(user_id, channel_id));
+    assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
 
     // Not in join requests
-    const joinChannel1: ChannelJoinRequest = {
-      channel_id: 1,
-      joiningEmail: 'notInJoinRequests',
-      activeEmail: 'userA',
+    const joinChannel1: ChannelAcceptRequest = {
+      channel_id,
+      joining_id: generateSnowflake(),
     };
+    const joining_id = BigInt(joinChannel1.joining_id);
 
-    //expect((await chatServer.db.getUser('notInJoinRequests'))?.joinRequests.has(2)).toBe(undefined);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('notInJoinRequests')).toBe(false);
-    //expect((await chatServer.db.getUser('notInJoinRequests'))?.channelIDs.has(2)).toBe(undefined);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('notInJoinRequests')).toBe(false);
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
 
-    await testconnection.onClientChannelJoinRequest(ws8, joinChannel1);
-    //expect((await chatServer.db.getUser('notInJoinRequests'))?.joinRequests.has(2)).toBe(undefined);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('notInJoinRequests')).toBe(false);
-    //expect((await chatServer.db.getUser('notInJoinRequests'))?.channelIDs.has(2)).toBe(undefined);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('notInJoinRequests')).toBe(false);
+    assertFailed(await testconnection.onClientChannelAcceptRequest(ws, joinChannel1));
+
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
   });
   it('handles rejectRequest', async () => {
-    const ws8 = new MockWebSocket('join2503.1');
-    const wsServer8 = new MockWebSocketServer('join2503.2');
-    wsServer8.connectClient(ws8);
-    const chatServer = new ChatServer(wsServer8);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
+    const joining_id = await chatServer.db.addUser('joininguser', 'joininguser@email.com', 'hashedpass', 10000);
+    assert(joining_id);
 
-    const testconnection = new ClientConnection(chatServer, ws8);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const channel_id = await chatServer.db.addChannel('some name');
+    assert(await chatServer.db.addUserToChannel(user_id, channel_id));
+    assert(await chatServer.db.addModeratorToChannel(user_id, channel_id));
 
     const askToJoinChannel: ChannelAskToJoinRequest = {
-      channel_id: 2,
-      email: 'fakeuser@email.com',
+      channel_id,
     };
     const rejectJoin: ChannelRejectRequest = {
-      activeEmail: 'userA',
-      channel_id: 2,
-      joiningEmail: 'fakeuser@email.com',
+      channel_id,
+      joining_id,
     };
+    testconnection.currentUserID = joining_id;
 
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
 
-    await testconnection.onClientChannelAskToJoinRequest(ws8, askToJoinChannel);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
-    expect((await chatServer.db.getJoinRequests(2))?.has('fakeuser@email.com')).toBe(true);
-    await testconnection.onClientChannelRejectRequest(ws8, rejectJoin);
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.channelIDs.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.userIDs.has('fakeuser@email.com')).toBe(false);
+    assertSuccess(await testconnection.onClientChannelAskToJoinRequest(ws, askToJoinChannel));
 
-    expect((await chatServer.db.getUser('fakeuser@email.com'))?.joinRequests.has(2)).toBe(false);
-    expect((await chatServer.db.getChannel(2))?.joinRequests.has('fakeuser@email.com')).toBe(false);
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(await chatServer.db.hasJoinRequest(joining_id, channel_id));
+
+    testconnection.currentUserID = user_id;
+    assertSuccess(await testconnection.onClientChannelRejectRequest(ws, rejectJoin));
+    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
+    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
   });
 });
 
 describe('channelLeave', () => {
   it('handles leavechannel requests', async () => {
-    const ws9 = new MockWebSocket('leave1.1');
-    const wsServer9 = new MockWebSocketServer('leave1.2');
-    wsServer9.connectClient(ws9);
-    const chatServer = new ChatServer(wsServer9);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    const testconnection = new ClientConnection(chatServer, ws9);
-    testconnection.currentEmail = 'fakeuser@email.com';
+    testconnection.currentUserID = user_id;
 
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    await chatServer.db.addUserToChannel(user_id, channel_id);
 
     const leavechannel: ChannelLeaveRequest = {
-      email: 'userA',
+      channel_id,
     };
 
-    expect((await chatServer.db.getUser('userA'))?.channelIDs.has(1)).toBe(true);
-    expect((await chatServer.db.getChannel(1))?.userIDs.has('userA')).toBe(true);
-    expect(await testconnection.onClientChannelLeaveRequest(ws9, leavechannel)).toMatchObject({ status: 'success' });
-    expect((await chatServer.db.getUser('userA'))?.channelIDs.has(1)).toBe(false);
-    expect((await chatServer.db.getChannel(1))?.userIDs.has('userA')).toBe(false);
-  });
+    assert(await chatServer.db.hasPermission(user_id, channel_id));
+    assertSuccess(await testconnection.onClientChannelLeaveRequest(ws, leavechannel));
+    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
 
-  it('handles incorrect joinchannel requests', async () => {
-    const ws10 = new MockWebSocket('leave2.1');
-    const wsServer10 = new MockWebSocketServer('leave2.2');
-    wsServer10.connectClient(ws10);
-    const chatServer = new ChatServer(wsServer10);
+    // User is not in channel
+    assertFailed(await testconnection.onClientChannelLeaveRequest(ws, leavechannel));
+    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws10);
-
-    const leavechannel: ChannelLeaveRequest = {
-      email: 'userA',
-    };
-
-    //User not logged in
-    await testconnection.onClientChannelLeaveRequest(ws10, leavechannel);
-    expect((await chatServer.db.getUser('userA'))?.channelIDs.has(1)).toBe(true);
-    expect((await chatServer.db.getChannel(1))?.userIDs.has('userA')).toBe(true);
-
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-
-    // User has no Active Channel
-    const leavechannel1: ChannelLeaveRequest = {
-      email: 'fakeuser@email.com',
-    };
-
-    await testconnection.onClientChannelLeaveRequest(ws10, leavechannel1);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-  });
-});
-
-describe('channelSwitch', () => {
-  it('handles channelswitch requests', async () => {
-    const ws11 = new MockWebSocket('switch1.1');
-    const wsServer11 = new MockWebSocketServer('switch1.2');
-    wsServer11.connectClient(ws11);
-    const chatServer = new ChatServer(wsServer11);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws11);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    const switchChannel: ChannelSwitchRequest = {
-      email: 'userA',
-      channel_id: 2,
-    };
-
-    await chatServer.db.setActiveChannel('userA', 1);
-    expect(await chatServer.db.getActiveChannel('userA')).toBe(1);
-    expect(await chatServer.db.getActiveChannel('userA')).not.toBe(2);
-    expect(await testconnection.onClientChannelSwitchRequest(ws11, switchChannel)).toMatchObject({ status: 'success' });
-    expect(await chatServer.db.getActiveChannel('userA')).not.toBe(1);
-    expect(await chatServer.db.getActiveChannel('userA')).toBe(2);
-  });
-
-  it('handles incorrect channelswitch requests', async () => {
-    const ws12 = new MockWebSocket('switch2.1');
-    const wsServer12 = new MockWebSocketServer('switch2.2');
-    wsServer12.connectClient(ws12);
-    const chatServer = new ChatServer(wsServer12);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws12);
-
-    const switchChannel: ChannelSwitchRequest = {
-      email: 'userA',
-      channel_id: 2,
-    };
-
-    //User not logged in
-    await chatServer.db.setActiveChannel('userA', 1);
-    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel);
-    expect(await chatServer.db.getActiveChannel('userA')).toBe(1);
-    expect(await chatServer.db.getActiveChannel('userA')).not.toBe(2);
-
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // Invalid channelID
-    const switchChannel1: ChannelSwitchRequest = {
-      email: 'userA',
-      channel_id: -1,
-    };
-
-    // Non existing channel
-    const switchChannel2: ChannelSwitchRequest = {
-      email: 'userA',
-      channel_id: 789,
-    };
-
-    // User not in target channel
-    const switchChannel3: ChannelSwitchRequest = {
-      email: 'userB',
-      channel_id: 2,
-    };
-
-    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel1);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel2);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-    await testconnection.onClientChannelSwitchRequest(ws12, switchChannel3);
-    expect(await chatServer.db.getActiveChannel('fakeuser@email.com')).toEqual(null);
-  });
-});
-
-describe('channelActive', () => {
-  it('handles channelactive requests', async () => {
-    const ws13 = new MockWebSocket('active1.1');
-    const wsServer13 = new MockWebSocketServer('active1.2');
-    wsServer13.connectClient(ws13);
-    const chatServer = new ChatServer(wsServer13);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws13);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    const activeChannel: ChannelActiveRequest = {
-      email: 'userA',
-    };
-
-    await chatServer.db.setActiveChannel('userA', 1);
-    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toMatchObject({
-      status: 'success',
-      response: 1,
-    });
-    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(2);
-
-    await chatServer.db.setActiveChannel('userA', 2);
-    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).toMatchObject({
-      status: 'success',
-      response: 2,
-    });
-    expect(await testconnection.onClientActiveChannelRequest(ws13, activeChannel)).not.toBe(1);
-  });
-
-  it('handles incorrect channelactive requests', async () => {
-    const ws14 = new MockWebSocket('active2.1');
-    const wsServer14 = new MockWebSocketServer('active2.2');
-    wsServer14.connectClient(ws14);
-    const chatServer = new ChatServer(wsServer14);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws14);
-
-    const activeChannel1: ChannelActiveRequest = {
-      email: 'userC',
-    };
-
-    //user not logged in
-    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel1)).toMatchObject({ status: 'failed' });
-
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // User not in Database
-    const activeChannel2: ChannelActiveRequest = {
-      email: 'userC',
-    };
-
-    // This line causes a zod error but doesnt break the testsuite
-    expect(await testconnection.onClientActiveChannelRequest(ws14, activeChannel2)).toMatchObject({
-      status: 'success',
-      response: undefined,
-    });
+    leavechannel.channel_id = generateSnowflake();
+    // Channel does not exist
+    assertFailed(await testconnection.onClientChannelLeaveRequest(ws, leavechannel));
+    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
   });
 });
 
 describe('channelAlive', () => {
   it('handles channelalive requests', async () => {
-    const ws15 = new MockWebSocket('alive1.1');
-    const wsServer15 = new MockWebSocketServer('alive1.2');
-    wsServer15.connectClient(ws15);
-    const chatServer = new ChatServer(wsServer15);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
+    testconnection.currentUserID = user_id;
 
-    const testconnection = new ClientConnection(chatServer, ws15);
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
+    const channel_id = await chatServer.db.addChannel('some name');
 
     // Channel exists -> true
     const aliveChannel1: ChannelAliveRequest = {
-      channel_id: 1,
+      channel_id,
     };
 
     // channel doesnt exist -> false
     const aliveChannel2: ChannelAliveRequest = {
-      channel_id: 789,
+      channel_id: generateSnowflake(),
     };
 
-    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel1)).toMatchObject({ status: 'success' });
-    expect(await testconnection.onClientChannelAliveRequest(ws15, aliveChannel2)).toMatchObject({ status: 'failed' });
-  });
-
-  it('handles incorrect channelalive requests', async () => {
-    const ws16 = new MockWebSocket('alive2.1');
-    const wsServer16 = new MockWebSocketServer('alive2.2');
-    wsServer16.connectClient(ws16);
-    const chatServer = new ChatServer(wsServer16);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws16);
-
-    //User not logged in
-    const aliveChannel1: ChannelAliveRequest = {
-      channel_id: -1,
-    };
-    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel1)).toMatchObject({ status: 'failed' });
-
-    testconnection.currentEmail = 'fakeuser@email.com';
-
-    await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-    expect(await chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    // Invalid channel_id
-    const aliveChannel2: ChannelAliveRequest = {
-      channel_id: -1,
-    };
-
-    expect(await testconnection.onClientChannelAliveRequest(ws16, aliveChannel2)).toMatchObject({ status: 'failed' });
+    assertSuccess(await testconnection.onClientChannelAliveRequest(ws, aliveChannel1));
+    assertFailed(await testconnection.onClientChannelAliveRequest(ws, aliveChannel2));
   });
 });
 
-// describe('ChatServer', () => {
-//   it('Server handels request', async () => {
-//     const fakeURL = 'ws://fake-url-1';
-//     const wss = new MockWebSocketServer(fakeURL);
-//     const chatServer = new ChatServer(wss);
-//     const ws = new MockWebSocket('foo');
-//     const testconnection = new ClientConnection(chatServer, ws);
-//     //TODO make changes when userExists becomes async
-//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(false);
-
-//     const signup: SignUpRequest = {
-//       email: 'fakeuser@email.com',
-//
-//
-//       password: 'password',
-//       nickname: 'fakeuser',
-//     };
-//     //await testconnection.onClientSignUpRequest(ws, signup);
-//     await testconnection.server.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('password'), 30);
-//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-//   });
-//
-//   it('Server handels invalid signup request', async () => {
-//     const ws = new MockWebSocket('foo2');
-//     const wsServer = new MockWebSocketServer('foo2');
-//     const chatServer = new ChatServer(wsServer);
-
-//     await chatServer.db.loadDB('assets/test');
-//     chatServer.db.setFolderPath('assets/test/savedump');
-
-//     const testconnection = new ClientConnection(chatServer, ws);
-//     testconnection.currentEmail = 'fakeuser@email.com';
-
-//     await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
-//     //TODO make changes when userExists becomes async
-//     expect(chatServer.db.userExists('fakeuser@email.com')).toEqual(true);
-
-//     const signup: SignUpRequest = {
-//       email: 'fakeuser@email.com',
-//
-//
-//       password: 'newpass',
-//       nickname: 'fakeuser',
-//     };
-//     await testconnection.onClientSignUpRequest(ws, signup);
-//     expect(testconnection.currentEmail).toEqual('fakeuser@email.com');
-//     expect(testconnection.server.connectedClients).toContain(testconnection);
-
-//     const logOutRequest: LogoutRequest = {
-//
-//
-//       email: 'fakeuser@email.com',
-//     };
-
-//     testconnection.onClientLogoutRequest(ws, logOutRequest);
-//     expect(testconnection.currentEmail).toEqual(null);
-//     expect(testconnection.server.connectedClients).not.toContain(testconnection);
-//     await expect(testconnection.onClientSignUpRequest(ws, signup)).rejects.toThrowError();
-//   });
-// });
+/**
+async function makeUser(db: Database, name: string, pass: string = ''): Promise<Snowflake> {
+  const user_id = await db.addUser(name, `${name}@email`, await hashPassword(pass), 100000);
+  assert(user_id);
+  return user_id;
+}
+*/
 
 describe('Login', () => {
   it('Server handels login request', async () => {
-    const ws17 = new MockWebSocket('login1.1');
-    const wsServer17 = new MockWebSocketServer('login1.2');
-    wsServer17.connectClient(ws17);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    const chatServer17 = new ChatServer(wsServer17);
-
-    await chatServer17.db.loadDB('assets/test');
-    chatServer17.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer17, ws17);
-
-    await chatServer17.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
-    expect(await chatServer17.db.userExists('fakeuser@email.com')).toEqual(true);
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
+    assert(user_id);
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-
       hashedPassword: 'newpass',
     };
 
-    await testconnection.onClientLoginRequest(ws17, login);
+    const { id } = assertSuccess(await testconnection.onClientLoginRequest(ws, login));
+    expect(id).toEqual(user_id);
 
-    expect(chatServer17.connectedClients.has(testconnection));
-    expect(testconnection.currentEmail === 'fakeuser@email.com');
+    expect(chatServer.connectedClients.has(testconnection));
+    expect(testconnection.currentUserID === user_id);
 
     const logout: LogoutRequest = {
       email: 'fakeuser@email.com',
     };
-    await testconnection.onClientLogoutRequest(ws17, logout);
-    expect(!chatServer17.connectedClients.has(testconnection));
-    expect(testconnection.currentEmail === null);
+    assertSuccess(await testconnection.onClientLogoutRequest(ws, logout));
+    expect(!chatServer.connectedClients.has(testconnection));
+    expect(testconnection.currentUserID === null);
   });
 
   it('Server handels incorrect login request', async () => {
-    const ws18 = new MockWebSocket('login2.1');
-    const wsServer18 = new MockWebSocketServer('login2.2');
-    wsServer18.connectClient(ws18);
-
-    const chatServer18 = new ChatServer(wsServer18);
-
-    await chatServer18.db.loadDB('assets/test');
-    chatServer18.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer18, ws18);
-    //TODO make changes when userExists becomes async
-    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(false);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-
       hashedPassword: 'false_password',
     };
 
-    //User does not exist in database yet
-    await testconnection.onClientLoginRequest(ws18, login);
-    expect(testconnection.currentEmail === null);
-    expect(!chatServer18.connectedClients.has(testconnection));
-
-    await chatServer18.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
-    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    await testconnection.onClientLoginRequest(ws18, login);
-
-    expect(testconnection.currentEmail === null);
-    expect(!chatServer18.connectedClients.has(testconnection));
+    // user doesn't exist in database
+    assertFailed(await testconnection.onClientLoginRequest(ws, login));
+    expect(testconnection.currentUserID === null);
+    expect(!chatServer.connectedClients.has(testconnection));
 
     const correctlogin: LoginRequest = {
       email: 'fakeuser@email.com',
-
       hashedPassword: 'newpass',
     };
 
-    //User does not exist in database yet
-    await testconnection.onClientLoginRequest(ws18, login);
-    expect(testconnection.currentEmail === null);
-    expect(!chatServer18.connectedClients.has(testconnection));
-
-    await chatServer18.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
-    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
-
-    //User does not exist in database yet
-    await testconnection.onClientLoginRequest(ws18, login);
-    expect(testconnection.currentEmail === null);
-    expect(!chatServer18.connectedClients.has(testconnection));
-
-    await chatServer18.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
-    expect(await chatServer18.db.userExists('fakeuser@email.com')).toEqual(true);
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
+    assert(user_id);
+    // user exists, wrong password
+    assertFailed(await testconnection.onClientLoginRequest(ws, login));
+    expect(testconnection.currentUserID === null);
+    expect(!chatServer.connectedClients.has(testconnection));
 
     //User already logged in
-    testconnection.currentEmail = 'noneuser';
-    await testconnection.onClientLoginRequest(ws18, correctlogin);
-    expect(testconnection.currentEmail === 'noneuser');
-    expect(!chatServer18.connectedClients.has(testconnection));
-
-    //User already logged in
-    testconnection.currentEmail = 'noneuser';
-    await testconnection.onClientLoginRequest(ws18, correctlogin);
-    expect(testconnection.currentEmail === 'noneuser');
-    expect(!chatServer18.connectedClients.has(testconnection));
+    testconnection.currentUserID = user_id;
+    await testconnection.onClientLoginRequest(ws, correctlogin);
+    expect(testconnection.currentUserID === user_id);
+    expect(!chatServer.connectedClients.has(testconnection));
   });
 
   it('Server handels incorrect logout request', async () => {
-    const ws19 = new MockWebSocket('logout2.1');
-    const wsServer19 = new MockWebSocketServer('logout2.2');
-    wsServer19.connectClient(ws19);
-
-    const chatServer = new ChatServer(wsServer19);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws19);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
     //User not logged in
     const logout: LogoutRequest = {
       email: 'fakeuser@email.com',
     };
 
-    await testconnection.onClientLogoutRequest(ws19, logout);
+    await testconnection.onClientLogoutRequest(ws, logout);
     expect(chatServer.connectedClients.has(testconnection));
-    expect(await testconnection.onClientLogoutRequest(ws19, logout)).toMatchObject({ status: 'failed' });
-
-    testconnection.currentEmail = 'fakeuser@email.com';
+    assertFailed(await testconnection.onClientLogoutRequest(ws, logout));
   });
 });
 
 describe('Client close', () => {
   it('Server handels client that closes', async () => {
-    const ws19 = new MockWebSocket('close1.1');
-    const wsServer19 = new MockWebSocketServer('close1.2');
-    wsServer19.connectClient(ws19);
-
-    const chatServer = new ChatServer(wsServer19);
-
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
-
-    const testconnection = new ClientConnection(chatServer, ws19);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
     testconnection.server.connectedClients.add(testconnection);
     expect(testconnection.server.connectedClients).contains(testconnection);
 
-    testconnection.onClientClose(999, new Buffer('foo'));
+    testconnection.onClientClose(999, Buffer.from('foo'));
     expect(testconnection.server.connectedClients).not.contains(testconnection);
   });
 });
 
 describe('Sending a file', () => {
   it('Server handels sendfile request', async () => {
-    const ws30 = new MockWebSocket('login6.9');
-    const wsServer30 = new MockWebSocketServer('login6.10');
-    wsServer30.connectClient(ws30);
-    const chatServer30 = new ChatServer(wsServer30);
-    await chatServer30.db.loadDB('assets/test');
-    chatServer30.db.setFolderPath('assets/test/savedump');
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    const testconnection = new ClientConnection(chatServer30, ws30);
-    testconnection.currentEmail = 'userA';
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
+
+    testconnection.currentUserID = user_id;
+
+    const channel_id = await chatServer.db.addChannel('a channel');
+    await chatServer.db.addUserToChannel(user_id, channel_id);
 
     const sendfile: SentFileRequest = {
-      email: 'userA',
-
+      channel_id,
       filename: 'test.txt',
-      bitsToNumbers: [1],
+      bits: new Uint8Array([1]),
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
-    expect(chatServer30.db.getFileMessagesArray.length).toBe(0);
-    await testconnection.onClientSentFileRequest(ws30, sendfile);
-    expect((await chatServer30.db.getFileMessagesArray()).length).toBe(1);
+    expect(chatServer.db.getFileMessagesArray.length).toBe(0);
+    assertSuccess(await testconnection.onClientSentFileRequest(ws, sendfile));
+    expect((await chatServer.db.getFileMessagesArray()).length).toBe(1);
   });
   it('Server handels incorrect sendfile request', async () => {
-    const ws50 = new MockWebSocket('login10.9');
-    const wsServer50 = new MockWebSocketServer('login10.10');
-    wsServer50.connectClient(ws50);
-    const chatServer50 = new ChatServer(wsServer50);
-    await chatServer50.db.loadDB('assets/test');
-    chatServer50.db.setFolderPath('assets/test/savedump');
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    const testconnection = new ClientConnection(chatServer50, ws50);
-    testconnection.currentEmail = 'nonexistinguser';
+    testconnection.currentUserID = generateSnowflake();
 
     const sendfile: SentFileRequest = {
-      email: 'nonexistinguser',
-
+      channel_id: generateSnowflake(),
       filename: 'test.txt',
-      bitsToNumbers: [1],
+      bits: new Uint8Array([1]),
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
-    expect(chatServer50.db.getFileMessagesArray.length).toBe(0);
-    await testconnection.onClientSentFileRequest(ws50, sendfile);
-    expect((await chatServer50.db.getFileMessagesArray()).length).toBe(0);
+    expect(chatServer.db.getFileMessagesArray.length).toBe(0);
+    assertFailed(await testconnection.onClientSentFileRequest(ws, sendfile));
+    expect((await chatServer.db.getFileMessagesArray()).length).toBe(0);
   });
 });
 
 describe('Asking a file', () => {
   it('Server handels askfile request', async () => {
-    const ws31 = new MockWebSocket('login7.9');
-    const wsServer31 = new MockWebSocketServer('login7.10');
-    wsServer31.connectClient(ws31);
-    const chatServer31 = new ChatServer(wsServer31);
-    await chatServer31.db.loadDB('assets/test');
-    chatServer31.db.setFolderPath('assets/test/savedump');
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    const testconnection = new ClientConnection(chatServer31, ws31);
-    testconnection.currentEmail = 'userA';
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    const sendfile: SentFileRequest = {
-      email: 'userA',
+    testconnection.currentUserID = user_id;
 
-      filename: 'test.txt',
-      bitsToNumbers: [1],
-      bitLength: 1,
-      frequencyTable: [['a', 1]],
-    };
-    await testconnection.onClientSentFileRequest(ws31, sendfile);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    await chatServer.db.addUserToChannel(user_id, channel_id);
 
-    const askfile: AskFileRequest = { message_id: 3, email: 'userA' };
-    expect(await testconnection.onClientAskFileRequest(ws31, askfile));
+    const message_id = await chatServer.db.sendFileMessage(user_id, channel_id, new Uint8Array(), 0, [], '');
+    assert(message_id);
+
+    const askfile: AskFileRequest = { message_id };
+    assertSuccess(await testconnection.onClientAskFileRequest(ws, askfile));
   });
   it('Server handels incorrect askfile request', async () => {
-    const ws32 = new MockWebSocket('login8.9');
-    const wsServer32 = new MockWebSocketServer('login8.10');
-    wsServer32.connectClient(ws32);
-    const chatServer31 = new ChatServer(wsServer32);
-    await chatServer31.db.loadDB('assets/test');
-    chatServer31.db.setFolderPath('assets/test/savedump');
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    const testconnection = new ClientConnection(chatServer31, ws32);
-    testconnection.currentEmail = 'userA';
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    const sendfile: SentFileRequest = {
-      email: 'userA',
+    testconnection.currentUserID = user_id;
 
-      filename: 'test.txt',
-      bitsToNumbers: [1],
-      bitLength: 1,
-      frequencyTable: [['a', 1]],
-    };
-    await testconnection.onClientSentFileRequest(ws32, sendfile);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    await chatServer.db.addUserToChannel(user_id, channel_id);
 
-    const askfile: AskFileRequest = { message_id: 100, email: 'userA' };
-    expect(await testconnection.onClientAskFileRequest(ws32, askfile)).toMatchObject({ status: 'failed' });
+    const askfile: AskFileRequest = { message_id: 4367n };
+    expect(await testconnection.onClientAskFileRequest(ws, askfile)).toMatchObject({ status: 'failed' });
   });
 });
 
 describe('Client make moderator', () => {
   it('Server handels makeModeratorRequest', async () => {
-    const ws20 = new MockWebSocket('mod1.1');
-    const wsServer20 = new MockWebSocketServer('mod1.2');
-    const ws21 = new MockWebSocket('mod 2.1');
-    const ws22 = new MockWebSocket('mod 3.1');
-    wsServer20.connectClient(ws20);
-    wsServer20.connectClient(ws21);
-    wsServer20.connectClient(ws22);
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-    const chatServer = new ChatServer(wsServer20);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    await chatServer.db.loadDB('assets/test');
-    chatServer.db.setFolderPath('assets/test/savedump');
+    await chatServer.db.addUserToChannel(user_id, channel_id);
+    await chatServer.db.addModeratorToChannel(user_id, channel_id);
 
-    const testconnection = new ClientConnection(chatServer, ws20);
-    const testconnection2 = new ClientConnection(chatServer, ws21);
-    const testconnection3 = new ClientConnection(chatServer, ws22);
-    const signup: SignUpRequest = {
-      email: 'fakeuser@email.com',
+    testconnection.currentUserID = user_id;
 
-      password: 'newpass',
-      nickname: 'fakeuser',
+    const new_moderator_id = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    assert(new_moderator_id);
+
+    await chatServer.db.addUserToChannel(new_moderator_id, channel_id);
+
+    const req: MakeModeratorRequest = {
+      channel_id,
+      new_moderator_id,
     };
 
-    await testconnection.onClientSignUpRequest(ws20, signup);
+    assertSuccess(await testconnection.onClientMakeModeratorRequest(ws, req));
 
-    const login: LoginRequest = {
-      email: 'fakeuser@email.com',
+    assert(await chatServer.db.isModerator(new_moderator_id, channel_id));
+  });
+  it('ban request', async () => {
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
 
-      hashedPassword: 'newpass',
-    };
-    await testconnection.onClientLoginRequest(ws20, login);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
 
-    const createChannel: CreateChannelRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: 95,
-      displayname: 'coolclub',
-    };
+    await chatServer.db.addUserToChannel(user_id, channel_id);
+    await chatServer.db.addModeratorToChannel(user_id, channel_id);
 
-    await testconnection.onClientCreateChannelRequest(ws20, createChannel);
-    const channelModerators = await testconnection.server.db.getChannelModerators(95);
-    expect(await testconnection.server.db.getChannelModerators(95)).not.toEqual(undefined);
+    testconnection.currentUserID = user_id;
 
-    expect((await testconnection.server.db.getChannelModerators(95))!.has('fakeuser@email.com')).toEqual(true);
+    const user_to_ban = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    assert(user_to_ban);
 
-    const signup2: SignUpRequest = {
-      email: 'user@email.com',
+    assert(await chatServer.db.addUserToChannel(user_to_ban, channel_id));
 
-      password: '123',
-      nickname: 'fakeuser',
-    };
-
-    await testconnection2.onClientSignUpRequest(ws20, signup2);
-
-    const login2: LoginRequest = {
-      email: 'user@email.com',
-
-      hashedPassword: '123',
-    };
-    await testconnection2.onClientLoginRequest(ws20, login2);
-
-    const joinRequest: ChannelAskToJoinRequest = {
-      email: 'user@email.com',
-      channel_id: 95,
+    const req: BanUserRequest = {
+      channel_id,
+      user_to_ban,
     };
 
-    const join: ChannelJoinRequest = {
-      joiningEmail: 'user@email.com',
-      activeEmail: 'userA',
-      channel_id: 95,
+    assertSuccess(await testconnection.onClientBanUserRequest(ws, req));
+    assert((await chatServer.db.getChannelBannedUsers(channel_id))?.has(user_to_ban));
+  });
+  it('unban request', async () => {
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
+
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(user_id);
+
+    await chatServer.db.addUserToChannel(user_id, channel_id);
+    await chatServer.db.addModeratorToChannel(user_id, channel_id);
+
+    testconnection.currentUserID = user_id;
+
+    const user_to_unban = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    assert(user_to_unban);
+
+    await chatServer.db.addBannedUserToChannel(user_to_unban, channel_id);
+
+    const req: UnbanUserRequest = {
+      channel_id,
+      user_to_unban,
     };
 
-    await testconnection2.onClientChannelAskToJoinRequest(ws20, joinRequest);
-    await testconnection2.onClientChannelJoinRequest(ws20, join);
-    //expect((await testconnection.server.db.getChannelParticipants(95))?.has('user@email.com')).toEqual(true);
-    testconnection.currentEmail = 'fakeuser@email.com';
+    assertSuccess(await testconnection.onClientUnBanUserRequest(ws, req));
+    assert(!(await chatServer.db.getChannelBannedUsers(channel_id))?.has(user_to_unban));
+  });
 
-    const mod: MakeModeratorRequest = {
-      email: 'user@email.com',
-      channel_id: 95,
+  it('remove messages request', async () => {
+    const [ws, chatServer] = await setupTestServer();
+    const testconnection = new ClientConnection(chatServer, ws);
+
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const moderator_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    assert(moderator_id);
+
+    await chatServer.db.addUserToChannel(moderator_id, channel_id);
+    await chatServer.db.addModeratorToChannel(moderator_id, channel_id);
+
+    testconnection.currentUserID = moderator_id;
+
+    const user_id = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    assert(user_id);
+
+    await chatServer.db.sendTextMessage(moderator_id, channel_id, 'This will be deleted');
+
+    await chatServer.db.addUserToChannel(moderator_id, channel_id);
+
+    const req: RemoveMessagesRequest = {
+      channel_id,
+      user_id,
     };
 
-    await testconnection.onClientMakeModeratorRequest(ws20, mod);
-
-    expect((await testconnection.server.db.getChannelModerators(95))!.has(testconnection.currentEmail)).toEqual(true);
-    expect((await testconnection.server.db.getChannelModerators(95))!.has('user@email.com')).toEqual(true);
-
-    const leaveMod: ChannelLeaveRequest = {
-      email: 'user@email.com',
-    };
-
-    await testconnection2.onClientChannelLeaveRequest(ws20, leaveMod);
-    expect((await testconnection.server.db.getChannelModerators(95))!.has('user@email.com')).toEqual(false);
-
-    const signup3: SignUpRequest = {
-      email: 'test@email.com',
-
-      password: '123',
-      nickname: 'fakeuser',
-    };
-
-    await testconnection3.onClientSignUpRequest(ws20, signup3);
-
-    const login3: LoginRequest = {
-      email: 'test@email.com',
-
-      hashedPassword: '123',
-    };
-
-    await testconnection3.onClientLoginRequest(ws20, login3);
-
-    const joinRequest2: ChannelAskToJoinRequest = {
-      email: 'test@email.com',
-      channel_id: 95,
-    };
-
-    const join2: ChannelJoinRequest = {
-      joiningEmail: 'test@email.com',
-      activeEmail: 'userA',
-      channel_id: 95,
-    };
-    await testconnection3.onClientChannelAskToJoinRequest(ws22, joinRequest2);
-    await testconnection3.onClientChannelJoinRequest(ws22, join2);
-    expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
-
-    const ban2: BanUserRequest = {
-      email: 'fakeuser@email.com',
-      channel_id: 95,
-    };
-    expect((await testconnection3.server.db.getChannelParticipants(95))?.has('fakeuser@email.com')).toEqual(true);
-    await testconnection3.onClientBanUserRequest(ws20, ban2);
-    expect(await testconnection.server.db.getChannelModerators(95)).toBeDefined();
-    expect(testconnection3.currentEmail).toEqual('test@email.com');
-    expect((await testconnection.server.db.getChannelModerators(95))!.has(testconnection3.currentEmail!)).toEqual(
-      false,
-    );
-    expect((await testconnection3.server.db.getChannelParticipants(95))?.has('fakeuser@email.com')).toEqual(true);
-
-    const ban: BanUserRequest = {
-      email: 'test@email.com',
-      channel_id: 95,
-    };
-    await testconnection3.onClientBanUserRequest(ws20, ban); //eigen bannen mag niet lukken
-    expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
-    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
-
-    const ban3: BanUserRequest = {
-      email: 'test@email.com',
-      channel_id: 97,
-    };
-
-    await testconnection.onClientBanUserRequest(ws20, ban3); //banrequest met ongeldig channelID
-    expect((await testconnection.server.db.getChannelParticipants(95))?.has('test@email.com')).toEqual(true);
-    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
-
-    await testconnection.onClientBanUserRequest(ws20, ban); //correct banrequest
-    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
-    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
-
-    const joinRequestBannedUser: ChannelAskToJoinRequest = {
-      email: 'test@email.com',
-      channel_id: 95,
-    };
-    await testconnection3.onClientChannelAskToJoinRequest(ws20, joinRequestBannedUser);
-    expect((await testconnection.server.db.getJoinRequests(95))!.has('test@email.com')).toEqual(false);
-    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
-
-    const channelSwitchBanned: ChannelSwitchRequest = {
-      email: 'test@email.com',
-      channel_id: 95,
-    };
-
-    await testconnection3.onClientChannelSwitchRequest(ws20, channelSwitchBanned);
-    expect((await testconnection.server.db.getChannelParticipants(95))!.has('test@email.com')).toEqual(false);
-    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(true);
-
-    const unban: UnbanUserRequest = {
-      email: 'test@email.com',
-      channel_id: 95,
-    };
-
-    await testconnection.onClientUnBanUserRequest(ws20, unban);
-    expect((await testconnection.server.db.getChannelBannedUsers(95))?.has('test@email.com')).toEqual(false);
-
-    await testconnection.onClientChannelAskToJoinRequest(ws20, joinRequestBannedUser); //zou nu wel moeten werken want unbanned
-    expect((await testconnection.server.db.getJoinRequests(95))!.has('test@email.com')).toEqual(true);
-
-    const sendMessage: SendMessageRequest = {
-      email: 'test@email.com',
-      message: 'test',
-    };
-    const sendMessage2: SendMessageRequest = {
-      email: 'fakeuser@email.com',
-      message: 'test!',
-    };
-    await testconnection3.server.db.setActiveChannel('test@email.com', 95);
-    await testconnection2.server.db.setActiveChannel('user@email.com', 95);
-    await testconnection.server.db.setActiveChannel('fakeuser@email.com', 95);
-
-    await testconnection3.onClientSendMessageRequest(ws20, sendMessage);
-    await testconnection.onClientSendMessageRequest(ws20, sendMessage2);
-    await testconnection3.onClientSendMessageRequest(ws20, sendMessage);
-    const channelmessages0 = (await testconnection.server.db.getChannel(95))!.messagesIDs;
-
-    const removemessages: RemoveMessagesRequest = {
-      email: 'test@email.com',
-      channel_id: 95,
-    };
-
-    await testconnection.onClientRemoveMessagesRequest(ws20, removemessages);
-    const channelmessages = (await testconnection.server.db.getChannel(95))!.messagesIDs;
-    for (const messageID of channelmessages) {
-      expect((await testconnection.server.db.getMessage(messageID))?._senderID === 'test@email.com').toEqual(false);
-    }
+    assertSuccess(await testconnection.onClientRemoveMessagesRequest(ws, req));
+    assert((await chatServer.db.getChannelMessages(channel_id))?.every((msg) => msg.id !== user_id));
   });
 });

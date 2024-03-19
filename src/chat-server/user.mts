@@ -1,16 +1,18 @@
 //author: Florian De Smedt, Schraepen Tom, Borry Thomas
 //date: 30/10/2023
 
+import type { Snowflake } from '../protocol/common.mjs';
+
 export class User {
+  #id: Snowflake;
   #username: string;
   #email: string;
   #lastSeenUtcTimestamp: Date;
   #hashedPass: string;
-  #channelIDs: Set<number>;
+  #channelIDs: Set<Snowflake>;
   #selfDestructAtUtcTimestamp: Date;
   #notified: boolean;
-  #joinRequests: Set<number>;
-  #activeChannel: number | null;
+  #joinRequests: Set<Snowflake>;
 
   /**
    * Creates a USER object
@@ -22,18 +24,19 @@ export class User {
    * @param selfDestructAtUtcTimestamp The timestamp when the user should be deleted from the database
    * @param notified If the nearly-expired user got notified, default FALSE
    * @param joinRequests The active join requests of the user
-   * @param activeChannel [OPTIONAL] The currently active channel of the User. If not set, or if activeChannel is not in channelIDs, it is NULL by default
    */
   constructor(
+    id: Snowflake,
     username: string,
     email: string,
     lastSeenUtcTimestamp: Date,
     hashedPass: string,
-    channelIDs: Set<number>,
+    channelIDs: Set<Snowflake>,
     selfDestructAtUtcTimestamp: Date,
     notified: boolean,
-    activeChannel?: number | null,
+    joinRequests?: Set<Snowflake>,
   ) {
+    this.#id = id;
     this.#username = username;
     this.#email = email;
     this.#lastSeenUtcTimestamp = lastSeenUtcTimestamp;
@@ -41,12 +44,15 @@ export class User {
     this.#channelIDs = new Set(channelIDs);
     this.#selfDestructAtUtcTimestamp = selfDestructAtUtcTimestamp;
     this.#notified = notified;
-    this.#joinRequests = new Set<number>();
-    if (activeChannel !== undefined && activeChannel !== null && this.#channelIDs.has(activeChannel)) {
-      this.#activeChannel = activeChannel;
+    if (joinRequests === undefined) {
+      this.#joinRequests = new Set<Snowflake>();
     } else {
-      this.#activeChannel = null;
+      this.#joinRequests = new Set(joinRequests);
     }
+  }
+
+  get id() {
+    return this.#id;
   }
 
   /**
@@ -103,14 +109,13 @@ export class User {
 
   /**
    * Changes the channel IDs of the user.
-   * It changed the activeChannel to NULL if it is missing from the new Set
    * @param channelIDs The new channel IDs
    */
-  setChannelIDs(channelIDs: Set<number>) {
+  setChannelIDs(channelIDs: Set<Snowflake>) {
     this.#channelIDs = new Set(channelIDs);
-    if (this.#activeChannel !== null && !channelIDs.has(this.#activeChannel)) {
-      this.#activeChannel = null;
-    }
+    //if (this.#activeChannel !== null && !channelIDs.has(this.#activeChannel)) {
+    //  this.#activeChannel = null;
+    //}
   }
 
   /**
@@ -133,7 +138,7 @@ export class User {
    * @param channelID The ID of the channel
    * @returns TRUE if added succesfully, else FALSE
    */
-  addChannelID(channelID: number): boolean {
+  addChannelID(channelID: Snowflake): boolean {
     if (!this.#channelIDs.has(channelID)) {
       this.#channelIDs.add(channelID);
       return true;
@@ -143,21 +148,20 @@ export class User {
 
   /**
    * Revokes the access of a user to a certain channel
-   * It changed the activeChannel to NULL if it is removed
    * @param channelID The ID of the channel
    * @return TRUE if succesfully deleted, else FALSE
    */
-  removeChannelID(channelID: number): boolean {
-    if (this.#activeChannel === channelID) {
-      this.#activeChannel = null;
-    }
+  removeChannelID(channelID: Snowflake): boolean {
+    //if (this.#activeChannel === channelID) {
+    //  this.#activeChannel = null;
+    //}
     return this.#channelIDs.delete(channelID);
   }
 
   /**
    * Returns an array of the IDs of the channels where the user has access to
    */
-  get channelIDs(): Set<number> {
+  get channelIDs(): Set<Snowflake> {
     return new Set(this.#channelIDs);
   }
 
@@ -179,11 +183,11 @@ export class User {
   /**
    * Returns the active join requests of a user
    */
-  get joinRequests(): Set<number> {
+  get joinRequests(): Set<Snowflake> {
     return new Set(this.#joinRequests);
   }
 
-  addJoinRequest(channelID: number): boolean {
+  addJoinRequest(channelID: Snowflake): boolean {
     if (!this.#joinRequests.has(channelID)) {
       this.#joinRequests.add(channelID);
       return true;
@@ -191,7 +195,7 @@ export class User {
     return false;
   }
 
-  removeJoinRequest(channelID: number): boolean {
+  removeJoinRequest(channelID: Snowflake): boolean {
     return this.#joinRequests.delete(channelID);
   }
 
@@ -200,15 +204,15 @@ export class User {
    */
   toJSON() {
     return {
+      id: this.#id.toString(),
       username: this.#username,
       email: this.#email,
-      lastSeenUtcTimestamp: this.#lastSeenUtcTimestamp,
+      lastSeenUtcTimestamp: this.#lastSeenUtcTimestamp.getTime(),
       hashedPass: this.#hashedPass,
-      channelIDs: Array.from(this.#channelIDs),
-      selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp,
+      channelIDs: Array.from(this.#channelIDs).map((id) => id.toString()),
+      selfDestructAtUtcTimestamp: this.#selfDestructAtUtcTimestamp.getTime(),
       notified: this.#notified,
-      activeChannel: this.#activeChannel,
-      joinRequests: Array.from(this.#joinRequests),
+      joinRequests: Array.from(this.#joinRequests).map((id) => id.toString()),
     };
   }
 
@@ -217,52 +221,40 @@ export class User {
    * @returns A clone of the User
    */
   clone(): User {
-    if (this.#activeChannel === null) {
-      return new User(
-        this.#username,
-        this.#email,
-        this.#lastSeenUtcTimestamp,
-        this.#hashedPass,
-        this.#channelIDs,
-        this.#selfDestructAtUtcTimestamp,
-        this.#notified,
-        null,
-      );
-    } else {
-      return new User(
-        this.#username,
-        this.#email,
-        this.#lastSeenUtcTimestamp,
-        this.#hashedPass,
-        this.#channelIDs,
-        this.#selfDestructAtUtcTimestamp,
-        this.#notified,
-        this.#activeChannel,
-      );
-    }
+    return new User(
+      this.#id,
+      this.#username,
+      this.#email,
+      this.#lastSeenUtcTimestamp,
+      this.#hashedPass,
+      this.#channelIDs,
+      this.#selfDestructAtUtcTimestamp,
+      this.#notified,
+      this.#joinRequests,
+    );
   }
 
   /**
    * Returns the active Channel of the User
    */
-  get activeChannel(): number | null {
-    return this.#activeChannel;
-  }
+  //get activeChannel(): Snowflake | null {
+  //  return this.#activeChannel;
+  //}
 
   /**
    * Changes the User's current active Channel
    * @param channel The new active Channel ID, or NULL
    * @returns TRUE if succesfully changed, else FALSE
    */
-  setActiveChannel(channel: number | null): boolean {
-    if (channel === null) {
-      this.#activeChannel = null;
-      return true;
-    } else if (this.#channelIDs.has(channel)) {
-      this.#activeChannel = channel;
-      return true;
-    } else {
-      return false;
-    }
-  }
+  //setActiveChannel(channel: Snowflake | null): boolean {
+  //  if (channel === null) {
+  //    this.#activeChannel = null;
+  //    return true;
+  //  } else if (this.#channelIDs.has(channel)) {
+  //    this.#activeChannel = channel;
+  //    return true;
+  //  } else {
+  //    return false;
+  //  }
+  //}
 }
