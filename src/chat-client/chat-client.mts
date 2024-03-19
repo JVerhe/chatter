@@ -858,7 +858,7 @@ function restoreUserPrompt(userPrompt: string): void {
 
 /**
  * On line event: sortRequest()
- * DEBUG: console.log()
+ * DEBUG: console.log(input)
  */
 rl.on('line', (input) => {
   void sortRequest(input.toString());
