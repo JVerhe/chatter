@@ -2,7 +2,13 @@
 // 2023-11-18
 
 import type { StringValidation } from 'zod';
-import { modifyBytes, modifyBytesFromString, modifyBytesFromStringAlt2, readBytes } from './byte-operations.mjs';
+import {
+  modifyBytes,
+  modifyBytesFromString,
+  modifyBytesFromStringAlt2,
+  readBytes,
+  readBytesAsString,
+} from './byte-operations.mjs';
 import { Node } from './node.mjs';
 import { NodeAlt1 } from './nodeAlt1.mjs';
 import { binaryToDecimal } from './conversion-operations.mjs';
@@ -351,4 +357,29 @@ export function createByteStreamAlt2(
   byteStream = modifyBytesFromStringAlt2(bitStream, byteStream);
 
   return [byteStream, bitStreamLength];
+}
+
+/*
+ * This function translates a given byte stream back to the original message.
+ * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
+ * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
+ */
+export function createMessageAlt1(
+  byteStream: Uint8Array,
+  bitrepresentationToValue: Map<string, string>,
+  bitStreamLength: number,
+): string {
+  const byteLength = 8;
+  let message = '';
+  let bitRepresentation: string = '';
+  const bitStream = readBytesAsString(bitStreamLength, byteStream);
+
+  for (const bit of bitStream) {
+    bitRepresentation = bitRepresentation.concat(bit);
+    if (bitrepresentationToValue.has(bitRepresentation)) {
+      message += bitrepresentationToValue.get(bitRepresentation);
+      bitRepresentation = '';
+    }
+  }
+  return message;
 }

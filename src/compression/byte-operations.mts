@@ -58,6 +58,24 @@ export function readBytes(bitStreamLength: number, dataArray: Uint8Array): numbe
 }
 
 /*
+ * This function reads the bits of an input dataArray. It reads in total 'bitStreamLength' bits.
+ */
+export function readBytesAsString(bitStreamLength: number, dataArray: Uint8Array): string {
+  const byteLength = 8;
+  let bitStream: string = '';
+  let i = 0;
+  while (i < bitStreamLength) {
+    const byteIndex = Math.floor(i / byteLength);
+    const bitIndex = i % byteLength;
+    const bit = getBit(7 - bitIndex, byteIndex, dataArray);
+    bitStream = bitStream.concat(String(bit));
+    i++;
+  }
+  bitStream.slice(0, i);
+  return bitStream;
+}
+
+/*
 // Bytes worden van rechts naar links uitgelezen
 const byteLength = 8;
 const dataArray = new Uint8Array(2);

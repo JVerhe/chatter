@@ -7,6 +7,7 @@ import {
   doDecompression as HuffDecompression,
   doCompressionAlt1 as HuffAlt1Compression,
   doCompressionAlt2 as HuffAlt2Compression,
+  doDecompressionAlt1 as HuffAlt1Decompression,
 } from './Huffcompression-use.mjs';
 import {
   doCompression as LZWCompression,
@@ -40,11 +41,11 @@ describe.each([
   });
   bench('Huffman Alt1', () => {
     const compressed = HuffAlt1Compression(text);
-    HuffDecompression(compressed[0], compressed[1], compressed[2]);
+    HuffAlt1Decompression(compressed[0], compressed[1], compressed[2]);
   });
   bench('Huffman Alt2', () => {
     const compressed = HuffAlt2Compression(text);
-    HuffDecompression(compressed[0], compressed[1], compressed[2]);
+    HuffAlt1Decompression(compressed[0], compressed[1], compressed[2]);
   });
   bench('LZW', () => {
     const compressed = LZWCompression(text, prepareBigDictionary());

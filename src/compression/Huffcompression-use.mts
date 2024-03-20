@@ -26,6 +26,7 @@ import {
   assignBitsAlt1,
   createByteStreamAlt1,
   createByteStreamAlt2,
+  createMessageAlt1,
 } from './Huffcompression-functions.mjs';
 import { bytesToBase64, base64ToBytes } from './conversion-operations.mjs';
 import { inEffConvertToUint8Array } from './conversion-operations.mjs';
@@ -106,4 +107,26 @@ export function doCompressionAlt2(message: string): [string, number, [string, nu
   const byteStream = byteStreamInformation[0];
   const bitStreamLength = byteStreamInformation[1];
   return [bytesToBase64(byteStream), bitStreamLength, frequencyTable];
+}
+
+/*
+ * This function translates a bitstream back to the corresponding message using Huffman coding. It expects the bitstream as an Uint8Array.
+ * It returns the original sent message together with the obtained compression rate.
+ */
+export function doDecompressionAlt1(
+  stringStream: string,
+  bitStreamLength: number,
+  frequencyTable: [string, number][],
+): [string, number] {
+  const byteStream = base64ToBytes(stringStream);
+  //console.log(' - Initializing decompression process.');
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const bitRepresentationToValue = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[1];
+  //console.log(' - Ready for decompression.');
+  const message = createMessageAlt1(byteStream, bitRepresentationToValue, bitStreamLength);
+  //console.log(' - finished');
+  const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
+  const compressionRate = message.length / totalBytes;
+  return [message, compressionRate];
 }
