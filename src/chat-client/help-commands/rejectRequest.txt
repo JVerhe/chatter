@@ -1,0 +1,3 @@
+/rejectRequest <channelID> <email>          
+
+Reject the join request of this user in your active channel. Can only be done by moderators.

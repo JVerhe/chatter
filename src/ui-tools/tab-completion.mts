@@ -1,23 +1,31 @@
 import readline from 'node:readline';
+import { printArguments } from './argument-completion.mjs';
 
 /**
  * MAIN-function
  * Records key inputs and suggests different things:
- *    line 10-18 prints the possible commands automatically to the terminal
- *    line 22-34 is responsible for the autocompletion when only 1 suggestion is possible
- *    line 36-38 gives all the commands when multiple suggestions are possible
+ *    line 16-28 prints the possible commands automatically to the terminal
+ *    line 33-38 is responsible for the autocompletion when only 1 suggestion is possible
+ *    line 45-48 gives all the commands when multiple suggestions are possible
  *
- * TODO:
- *  Arrow key bugs
+ * TODO
+ *      Incorrectly typing but starting a command right -> still has the dim words on screen (autocomplete)
  */
 export function startTabCompletion(rl: readline.Interface): void {
+  const allCommands =
+    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /muteChannel /unmuteChannel /muteUser /unmuteUser /makeModerator /ban /unban /removeMessages /help /showChannels'.split(
+      ' ',
+    );
+
   process.stdin.on('keypress', (str, key) => {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (key.name !== 'left' && key.name !== 'right') {
-      // Code for the autocompletion: avoid shenanigans when pressing left or right
+      //
+      // Auto-Completion
+      //
       const input = rl.line;
       const autocompletions = completer(input);
-      const stopAutocompletions = !input.includes('/');
+      const stopAutocompletions = !input.includes('/') || completer(input)[0]?.length === allCommands.length;
 
       if (autocompletions[0]?.length === 1 && !stopAutocompletions) {
         // Dimly write rest of command if 1 option left
@@ -25,27 +33,45 @@ export function startTabCompletion(rl: readline.Interface): void {
         const addition = suggestion.substring(input.length);
         printAutocompletion(addition);
       }
-
+      if (stopAutocompletions) {
+        readline.clearScreenDown(process.stdout);
+      }
+      //
+      // Tab-Completion
+      //
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       if (key.name === 'tab') {
+        rl.pause();
         rl.write(null, { name: 'backspace' });
         const current = rl.line;
         const completions = completer(rl.line);
-        const stopCompletions = current.includes(' ') || rl.line.length === 0; // Function can only autocomplete the command, not arguments
+        const stopCompletions =
+          current.includes(' ') || rl.line.length === 0 || completer(current)[0]?.length === allCommands.length; // Function can only autocomplete the command, not arguments
         if (completions[0]?.length === 1 && !stopCompletions) {
           // Only 1 completion possible: Fill in command
           const suggestion = String(completions[0][0]);
-          const addition = suggestion.substring(current.length);
-          readline.cursorTo(process.stdout, current.length);
-          rl.write(addition);
-          rl.write(' ');
+          rl.write(null, { ctrl: true, name: 'u' }); // Delete everything to the left of line
+          rl.write(null, { ctrl: true, name: 'k' }); // Delete everything to the right of line
+          rl.write(suggestion + ' ');
         } else if (!stopCompletions) {
           printSuggestions(completions[0]!);
         }
+        rl.resume();
+      }
+      //
+      // Argument Suggestion
+      //
+      const command = rl.line.split(' ')[0];
+      if (allCommands.includes(command!)) {
+        printArguments(command!, rl);
       }
     }
   });
 
+  /**
+   * HELPER-function for Auto-completion
+   * Prints the rest of the current command in gray
+   */
   function printAutocompletion(addition: string): void {
     process.stdout.write('\x1b[2m' + addition + '\x1b[0m');
     readline.moveCursor(process.stdout, -addition.length, 0);
@@ -53,16 +79,12 @@ export function startTabCompletion(rl: readline.Interface): void {
 
   /**
    * HELPER-function for Tab-completion
-   * Searches for command completions
+   * Searches for command completions, if no completion is possible: return allCommands
    */
   function completer(line: string) {
-    const completions =
-      '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showChannels /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
-        ' ',
-      );
-    const hits = completions.filter((c) => c.startsWith(line));
+    const hits = allCommands.filter((c) => c.startsWith(line));
     // Show all completions if none found
-    return [hits.length ? hits : completions, line];
+    return [hits.length ? hits : allCommands, line];
   }
 
   /**
@@ -93,7 +115,7 @@ export function startTabCompletion(rl: readline.Interface): void {
 export function findClosestCommand(line: string): string {
   // List with all possible command commands
   const commands =
-    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showChannels /showParticipants /sendfile /askfile /lookup /makemoderator /ban /unban /removemessages /help'.split(
+    '/signup /login /logout /deleteuser /create /joinRequest /acceptRequest /rejectRequest /leave /switch /active /alive /showParticipants /sendfile /askfile /lookup /muteChannel /unmuteChannel /muteUser /unmuteUser /makeModerator /ban /unban /removeMessages /help /showChannels'.split(
       ' ',
     );
   const distances = commands.map((cmd) => stringLevenshteinDistance(cmd, line));

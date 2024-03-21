@@ -1,0 +1,4 @@
+/makeModerator <channelID> <email>          
+Makes the given user moderator of the given channel. Can only be used by moderators. You can only make a user moderator if they're already in that channel.
+Moderators can accept and reject join requests, ban and unban other users and remove messages and make other people moderators.
+Moderators cannot be banned.
