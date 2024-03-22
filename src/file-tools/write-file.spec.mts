@@ -10,7 +10,7 @@ describe('fileToString', () => {
       unlinkSync('assets/txtfiles/writetest.txt');
     }
     expect(existsSync('assets/txtfiles/writetest.txt')).toBeFalsy();
-    writeToNewFile('assets/txtfiles/', 'writetest', 'some new text');
+    writeToNewFile('assets/txtfiles/', 'writetest.txt', 'some new text');
     expect(existsSync('assets/txtfiles/writetest.txt'));
 
     const result = readFileSync('assets/txtfiles/writetest.txt', 'utf8').toString();

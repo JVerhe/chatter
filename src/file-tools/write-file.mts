@@ -1,5 +1,5 @@
-// @author Alec Van Deuren, Thomas Borry
-// @date 2023-11-27
+// @author Alec Van Deuren, Thomas Borry, Jens Verherstraeten
+// @date 2024-03-19
 
 import { type PathOrFileDescriptor, existsSync } from 'fs';
 import { writeFileSync } from 'fs';
@@ -19,8 +19,8 @@ export function writeToNewFile(directory: PathOrFileDescriptor, filename: string
 
     throw new Error(stringBuilder);
   }
-  const FilePath = stringDirect + filename + '.txt';
-  const withoutTxt = FilePath.slice(0, FilePath.length - 8);
+  const FilePath = stringDirect + filename;
+  const withoutTxt = FilePath.slice(0, FilePath.length - 4);
   let newFilePath = FilePath;
   if (existsSync(newFilePath)) {
     newFilePath = withoutTxt + '(1)' + '.txt';
