@@ -1,8 +1,17 @@
 // @author Thomas Borry, Florian De Smedt
 // 2023-11-18
 
-import { modifyBytes, readBytes } from './byte-operations.mjs';
+import type { StringValidation } from 'zod';
+import {
+  modifyBytes,
+  modifyBytesFromString,
+  modifyBytesFromStringAlt2,
+  readBytes,
+  readBytesAsString,
+} from './byte-operations.mjs';
 import { Node } from './node.mjs';
+import { NodeAlt1 } from './nodeAlt1.mjs';
+import { binaryToDecimal } from './conversion-operations.mjs';
 
 /*
  * This function creates an array of tuples.
@@ -112,23 +121,28 @@ export function createByteStream(
   const byteLength = 8;
   let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
   let bitStreamLength = 0;
-  let progress = 1;
-  const logPercentageInterval = 0.05;
-  let progressMark = 0.05;
+
+  //let progress = 1;
+  //const logPercentageInterval = 0.05;
+  //let progressMark = 0.05;
+
   for (const char of inputstring) {
     const bitRepresentation = valueToBitRepresentation.get(char)!;
     for (const bit of bitRepresentation) {
       bitStream[bitStreamLength] = bit;
       bitStreamLength += 1;
     }
+    //In comments because this slows down the compression
+    /*
     if (progress / inputstring.length > progressMark) {
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
       const progress_print: string = progress_mark2.toFixed(0);
-      process.stdout.write(' - ' + progress_print + '%');
+      //process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
-    progress++;
+
+    progress++;*/
   }
   bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
@@ -159,14 +173,15 @@ export function createMessage(
   const bitRepresentation: number[] = new Array<number>(byteLength);
   const bitStream = readBytes(bitStreamLength, byteStream);
   let i = 0;
-  let progress = 1;
-  const logPercentageInterval = 0.05;
-  let progressMark = 0.05;
+  //let progress = 1;
+  //const logPercentageInterval = 0.05;
+  //let progressMark = 0.05;
   for (const bit of bitStream) {
     bitRepresentation[i] = bit;
     i++;
     const informationOfCharacters = getInformationOfCharacters(bitRepresentation.slice(0, i), bitrepresentationToValue);
     const isCharacter = informationOfCharacters[0];
+    /*
     if (progress / bitStreamLength > progressMark) {
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
@@ -174,7 +189,7 @@ export function createMessage(
       process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
-    progress++;
+    progress++;*/
     if (isCharacter) {
       const character = informationOfCharacters[1];
       message += character;
@@ -205,4 +220,166 @@ export function isEqualArray(array1: number[], array2: number[]): boolean {
     if (array1[i] !== array2[i]) return false;
   }
   return true;
+}
+
+/*Not in use*/
+export function createNumberArrayAlt1(
+  inputstring: string,
+  valueToBitRepresentation: Map<string, string>,
+): Array<number> {
+  const numberArray = new Array<number>();
+  const quickLookupTable = new Map<string, number>();
+  for (const char of inputstring) {
+    if (quickLookupTable.has(char)) {
+      numberArray.push(quickLookupTable.get(char)!);
+    } else {
+      const decimalValue = binaryToDecimal(valueToBitRepresentation.get(char)!);
+      quickLookupTable.set(char, decimalValue);
+      numberArray.push(decimalValue);
+    }
+  }
+  return numberArray;
+}
+
+/*
+ * This function asigns a bit representation to all lead nodes.
+ * The recursive algorithm gives every left branch of a given tree the value '1' and every right branch the value '0'.
+ * In that way, every leaf node will have a bit representation that consists of ones and zeros. (for example: '101101')
+ * The result of this function gives to maps, the first for value -> bit representation and the second for the other direction.
+ */
+export function assignBitsAlt1(
+  parentNode: NodeAlt1,
+  valueToBitRepresentation: Map<string, string>,
+  bitrepresentationToValue: Map<string, string>,
+): [Map<string, string>, Map<string, string>] {
+  if (parentNode.getValue() !== '') {
+    valueToBitRepresentation.set(parentNode.getValue(), parentNode.getBitRepresentation());
+    bitrepresentationToValue.set(parentNode.getBitRepresentation(), parentNode.getValue());
+  } else {
+    parentNode.getLeft().setBitRepresentation(parentNode.getBitRepresentation().concat('1'));
+    parentNode.getRight().setBitRepresentation(parentNode.getBitRepresentation().concat('0'));
+    assignBitsAlt1(parentNode.getLeft(), valueToBitRepresentation, bitrepresentationToValue);
+    assignBitsAlt1(parentNode.getRight(), valueToBitRepresentation, bitrepresentationToValue);
+  }
+  return [valueToBitRepresentation, bitrepresentationToValue];
+}
+
+/*
+ * This function is a helper function of MakeTree.
+ * Starting from a certain point in the array,
+ *   it replaces the last node of the sub-array by the new node and inserts the node on the right place, so that the array is sorted.
+ */
+export function insertNodeAlt1(nodeTable: NodeAlt1[], newNode: NodeAlt1, startIndex: number): NodeAlt1[] {
+  let i = startIndex;
+  while (i >= 0 && newNode.getCount() > nodeTable[i]!.getCount()) {
+    nodeTable[i + 1] = nodeTable[i]!;
+    i -= 1;
+  }
+  nodeTable[i + 1] = newNode;
+  return nodeTable;
+}
+
+/*
+ * This function creates a tree that combines all nodes of the node table.
+ * Every iteration, the 2 nodes with the lowest counts will be linked to a self made parent node, so that those 2 nodes become left and right.
+ * The function expects a node table that is already sorted and gives back the root node of the tree.
+ */
+export function MakeTreeAlt1(nodeTable: NodeAlt1[]): NodeAlt1 {
+  let NumberOfNodes = nodeTable.length;
+  for (let i = nodeTable.length - 1; i > 0; i--) {
+    const node1: NodeAlt1 = nodeTable[i]!;
+    const node2: NodeAlt1 = nodeTable[i - 1]!;
+    NumberOfNodes += 1;
+    const sum: NodeAlt1 = new NodeAlt1('', node1.getCount() + node2.getCount(), NumberOfNodes);
+    sum.setLeft(node1);
+    sum.setRight(node2);
+    nodeTable = insertNodeAlt1(nodeTable, sum, i - 1);
+  }
+  return nodeTable[0]!;
+}
+
+/*
+ * This function uses a frequency table to create a table of all nodes. It gives each node the rigth value and count and adds a unique ID.
+ */
+export function MakeNodeTableAlt1(table: [string, number][]): NodeAlt1[] {
+  const nodeTable: NodeAlt1[] = new Array<NodeAlt1>(table.length);
+  for (let i = 0; i < table.length; i++) {
+    nodeTable[i] = new NodeAlt1(table[i]![0], table[i]![1], i + 1);
+  }
+  return nodeTable;
+}
+
+/*
+ * This function expects a string of characters and a map that holds the bit representations of those characters as input.
+ * It creates a byte stream in the form of a Uint8Array and returns it together with the bitstream length.
+ */
+export function createByteStreamAlt1(
+  inputstring: string,
+  valueToBitRepresentation: Map<string, string>,
+): [Uint8Array, number] {
+  const byteLength = 8;
+  let bitStream: string = ''; // This will be probably too long, bit this way you don't need to make
+  let bitStreamLength = 0;
+
+  for (const char of inputstring) {
+    const bitRepresentation = valueToBitRepresentation.get(char)!;
+    bitStream = bitStream.concat(bitRepresentation);
+    bitStreamLength += bitRepresentation.length;
+  }
+  const byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
+
+  const byteStream = new Uint8Array(byteStreamLength);
+  modifyBytesFromString(bitStream, byteStream);
+
+  return [byteStream, bitStreamLength];
+}
+
+/*
+ * This function expects a string of characters and a map that holds the bit representations of those characters as input.
+ * It creates a byte stream in the form of a Uint8Array and returns it together with the bitstream length.
+ */
+export function createByteStreamAlt2(
+  inputstring: string,
+  valueToBitRepresentation: Map<string, string>,
+): [Uint8Array, number] {
+  const byteLength = 8;
+  let bitStream: string = ''; // This will be probably too long, bit this way you don't need to make
+  let bitStreamLength = 0;
+
+  for (const char of inputstring) {
+    const bitRepresentation = valueToBitRepresentation.get(char)!;
+    bitStream = bitStream.concat(bitRepresentation);
+    bitStreamLength += bitRepresentation.length;
+  }
+  const byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
+
+  let byteStream = new Uint8Array(byteStreamLength);
+  byteStream = modifyBytesFromStringAlt2(bitStream, byteStream);
+
+  return [byteStream, bitStreamLength];
+}
+
+/*
+ * This function translates a given byte stream back to the original message.
+ * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
+ * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
+ */
+export function createMessageAlt1(
+  byteStream: Uint8Array,
+  bitrepresentationToValue: Map<string, string>,
+  bitStreamLength: number,
+): string {
+  const byteLength = 8;
+  let message = '';
+  let bitRepresentation: string = '';
+  const bitStream = readBytesAsString(bitStreamLength, byteStream);
+
+  for (const bit of bitStream) {
+    bitRepresentation = bitRepresentation.concat(bit);
+    if (bitrepresentationToValue.has(bitRepresentation)) {
+      message += bitrepresentationToValue.get(bitRepresentation);
+      bitRepresentation = '';
+    }
+  }
+  return message;
 }

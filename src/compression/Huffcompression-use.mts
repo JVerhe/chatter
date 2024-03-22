@@ -21,27 +21,37 @@ import {
   assignBits,
   createByteStream,
   createMessage,
+  MakeTreeAlt1,
+  MakeNodeTableAlt1,
+  assignBitsAlt1,
+  createByteStreamAlt1,
+  createByteStreamAlt2,
+  createMessageAlt1,
 } from './Huffcompression-functions.mjs';
+import { bytesToBase64, base64ToBytes } from './conversion-operations.mjs';
+import { inEffConvertToUint8Array } from './conversion-operations.mjs';
 
 /*
  * This function translates a message to a corresponding bit stream using Huffman coding
  * It returns the bitstream in an Uint8Array, the length of the bitstream and the frequencytable of every character in the original message, so that it can be used in the decompression-function.
  */
-export function doCompression(message: string): [Uint8Array, number, [string, number][], number] {
-  console.log(' - Initializing compression process.');
+export function doCompression(message: string): [string, number, [string, number][], number] {
+  //console.log(' - Initializing compression process.');
   const frequencyTable = MakeFrequencyTable(message);
   const nodeTable = MakeNodeTable(frequencyTable);
   const startNode = MakeTree(nodeTable);
   const valueToBitRepresentation = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[0];
-  console.log(' - Ready for compression.');
+  //console.log(' - Ready for compression.');
   const byteStreamInformation = createByteStream(message, valueToBitRepresentation);
   const byteStream = byteStreamInformation[0];
   const bitStreamLength = byteStreamInformation[1];
-  console.log(' - finished');
+  //console.log(' - finished');
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
-  console.log('- Transfered the file with compression rate ' + compressionRate.toFixed(2) + '.');
-  return [byteStream, bitStreamLength, frequencyTable, compressionRate];
+  //console.log('- Transfered the file with compression rate ' + compressionRate.toFixed(2) + '.');
+  //console.log(byteStream);
+  //console.log(bytesToBase64(byteStream));
+  return [bytesToBase64(byteStream), bitStreamLength, frequencyTable, compressionRate];
 }
 
 /*
@@ -49,17 +59,73 @@ export function doCompression(message: string): [Uint8Array, number, [string, nu
  * It returns the original sent message together with the obtained compression rate.
  */
 export function doDecompression(
-  byteStream: Uint8Array,
+  stringStream: string,
   bitStreamLength: number,
   frequencyTable: [string, number][],
 ): [string, number] {
-  console.log(' - Initializing decompression process.');
+  const byteStream = base64ToBytes(stringStream);
+  //console.log(' - Initializing decompression process.');
   const nodeTable = MakeNodeTable(frequencyTable);
   const startNode = MakeTree(nodeTable);
   const bitRepresentationToValue = assignBits(startNode, new Map<'', number[]>(), new Map<number[], ''>())[1];
-  console.log(' - Ready for decompression.');
+  //console.log(' - Ready for decompression.');
   const message = createMessage(byteStream, bitRepresentationToValue, bitStreamLength);
-  console.log(' - finished');
+  //console.log(' - finished');
+  const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
+  const compressionRate = message.length / totalBytes;
+  return [message, compressionRate];
+}
+
+/*
+ * This function currently does not work
+ */
+export function doCompressionAlt1(message: string): [string, number, [string, number][]] {
+  //console.log(' - Initializing compression process.');
+  const frequencyTable = MakeFrequencyTable(message);
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const valueToBitRepresentation = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
+  //console.log(' - Ready for compression.');
+  const byteStreamInformation = createByteStreamAlt1(message, valueToBitRepresentation);
+  const byteStream = byteStreamInformation[0];
+  const bitStreamLength = byteStreamInformation[1];
+
+  return [bytesToBase64(byteStream), bitStreamLength, frequencyTable];
+}
+
+/*
+ * This function currently does not work
+ */
+export function doCompressionAlt2(message: string): [string, number, [string, number][]] {
+  //console.log(' - Initializing compression process.');
+  const frequencyTable = MakeFrequencyTable(message);
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const valueToBitRepresentation = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[0];
+  //console.log(' - Ready for compression.');
+  const byteStreamInformation = createByteStreamAlt2(message, valueToBitRepresentation);
+  const byteStream = byteStreamInformation[0];
+  const bitStreamLength = byteStreamInformation[1];
+  return [bytesToBase64(byteStream), bitStreamLength, frequencyTable];
+}
+
+/*
+ * This function translates a bitstream back to the corresponding message using Huffman coding. It expects the bitstream as an Uint8Array.
+ * It returns the original sent message together with the obtained compression rate.
+ */
+export function doDecompressionAlt1(
+  stringStream: string,
+  bitStreamLength: number,
+  frequencyTable: [string, number][],
+): [string, number] {
+  const byteStream = base64ToBytes(stringStream);
+  //console.log(' - Initializing decompression process.');
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const bitRepresentationToValue = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[1];
+  //console.log(' - Ready for decompression.');
+  const message = createMessageAlt1(byteStream, bitRepresentationToValue, bitStreamLength);
+  //console.log(' - finished');
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
   return [message, compressionRate];
