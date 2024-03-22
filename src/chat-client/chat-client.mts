@@ -527,10 +527,10 @@ async function sortRequest(inputRequest: string) {
           throw error;
         }
         try {
-          const text = await fileToString(filepath ?? '');
           const loadingBar = setUpLoadingBar();
           const compressed = doCompression(text, loadingBar);
-          const bits = compressed[0];
+          const text = await fileToString(filepath);
+          const bits = Uint8Array.from(compressed[0], (m) => m.codePointAt(0)!);
           const bitLength = compressed[1];
           const frequencyTable = compressed[2];
           const resp = await conn.sendText(filename, bits, bitLength, frequencyTable);
@@ -551,7 +551,12 @@ async function sortRequest(inputRequest: string) {
         if (resp.status === 'success') {
           const { data, data_length, file_name, frequency_table } = resp.response;
           const loadingBar = setUpLoadingBar();
-          const [text, _] = doDecompression(data, data_length, frequency_table, loadingBar);
+          const [text, _] = doDecompression(
+            Array.from(data, (byte) => String.fromCodePoint(byte)).join(''),
+            data_length,
+            frequency_table,
+            loadingBar,
+          );
           const path = writeToNewFile('./', file_name, text);
           console.log('Saved file to %s', path);
         } else if (resp.status === 'failed') {
