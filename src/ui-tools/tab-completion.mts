@@ -9,7 +9,6 @@ import { printArguments } from './argument-completion.mjs';
  *    line 45-48 gives all the commands when multiple suggestions are possible
  *
  * TODO
- *      going back in word with arrows and typing something hides rest of the word
  *      make completions not caseSensitive
  */
 export function startTabCompletion(rl: readline.Interface): void {
