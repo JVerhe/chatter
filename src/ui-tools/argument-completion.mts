@@ -19,7 +19,11 @@ export function printArguments(command: string, rl: readline.Interface): void {
     messageLength = nextArg!.length + 2;
     readline.moveCursor(process.stdout, -messageLength, 0);
   } else {
+    // Remove argument suggestion when starting to type by clearing the end of the line
+    const cursorX = rl.cursor;
+    readline.cursorTo(process.stdout, rl.line.length);
     readline.clearScreenDown(process.stdout); // Mask previous arguments by printing spaces
+    readline.cursorTo(process.stdout, cursorX);
   }
   return;
 
