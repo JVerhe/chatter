@@ -36,7 +36,10 @@ import { inEffConvertToUint8Array } from './conversion-operations.mjs';
  * This function translates a message to a corresponding bit stream using Huffman coding
  * It returns the bitstream in an Uint8Array, the length of the bitstream and the frequencytable of every character in the original message, so that it can be used in the decompression-function.
  */
-export function doCompression(message: string, loadingBar?: EventEmitter): [string, number, [string, number][], number] {
+export function doCompression(
+  message: string,
+  loadingBar?: EventEmitter,
+): [string, number, [string, number][], number] {
   //console.log(' - Initializing compression process.');
   loadingBar?.emit('init');
   const frequencyTable = MakeFrequencyTable(message);

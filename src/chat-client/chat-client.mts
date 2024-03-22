@@ -528,8 +528,8 @@ async function sortRequest(inputRequest: string) {
         }
         try {
           const loadingBar = setUpLoadingBar();
-          const compressed = doCompression(text, loadingBar);
           const text = await fileToString(filepath);
+          const compressed = doCompression(text, loadingBar);
           const bits = Uint8Array.from(compressed[0], (m) => m.codePointAt(0)!);
           const bitLength = compressed[1];
           const frequencyTable = compressed[2];

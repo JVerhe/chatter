@@ -1,8 +1,6 @@
 // @author Thomas Borry, Florian De Smedt
 // 2023-11-18
 
-import type { EventEmitter } from 'node:stream';
-import { modifyBytes, readBytes } from './byte-operations.mjs';
 import type { StringValidation } from 'zod';
 import {
   modifyBytes,
@@ -14,6 +12,7 @@ import {
 import { Node } from './node.mjs';
 import { NodeAlt1 } from './nodeAlt1.mjs';
 import { binaryToDecimal } from './conversion-operations.mjs';
+import type EventEmitter from 'node:events';
 
 /*
  * This function creates an array of tuples.
@@ -115,8 +114,6 @@ export function assignBits(
 /*
  * This function expects a string of characters and a map that holds the bit representations of those characters as input.
  * It creates a byte stream in the form of a Uint8Array and returns it together with the bitstream length.
- *
- * TODO Make progressbar load with argument.
  */
 export function createByteStream(
   inputstring: string,
@@ -126,23 +123,28 @@ export function createByteStream(
   const byteLength = 8;
   let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
   let bitStreamLength = 0;
+
   let progress = 1;
-  const progressInterval = 0.05;
-  let nextMilestone = 0;
+  const logPercentageInterval = 0.05;
+  let progressMark = 0.05;
+
   for (const char of inputstring) {
     const bitRepresentation = valueToBitRepresentation.get(char)!;
     for (const bit of bitRepresentation) {
       bitStream[bitStreamLength] = bit;
       bitStreamLength += 1;
     }
-    if (progress / inputstring.length > nextMilestone) {
+    //In comments because this slows down the compression
+
+    if (progress / inputstring.length > progressMark) {
       // Give information about the compression proces
-      const perc = (progress / inputstring.length) * 100;
-      loadingBar?.emit('load', perc);
-      nextMilestone += progressInterval;
+      const progress_mark2 = progressMark * 100;
+      loadingBar?.emit('load', progress_mark2);
+      //process.stdout.write(' - ' + progress_print + '%');
+      progressMark += logPercentageInterval;
     }
 
-    progress++;*/
+    progress++;
   }
   loadingBar?.emit('end');
   bitStream = bitStream.slice(0, bitStreamLength);
@@ -175,24 +177,22 @@ export function createMessage(
   const bitRepresentation: number[] = new Array<number>(byteLength);
   const bitStream = readBytes(bitStreamLength, byteStream);
   let i = 0;
-  //let progress = 1;
-  //const logPercentageInterval = 0.05;
-  //let progressMark = 0.05;
+  let progress = 1;
+  const logPercentageInterval = 0.05;
+  let progressMark = 0.05;
   for (const bit of bitStream) {
     bitRepresentation[i] = bit;
     i++;
     const informationOfCharacters = getInformationOfCharacters(bitRepresentation.slice(0, i), bitrepresentationToValue);
     const isCharacter = informationOfCharacters[0];
-    /*
+
     if (progress / bitStreamLength > progressMark) {
       // Give information about the compression proces
       const progress_mark2 = progressMark * 100;
-      // const progress_print: string = progress_mark2.toFixed(2);
       loadingBar?.emit('load', progress_mark2);
-      // process.stdout.write(' - ' + progress_print + '%');
       progressMark += logPercentageInterval;
     }
-    progress++;*/
+    progress++;
     if (isCharacter) {
       const character = informationOfCharacters[1];
       message += character;
