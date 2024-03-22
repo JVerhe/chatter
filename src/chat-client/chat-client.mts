@@ -118,7 +118,7 @@ async function sortRequest(inputRequest: string) {
         const nickname = user_input[2] || '';
         const password = user_input[3] || '';
 
-        if (user_input.length > 3) {
+        if (user_input.length > 4) {
           console.error('> Signup failed. Please enter only an email, a nickname and a password');
         } else if (email === '') {
           console.error('> Signup failed. Give a valid email');
@@ -517,15 +517,16 @@ async function sortRequest(inputRequest: string) {
       case '/sendfile': {
         const filepath = inputRequest.split(' ')[1] ?? '';
         const filename = basename(filepath);
+
+        if (conn.currentUserID === null) {
+          const error = '> Failed to send file, please login first';
+          throw error;
+        }
+        if (conn.activeChannel === null) {
+          const error = '> Failed to send file, there is no active channel';
+          throw error;
+        }
         try {
-          if (conn.currentUserID === null) {
-            const error = '> Failed to send file, please login first';
-            throw error;
-          }
-          if (conn.activeChannel === null) {
-            const error = '> Failed to send file, there is no active channel';
-            throw error;
-          }
           const text = await fileToString(filepath ?? '');
           const loadingBar = setUpLoadingBar();
           const compressed = doCompression(text, loadingBar);
@@ -803,7 +804,7 @@ async function sortRequest(inputRequest: string) {
       }
     }
   } catch (e) {
-    console.error('> Internal error, %s', e);
+    console.error('Error: %s', e);
   }
 }
 
