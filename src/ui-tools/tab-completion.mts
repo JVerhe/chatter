@@ -9,7 +9,7 @@ import { printArguments } from './argument-completion.mjs';
  *    line 45-48 gives all the commands when multiple suggestions are possible
  *
  * TODO
- *      Incorrectly typing but starting a command right -> still has the dim words on screen (autocomplete)
+ *      make completions not caseSensitive
  */
 export function startTabCompletion(rl: readline.Interface): void {
   const allCommands =
@@ -33,8 +33,9 @@ export function startTabCompletion(rl: readline.Interface): void {
         const addition = suggestion.substring(input.length);
         printAutocompletion(addition);
       }
-      if (stopAutocompletions) {
-        readline.clearScreenDown(process.stdout);
+      if (stopAutocompletions && rl.line.split(' ').length === 1) {
+        // User made typo in the command
+        readline.clearScreenDown(process.stdout); // Clear the command suggestion
       }
       //
       // Tab-Completion

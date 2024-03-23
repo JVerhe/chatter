@@ -31,6 +31,8 @@ import { basename } from 'node:path';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { setUpLoadingBar } from '../compression/loading-bar.mjs';
+import { error } from 'node:console';
 import { readFile } from 'node:fs/promises';
 export const debug = Debug('chatter:ChatClient');
 
@@ -116,7 +118,7 @@ async function sortRequest(inputRequest: string) {
         const nickname = user_input[2] || '';
         const password = user_input[3] || '';
 
-        if (user_input.length > 3) {
+        if (user_input.length > 4) {
           console.error('> Signup failed. Please enter only an email, a nickname and a password');
         } else if (email === '') {
           console.error('> Signup failed. Give a valid email');
@@ -515,23 +517,27 @@ async function sortRequest(inputRequest: string) {
       case '/sendfile': {
         const filepath = inputRequest.split(' ')[1] ?? '';
         const filename = basename(filepath);
+
+        if (conn.currentUserID === null) {
+          const error = '> Failed to send file, please login first';
+          throw error;
+        }
+        if (conn.activeChannel === null) {
+          const error = '> Failed to send file, there is no active channel';
+          throw error;
+        }
         try {
+          const loadingBar = setUpLoadingBar();
           const text = await fileToString(filepath);
-          const compressed = doCompression(text);
+          const compressed = doCompression(text, loadingBar);
           const bits = Uint8Array.from(compressed[0], (m) => m.codePointAt(0)!);
           const bitLength = compressed[1];
           const frequencyTable = compressed[2];
           const resp = await conn.sendText(filename, bits, bitLength, frequencyTable);
           if (resp.status === 'success') {
-            console.log('> Sent file');
+            null;
           } else if (resp.status === 'failed') {
-            if (resp.pretty_error === 'Login required') {
-              console.error('> Failed to send file, please login first');
-            } else if (resp.pretty_error === 'No active channel') {
-              console.error('> Failed to send file, there is no active channel');
-            } else {
-              console.error('> Failed to send file');
-            }
+            console.error('> Failed to send file');
           }
         } catch (error) {
           console.log('> Something went wrong, try checking if your filepath is correct');
@@ -543,12 +549,13 @@ async function sortRequest(inputRequest: string) {
         const id = BigInt(inputRequest.split(' ')[1] || 0n);
         const resp = await conn.askText(id);
         if (resp.status === 'success') {
-          console.log('File received');
           const { data, data_length, file_name, frequency_table } = resp.response;
+          const loadingBar = setUpLoadingBar();
           const [text, _] = doDecompression(
             Array.from(data, (byte) => String.fromCodePoint(byte)).join(''),
             data_length,
             frequency_table,
+            loadingBar,
           );
           const path = writeToNewFile('./', file_name, text);
           console.log('Saved file to %s', path);
@@ -802,7 +809,7 @@ async function sortRequest(inputRequest: string) {
       }
     }
   } catch (e) {
-    console.error('> Internal error, %s', e);
+    console.error('Error: %s', e);
   }
 }
 
