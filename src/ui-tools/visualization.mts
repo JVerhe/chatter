@@ -220,12 +220,23 @@ export function printRemoveMessages(
   console.log(string);
 }
 
+export function printCreatedChannel(name: string, id: Snowflake) {
+  const color = channelColor(id);
+  const string =
+    'Successfully created and switched to the channel ' +
+    getPrintInColorStyleFormat(name, color, 'bold') +
+    ' ' +
+    getPrintInColorStyleFormat('(' + id.toString() + ')', color, 'fontSizeSmall');
+  console.log(string);
+}
+
 export function printActiveChannel(name: string, id: Snowflake) {
+  const color = channelColor(id);
   const string =
     'You are currently active in ' +
-    getPrintInColorStyleFormat(name, 'cyan', 'bold') +
+    getPrintInColorStyleFormat(name, color, 'bold') +
     ' ' +
-    getPrintInColorStyleFormat('(' + id.toString() + ')', 'cyan', 'fontSizeSmall');
+    getPrintInColorStyleFormat('(' + id.toString() + ')', color, 'fontSizeSmall');
   console.log(string);
 }
 
