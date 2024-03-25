@@ -25,6 +25,7 @@ import {
   printPersonalBan,
   printPersonalUnBan,
   printActiveChannel,
+  printCreatedChannel,
 } from '../ui-tools/visualization.mjs';
 import { findClosestCommand, startTabCompletion } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
@@ -32,7 +33,6 @@ import type { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { setUpLoadingBar } from '../compression/loading-bar.mjs';
-import { error } from 'node:console';
 import { readFile } from 'node:fs/promises';
 export const debug = Debug('chatter:ChatClient');
 
@@ -156,7 +156,7 @@ async function sortRequest(inputRequest: string) {
           const channel_name = user_input[1]!;
           const resp = await conn.createChannel(channel_name);
           if (resp.status === 'success') {
-            console.log('> Successfully created a channel with ID %s', resp.response.channel_id.toString());
+            printCreatedChannel(channel_name, resp.response.channel_id);
           } else {
             console.error('> Failed to create a channel');
           }

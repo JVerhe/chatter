@@ -228,7 +228,7 @@ export class ClientConnection {
   }
 
   async onClientSendMessageRequest(_ws: IWebSocket, req: SendMessageRequest): Promise<Response<void>> {
-    debug('Received message send request %o', req);
+    debug('Received Message Send Request %o', req);
     if (this.currentUserID === null) {
       debug('Client not logged in');
       return failure('Client not logged in');
@@ -280,7 +280,7 @@ export class ClientConnection {
    * @returns
    */
   async onClientLoginRequest(_ws: IWebSocket, req: LoginRequest): Promise<Response<LoginResponse>> {
-    // debug('Received login request: %o', req);
+    debug('Received Login Request: %o', req);
     if (this.currentUserID !== null) {
       return failure('Already logged in.');
     }
@@ -318,7 +318,7 @@ export class ClientConnection {
   }
 
   async onClientLogoutRequest(_ws: IWebSocket, _req: LogoutRequest): Promise<Response<void>> {
-    // debug('Received logout request: %o', req);
+    debug('Received Logout Request: %o', _req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -338,6 +338,7 @@ export class ClientConnection {
     _ws: IWebSocket,
     req: ShowParticipantsRequest,
   ): Promise<Response<ShowParticipantsResponse>> {
+    debug('Received ShowParticipants Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -385,6 +386,7 @@ export class ClientConnection {
    * The data contains the displayname, the ID, and the amount of Users and Messages
    */
   async onClientShowChannels(_ws: IWebSocket, _req: ShowChannelsRequest): Promise<Response<ShowChannelsResponse>> {
+    debug('Received ShowChannels Request: %o', _req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -413,6 +415,7 @@ export class ClientConnection {
     _ws: IWebSocket,
     req: CreateChannelRequest,
   ): Promise<Response<CreateChannelResponse>> {
+    debug('Received CreateChannel Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -677,7 +680,7 @@ export class ClientConnection {
    * If
    */
   async onClientChannelLeaveRequest(_ws: IWebSocket, req: ChannelLeaveRequest): Promise<Response<void>> {
-    // debug('Received channelleave request: %o', req);
+    debug('Received ChannelLeave Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -733,7 +736,7 @@ export class ClientConnection {
    * Check if a certain channel still has users in it
    */
   async onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest): Promise<Response<void>> {
-    // debug('Received channelalive request: %o', req);
+    debug('Received ChannelAlive Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -1018,7 +1021,7 @@ export class ClientConnection {
   }
 
   async onClientLookupRequest(_ws: IWebSocket, req: LookupRequest): Promise<Response<LookupMessageResult>> {
-    // debug('Received lookup request %o', req);
+    debug('Received Lookup Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -1083,7 +1086,7 @@ export class ClientConnection {
    * @param req a request containing id, method, email of the sender, channel id and password
    */
   async onClientSignUpRequest(_ws: IWebSocket, req: SignUpRequest): Promise<Response<SignUpResponse>> {
-    // debug('Received sign up request %o', req);
+    // debug('Received SignUp Request: %o', req); Hmm, this shows the Password?
     if (this.currentUserID !== null) {
       return failure('Already logged in');
     }
@@ -1109,7 +1112,7 @@ export class ClientConnection {
    * @param req a request containing an id, method, channel id, email of the sender, and the attributes of the compressed file
    */
   async onClientSentFileRequest(_ws: IWebSocket, req: SentFileRequest): Promise<Response<Snowflake>> {
-    // debug('Received sent file request: %o', req);
+    debug('Received SendFile Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -1159,6 +1162,7 @@ export class ClientConnection {
 
   // returnt boolean om te testen
   async onClientAskFileRequest(_ws: IWebSocket, req: AskFileRequest): Promise<Response<encodedFile>> {
+    debug('Received AskFile Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
@@ -1192,7 +1196,7 @@ export class ClientConnection {
    */
 
   async onClientDeleteUserRequest(_ws: IWebSocket, req: DeleteUserRequest): Promise<Response<void>> {
-    // debug('Received delete user request: %o', req);
+    debug('Received DeleteUser Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
