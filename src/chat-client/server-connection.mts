@@ -49,9 +49,12 @@ export class ServerConnection {
     return new Promise((resolve, _reject) => {
       const ws = new WebSocket(addr);
       ws.on('open', () => {
-        setTimeout(() => {
+        const timeout = setInterval(() => {
           ws.ping();
-        }, 100);
+        }, 500);
+        ws.on('close', () => {
+          timeout.unref();
+        });
         resolve(new ServerConnection(ws, notificationHandler));
       });
     });
