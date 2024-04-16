@@ -76,10 +76,7 @@ export class EntityTextMessage {
     }
     for (const entry of entriesForKey) {
       const timestamp = entry.get('timestamp');
-      if (!(timestamp instanceof Date)) {
-        throw Error('Domain fault');
-      }
-      return new Date(timestamp);
+      return new Date(timestamp as number);
     }
     throw Error('No timestamp');
   }
@@ -121,7 +118,7 @@ export class EntityTextMessage {
       throw Error('Text message is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('timestamp', timestamp);
+      entry.update('timestamp', timestamp.getTime());
     }
     return true;
   }
@@ -137,7 +134,7 @@ export class EntityTextMessage {
     const values = new Map<TextMessageField, ValueType>();
     values.set('messageID', messageID);
     values.set('content', content);
-    values.set('timestamp', timestamp);
+    values.set('timestamp', timestamp.getTime());
     const entry = new Entry<TextMessageField>(values);
 
     table.insert(messageID, entry);
@@ -155,7 +152,7 @@ export class EntityTextMessage {
     const values = new Map<TextMessageField, ValueType>();
     values.set('messageID', messageID);
     values.set('content', content);
-    values.set('timestamp', timestamp);
+    values.set('timestamp', timestamp.getTime());
     const entry = new Entry<TextMessageField>(values);
     table.delete(messageID, entry);
     return true;

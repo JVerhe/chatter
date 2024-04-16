@@ -7,10 +7,14 @@ import { Entry } from './entry.mjs';
 import type { ValueType, UserField, ChannelField } from './database-proto.mjs';
 import { Database } from './database.mjs';
 import { generateSnowflake } from '../protocol/common.mjs';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 describe('Table', () => {
   it('Correctly constructs and saves a database', async () => {
-    const database = new Database('assets/testdb1.json');
+    const tempdir = await mkdtemp(join(tmpdir(), 'chatter-testdb-'));
+    const database = new Database(join(tempdir, 'database.cbor'));
 
     // Users
     const userValues1 = new Map<UserField, ValueType>();

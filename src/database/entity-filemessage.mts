@@ -76,10 +76,7 @@ export class EntityFileMessage {
     }
     for (const entry of entriesForKey) {
       const timestamp = entry.get('timestamp');
-      if (!(timestamp instanceof Date)) {
-        throw Error('Domain fault');
-      }
-      return new Date(timestamp);
+      return new Date(timestamp as number);
     }
     throw Error('No timestamp');
   }
@@ -87,7 +84,7 @@ export class EntityFileMessage {
   /**
    *Set the filepath of a file message
    */
-  static setTimestamp(database: Database, messageID: Snowflake, filepath: string): boolean {
+  static setTimestamp(database: Database, messageID: Snowflake, timestamp: Date): boolean {
     const table = database.getTable<FileMessageField>('fileMessages');
     if (table === undefined) {
       throw Error('No table of file messages');
@@ -100,7 +97,7 @@ export class EntityFileMessage {
       throw Error('File message is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('path', filepath);
+      entry.update('timestamp', timestamp.getDate());
     }
     return true;
   }
@@ -116,7 +113,7 @@ export class EntityFileMessage {
     const values = new Map<FileMessageField, ValueType>();
     values.set('messageID', messageID);
     values.set('path', filepath);
-    values.set('timestamp', timestamp);
+    values.set('timestamp', timestamp.getDate());
     const entry = new Entry<FileMessageField>(values);
 
     table.insert(messageID, entry);
@@ -135,7 +132,7 @@ export class EntityFileMessage {
     const values = new Map<FileMessageField, ValueType>();
     values.set('messageID', messageID);
     values.set('path', filepath);
-    values.set('timestamp', timestamp);
+    values.set('timestamp', timestamp.getDate());
     const entry = new Entry<FileMessageField>(values);
 
     table.delete(messageID, entry);

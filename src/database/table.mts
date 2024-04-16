@@ -79,7 +79,7 @@ export class Table<T extends EntryFields> {
     const arr = [];
     for (const val of this.#entries.values()) {
       for (const entry of val.values()) {
-        arr.push(entry);
+        arr.push(entry.toJSON());
       }
     }
     return arr;
