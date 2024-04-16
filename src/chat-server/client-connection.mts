@@ -50,7 +50,6 @@ import {
   UserIdentifier,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
-import { type Message, TextMessage, FileMessage } from './message.mjs';
 
 import Debug from 'debug';
 //import { getChannelInformationOfUser } from './user-channel-information.mjs';
@@ -643,7 +642,7 @@ export class ClientConnection {
    * Helperfunction that sends the last messages
    */
   private async sendLastMessages(channelID: Snowflake): Promise<void> {
-    const messages: Message[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
+    const messages: Snowflake[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
     if (messages === undefined) {
       debug('Failed to get messages from channel with ID %d', channelID);
       return;
@@ -651,25 +650,25 @@ export class ClientConnection {
 
     const channelname = (await this.server.db.getChannelDisplay(channelID)) || 'Unknown';
     for (const i of messages.reverse()) {
-      if (i instanceof TextMessage) {
+      if (await this.server.db.isTextMessage(i)) {
         // Text Message
         this.sendNotification('newMessage', {
-          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          author: (await this.server.db.getUsername(await this.server.db.getSender(i))) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
           author_id: Number(this.currentUserID),
           channel_name: channelname,
           channel_id: channelID,
-          contents: i.text,
+          contents: await this.server.db.getContent(i),
         });
-      } else if (i instanceof FileMessage) {
+      } else if (await this.server.db.isFileMessage(i)) {
         // File Message
         this.sendNotification('newFileMessage', {
-          author: (await this.server.db.getUsername(i.senderID)) || 'deleted',
+          author: (await this.server.db.getUsername(await this.server.db.getSender(i))) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
           author_id: Number(this.currentUserID),
           channel_id: channelID,
           channel_name: channelname,
-          file_id: i._id,
+          file_id: i,
         });
       } else debug('Invalid message type!');
     }
@@ -1042,32 +1041,39 @@ export class ClientConnection {
       search_type = 'around';
       search_id = req.around;
     }
-    const messages: Message[] = await this.server.db.messageLookup(req.channel_id, req.amount, search_type, search_id);
+    const messages: Snowflake[] = await this.server.db.messageLookup(
+      req.channel_id,
+      req.amount,
+      search_type,
+      search_id,
+    );
     const looked_up_message: LookupMessageResult = [];
     for (const msg of messages) {
-      const nick = await this.server.db.getUsername(msg.senderID);
+      const nick = await this.server.db.getUsername(await this.server.db.getSender(msg));
       if (typeof nick === 'undefined') {
         throw 'this should not happen!';
       }
-      if (msg instanceof TextMessage) {
+      if (await this.server.db.isTextMessage(msg)) {
+        const date = await this.server.db.getTimestamp(msg);
         const pmsg: ProtoTextMessage = {
-          channelID: msg.channelID,
-          id: msg.id,
+          channelID: await this.server.db.getChannelOfMessage(msg),
+          id: msg,
           message_type: 'TextMessage',
-          sendAtUtcTimestamp: msg.timestamp.getTime(),
-          senderID: msg.senderID,
-          text: msg.text,
+          sendAtUtcTimestamp: date.getTime(),
+          senderID: await this.server.db.getSender(msg),
+          text: await this.server.db.getContent(msg),
           senderNick: nick,
         };
         looked_up_message.push(pmsg);
-      } else if (msg instanceof FileMessage) {
+      } else if (await this.server.db.isFileMessage(msg)) {
+        const date = await this.server.db.getTimestamp(msg);
         const pmsg: ProtoFileMessage = {
-          channelID: msg.channelID,
-          id: msg.id,
+          channelID: await this.server.db.getChannelOfMessage(msg),
+          id: msg,
           message_type: 'FileMessage',
-          sendAtUtcTimestamp: msg.timestamp.getTime(),
-          senderID: msg.senderID,
-          path: msg.path,
+          sendAtUtcTimestamp: date.getTime(),
+          senderID: await this.server.db.getSender(msg),
+          path: await this.server.db.getFilepath(msg),
           senderNick: nick,
         };
         looked_up_message.push(pmsg);
@@ -1090,9 +1096,13 @@ export class ClientConnection {
     if (this.currentUserID !== null) {
       return failure('Already logged in');
     }
-    const userExists = (await this.server.db.getUserByEmail(req.email)) !== 0n;
-    if (userExists) {
-      return failure('Email already registered');
+    try {
+      const userExists = (await this.server.db.getUserByEmail(req.email)) !== 0n;
+      if (userExists) {
+        return failure('Email already registered');
+      }
+    } catch (_e) {
+      // return failure('Email already registered');
     }
     const hashedPassword = await hashPassword(req.password);
     const nickname = req.nickname;
@@ -1167,13 +1177,18 @@ export class ClientConnection {
       return failure('Login required');
     }
     // debug('Received ask file request: %o', req);
-    const fileAsMessage = await this.server.db.getMessage(req.message_id);
-    if (fileAsMessage === undefined) {
+    const fileAsMessage = await this.server.db.isFileMessage(req.message_id);
+    if (!fileAsMessage) {
       return failure('File does not exist');
     }
     // const fileChannelNr = fileAsMessage._channelID;
     // const userChannelId = req.channel_id; //await this.server.db.getActiveChannel(req.email); // wat als active channel null is? kan dan niet vergeleken worden
-    if (!(await this.server.db.hasPermission(this.currentUserID, fileAsMessage.channelID))) {
+    if (
+      !(await this.server.db.hasPermission(
+        this.currentUserID,
+        await this.server.db.getChannelOfMessage(req.message_id),
+      ))
+    ) {
       return failure('No permission');
     }
     const message = await this.server.db.getFileFromDatabase(req.message_id);
@@ -1243,10 +1258,11 @@ export class ClientConnection {
   async verifyLeaveAdminTransfer(channelID: Snowflake) {
     if (this.currentUserID === null) return;
 
-    const channel = await this.server.db.getChannel(channelID);
-    if (channel === undefined) return;
-
-    if (!channel.moderators.has(this.currentUserID) && channel.moderators.size > 1) return;
+    if (
+      !(await this.server.db.getChannelModerators(channelID)).has(this.currentUserID) &&
+      (await this.server.db.getChannelModerators(channelID)).size > 1
+    )
+      return;
 
     // Transfer Admin
     await this.transferAdmin(channelID);
@@ -1258,24 +1274,20 @@ export class ClientConnection {
 
   async verifyDeleteAdminTransfer() {
     if (this.currentUserID === null) return;
-    const user = await this.server.db.getUser(this.currentUserID);
 
-    if (user === undefined) return;
-    const channelIDs = user.channelIDs;
+    const channelIDs = await this.server.db.getChannelsOf(this.currentUserID);
 
     for (const i of channelIDs) {
-      const channel = await this.server.db.getChannel(i);
-      if (channel === undefined) continue;
-
-      if (channel.moderators.has(this.currentUserID) && channel.moderators.size === 1) await this.transferAdmin(i);
+      if (
+        (await this.server.db.getChannelModerators(i)).has(this.currentUserID) &&
+        (await this.server.db.getChannelModerators(i)).size === 1
+      )
+        await this.transferAdmin(i);
     }
   }
 
   async transferAdmin(channelID: Snowflake) {
     if (this.currentUserID === null) return;
-
-    const channel = await this.server.db.getChannel(channelID);
-    if (channel === undefined) return;
 
     const participants = await this.server.db.getChannelParticipants(channelID);
     if (participants === undefined || participants.size <= 1) return;
@@ -1287,11 +1299,10 @@ export class ClientConnection {
     } else {
       for (const i of messages.reverse()) {
         if (
-          i.senderID !== this.currentUserID &&
-          this.server.db.getUser(i.senderID) !== undefined &&
-          participants.has(i.senderID)
+          (await this.server.db.getSender(i)) !== this.currentUserID &&
+          participants.has(await this.server.db.getSender(i))
         ) {
-          await this.server.db.addModeratorToChannel(i.senderID, channelID);
+          await this.server.db.addModeratorToChannel(await this.server.db.getSender(i), channelID);
           return;
         }
       }

@@ -1,0 +1,52 @@
+// @author Borry Thomas, Titeca Robbe
+// @date 2024-03-11
+
+import { bigint } from 'zod';
+import type { ValueType } from './database-proto.mjs';
+
+export class Entry<T> {
+  #values: Map<T, ValueType> = new Map<T, ValueType>();
+
+  constructor(values: Map<T, ValueType>) {
+    this.#values = values;
+  }
+
+  /**
+   * Get the value of a field with name T
+   */
+  get(key: T): ValueType | undefined {
+    return this.#values.get(key);
+  }
+
+  /**
+   * Update the value of a field with name T
+   */
+  update(key: T, value: ValueType) {
+    this.#values.set(key, value);
+  }
+
+  /**
+   * Update the value of a field with name T
+   */
+  toJSON(): object {
+    return Object.fromEntries(this.#values.entries()) as unknown as object;
+  }
+
+  /**
+   * Checks if another entry has the same fields
+   */
+  equals(other: Entry<T>): boolean {
+    for (const valueName of this.#values.keys()) {
+      const thisValue = this.#values.get(valueName);
+      const otherValue = other.#values.get(valueName);
+      if (thisValue instanceof Date && otherValue instanceof Date) {
+        if (thisValue.getTime() !== otherValue.getTime()) {
+          return false;
+        }
+      } else if (thisValue !== otherValue) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
