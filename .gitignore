@@ -2,6 +2,8 @@ node_modules/
 build/
 coverage/
 assets/test/*
+assets/certificates/server.crt
+assets/certificates/server.key
 assets/database.json
 
 .DS_Store

@@ -6,6 +6,8 @@ import { getPrintInColorStyleFormat } from './print-color.mjs';
 //import { TextMessage } from '../chat-server/message.mjs';
 //import { User } from '../chat-server/user.mjs';
 import type { Snowflake } from '../protocol/common.mjs';
+import blessed from 'blessed';
+import { dialogBox } from './main-screen.mjs';
 
 /**
  * This function creates an overview of all channels of a user in the console.
@@ -19,7 +21,7 @@ export function createChannelsOverview(
 ): void {
   // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
 
-  console.log('You are currently a member of these channels:');
+  dialogBox.log('You are currently a member of these channels:');
   for (const channel of channelData) {
     const channelName = channel[0]!;
     const channelID = channel[1]!;
@@ -30,23 +32,23 @@ export function createChannelsOverview(
     const s_Users = numberofUsers === '1' ? '' : 's';
     const s_Messages = numberOfMessageChannel === '1' ? '' : 's';
 
-    const prefix = ' - ';
+    const prefix = ' • ';
     let suffix =
-      ' with ' +
-      numberofUsers +
-      ' User' +
-      s_Users +
-      ' and ' +
-      numberOfMessageChannel +
-      ' Message' +
-      s_Messages +
-      getPrintInColorStyleFormat(' (' + channelID.toString() + ')', color, 'fontSizeSmall');
+      // ' with ' +
+      // numberofUsers +
+      // ' User' +
+      // s_Users +
+      // ' and ' +
+      // numberOfMessageChannel +
+      // ' Message' +
+      // s_Messages +
+      ' ' + getPrintInColorStyleFormat(' (' + channelID.toString() + ')', color, 'fontSizeSmall');
     if (fancy) {
       suffix = ': ' + numberofUsers + '㋡ and ' + numberOfMessageChannel + '🖂';
     }
-    console.log(prefix + getPrintInColorStyleFormat(channelName, color, 'bold') + suffix);
+    dialogBox.log(prefix + getPrintInColorStyleFormat(channelName, color, 'bold') + suffix);
   }
-  console.log('');
+  dialogBox.log('');
 }
 
 /**
@@ -64,12 +66,12 @@ export function createParticipantsOverview(
   showBanned: boolean = false,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  console.log('These users are currently in ' + getPrintInColorStyleFormat(channelName, 'cyan', 'bold') + ':');
+  dialogBox.log('These users are currently in ' + getPrintInColorStyleFormat(channelName, 'cyan', 'bold') + ':');
   for (let i = 0; i < userData.length; i++) {
     const user = userData[i]!;
     const color = possibleColors[i % possibleColors.length]!;
 
-    const prefix = ' - ';
+    const prefix = ' • ';
     let suffix = '';
     if (user[2]) {
       // Moderator-status
@@ -87,10 +89,10 @@ export function createParticipantsOverview(
       : suffix + getPrintInColorStyleFormat(' (' + user[1].toString() + ')', color, 'fontSizeSmall');
     if (showBanned || !user[3]) {
       // If only the not-banned Users should be printed, they need to be not-banned
-      console.log(prefix + getPrintInColorStyleFormat(user[0], color, 'bold') + suffix);
+      dialogBox.log(prefix + getPrintInColorStyleFormat(user[0], color, 'bold') + suffix);
     }
   }
-  console.log('');
+  dialogBox.log('');
 }
 
 export function printMakeModerator(
@@ -101,14 +103,14 @@ export function printMakeModerator(
 ) {
   const color = channelColor(channelID);
   const string =
-    getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
+    getPrintInColorStyleFormat(acceptingName, userColor(acceptingName), 'bold') +
     ' made ' +
-    getPrintInColorStyleFormat(newModerator, 'green', 'bold') +
+    getPrintInColorStyleFormat(newModerator, userColor(newModerator), 'bold') +
     ' a moderator in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+    getPrintInColorStyleFormat(channelName, color) +
+    ' ';
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  return string;
 }
 
 export function printJoinRequestAccepted(
@@ -116,17 +118,17 @@ export function printJoinRequestAccepted(
   channelID: Snowflake,
   joiningName: string,
   acceptingName: string,
-) {
+): string {
   const color = channelColor(channelID);
   const string =
-    getPrintInColorStyleFormat(acceptingName, 'cyan', 'bold') +
+    getPrintInColorStyleFormat(acceptingName, userColor(acceptingName), 'bold') +
     ' accepted the joinrequest of ' +
-    getPrintInColorStyleFormat(joiningName, 'green', 'bold') +
+    getPrintInColorStyleFormat(joiningName, userColor(acceptingName), 'bold') +
     ' in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+    getPrintInColorStyleFormat(channelName, color);
+  // ' ' +
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  return string;
 }
 
 export function printJoinRequestRejected(
@@ -134,72 +136,67 @@ export function printJoinRequestRejected(
   channelID: Snowflake,
   joiningName: string,
   rejectingName: string,
-) {
+): string {
   const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(rejectingName, 'cyan', 'bold') +
     ' rejected the joinrequest of ' +
     getPrintInColorStyleFormat(joiningName, 'red', 'bold') +
     ' in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    getPrintInColorStyleFormat(channelName, color) +
     ' ' +
     getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+  return string;
 }
 
-export function printPersonalJoinRequestRejected(channelName: string, channelID: Snowflake) {
+export function printPersonalJoinRequestRejected(channelName: string, channelID: Snowflake): string {
   const string =
     'Your joinrequest to ' +
-    getPrintInColorStyleFormat(channelName, 'red', 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall') +
+    getPrintInColorStyleFormat(channelName, 'red') +
+    // ' ' +
+    // getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall') +
     ' has been rejected.';
-  console.log(string);
+  return string;
 }
 
-export function printBan(channelName: string, channelID: Snowflake, bannedName: string, modName: string) {
+export function printBan(channelName: string, channelID: Snowflake, bannedName: string, modName: string): string {
   const color = channelColor(channelID);
   const string =
-    getPrintInColorStyleFormat(modName, 'cyan', 'bold') +
+    getPrintInColorStyleFormat(modName, userColor(modName), 'bold') +
     ' banned ' +
-    getPrintInColorStyleFormat(bannedName, 'red', 'bold') +
-    ' in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+    getPrintInColorStyleFormat(bannedName, userColor(bannedName), 'bold');
+  // ' in ' +
+  // getPrintInColorStyleFormat(channelName, color) +
+  // ' ' +
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  return string;
 }
 
-export function printPersonalBan(channelName: string, channelID: Snowflake) {
-  const string =
-    'You have been banned from ' +
-    getPrintInColorStyleFormat(channelName, 'red', 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall');
-  console.log(string);
+export function printPersonalBan(channelName: string, channelID: Snowflake): string {
+  const string = 'You have been banned from ' + getPrintInColorStyleFormat(channelName, 'red') + ' ';
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall');
+  return string;
 }
 
-export function printUnBan(channelName: string, channelID: Snowflake, unbannedName: string, modName: string) {
+export function printUnBan(channelName: string, channelID: Snowflake, unbannedName: string, modName: string): string {
   const color = channelColor(channelID);
   const string =
-    getPrintInColorStyleFormat(modName, 'cyan', 'bold') +
-    ' lifted the ban of ' +
-    getPrintInColorStyleFormat(unbannedName, 'green', 'bold') +
+    getPrintInColorStyleFormat(modName, userColor(modName), 'bold') +
+    ' unbanned ' +
+    getPrintInColorStyleFormat(unbannedName, userColor(unbannedName), 'bold') +
     ' in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+    getPrintInColorStyleFormat(channelName, color);
+  // ' ' +
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  return string;
 }
 
-export function printPersonalUnBan(channelName: string, channelID: Snowflake) {
-  const string =
-    'Your ban from ' +
-    getPrintInColorStyleFormat(channelName, 'green', 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'green', 'fontSizeSmall') +
-    ' has been lifted.';
-  console.log(string);
+export function printPersonalUnBan(channelName: string, channelID: Snowflake): string {
+  const string = 'You were unbanned from ' + getPrintInColorStyleFormat(channelName, channelColor(channelID));
+  // ' ' +
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'green', 'fontSizeSmall') +
+  // ' has been lifted.';
+  return string;
 }
 
 export function printRemoveMessages(
@@ -210,26 +207,23 @@ export function printRemoveMessages(
 ) {
   const color = channelColor(channelID);
   const string =
-    getPrintInColorStyleFormat(moderatorName, 'cyan', 'bold') +
+    getPrintInColorStyleFormat(moderatorName, userColor(moderatorName), 'bold') +
     ' removed all the messages sent by ' +
     getPrintInColorStyleFormat(removedName, 'red', 'bold') +
     ' in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+    getPrintInColorStyleFormat(channelName, color);
+  // ' ' +
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall');
+  return string;
 }
 
-export function printCreatedChannel(name: string, id: Snowflake) {
+export function printCreatedChannel(name: string, id: Snowflake): string {
   const color = channelColor(id);
-  const string =
-    'Successfully created and switched to the channel ' +
-    getPrintInColorStyleFormat(name, color, 'bold') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + id.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+  const string = 'Successfully created and switched to the channel ' + getPrintInColorStyleFormat(name, color, 'bold');
+  return string;
 }
 
+// Not necessary
 export function printActiveChannel(name: string, id: Snowflake) {
   const color = channelColor(id);
   const string =
@@ -237,7 +231,7 @@ export function printActiveChannel(name: string, id: Snowflake) {
     getPrintInColorStyleFormat(name, color, 'bold') +
     ' ' +
     getPrintInColorStyleFormat('(' + id.toString() + ')', color, 'fontSizeSmall');
-  console.log(string);
+  dialogBox.log(string);
 }
 
 export function printReceivedJoinRequest(
@@ -245,19 +239,19 @@ export function printReceivedJoinRequest(
   channelID: Snowflake,
   joiningName: string,
   joiningID: Snowflake,
-) {
+): string {
   const color = channelColor(channelID);
   const string =
     'New joinrequest in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    getPrintInColorStyleFormat(channelName, color) +
     ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
-    ' > ' +
-    getPrintInColorStyleFormat(joiningName, 'green', 'bold') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + joiningID.toString() + ')', 'green', 'fontSizeSmall') +
+    // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
+    // ' > ' +
+    getPrintInColorStyleFormat(joiningName, userColor(joiningName), 'bold') +
+    // ' ' +
+    // getPrintInColorStyleFormat('(' + joiningID.toString() + ')', 'white', 'fontSizeSmall') +
     ' wants to join!';
-  console.log(string);
+  return string;
 }
 
 /**
@@ -268,7 +262,7 @@ export function createMessagesOverview(
   possibleColors: string[],
   channelColor: string,
 ) {
-  console.log(' ' + getPrintInColorStyleFormat(channel.displayName, channelColor, 'underline') + ' ');
+  dialogBox.log(' ' + getPrintInColorStyleFormat(channel.displayName, channelColor) + ' ');
 
   for (let i = 0; i++; i < channel.messagesIDs.length) {
     const message = messages[0]!; // TODO
@@ -277,9 +271,9 @@ export function createMessagesOverview(
     const color = possibleColors[userID % possibleColors.length]!;
 
     const string = getPrintInColorStyleFormat(user.username, color, 'bold') + ': ' + message.text;
-    console.log(string);
+    dialogBox.log(string);
   }
-}
+}green
 */
 
 export function printReceivedTextMessage(
@@ -288,16 +282,28 @@ export function printReceivedTextMessage(
   messageAuthor: string,
   messageContent: string,
 ) {
-  const color = channelColor(channelID);
+  const timestamp = new Date();
+  let hours = String(timestamp.getHours());
+  if (hours.length === 1) {
+    hours = '0' + hours;
+  }
+  let minutes = String(timestamp.getMinutes());
+  if (minutes.length === 1) {
+    minutes = '0' + minutes;
+  }
   const string =
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
-    ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
-    ' < ' +
-    getPrintInColorStyleFormat(messageAuthor, 'green', 'bold') +
-    ': ' +
-    messageContent;
-  console.log(string);
+    hours + ':' + minutes + ' ' + getPrintInColorStyleFormat(messageAuthor, userColor(messageAuthor), 'bold');
+  dialogBox.log(string);
+  dialogBox.log(messageContent);
+  dialogBox.log(' ');
+
+  // const color = channelColor(channelID);
+  // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
+  // ' < ' +
+  // getPrintInColorStyleFormat(channelName, color)
+  // getPrintInColorStyleFormat(messageAuthor, 'green', 'bold') +
+  // ': ' +
+  // messageContent;
 }
 
 export function printReceivedFileMessage(
@@ -306,17 +312,29 @@ export function printReceivedFileMessage(
   messageAuthor: string,
   fileIndex: Snowflake,
 ) {
-  const color = channelColor(channelID);
+  const timestamp = new Date();
+  let hours = String(timestamp.getHours());
+  if (hours.length === 1) {
+    hours = '0' + hours;
+  }
+  let minutes = String(timestamp.getMinutes());
+  if (minutes.length === 1) {
+    minutes = '0' + minutes;
+  }
   const string =
-    'New file sent in ' +
-    getPrintInColorStyleFormat(channelName, color, 'underline') +
+    hours +
+    ':' +
+    minutes +
     ' ' +
-    getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
-    ' < ' +
-    getPrintInColorStyleFormat(messageAuthor, 'green', 'bold') +
+    'New file from ' +
+    // getPrintInColorStyleFormat(channelName, color) +
+    // ' ' +
+    // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
+    // ' < ' +
+    getPrintInColorStyleFormat(messageAuthor, userColor(messageAuthor), 'bold') +
     ': Download the file with /askfile and ID ' +
     getPrintInColorStyleFormat(fileIndex.toString(), 'magenta');
-  console.log(string);
+  dialogBox.log(string);
 }
 
 /**
@@ -324,7 +342,24 @@ export function printReceivedFileMessage(
  * @param channelID
  */
 function channelColor(channelID: Snowflake): string {
-  const possibleColors: Array<string> = ['magenta', 'red', 'blue', 'green'];
+  // Red reserved for Server, green reserved for user
+  const possibleColors: Array<string> = ['magenta', 'yellow', 'blue', 'cyan'];
   const index: bigint = (channelID >> 16n) % BigInt(possibleColors.length);
   return possibleColors[Number(index)]!;
+}
+
+function userColor(text: string): string {
+  // Simple hashing algorithm
+  let hash = 0,
+    i,
+    chr;
+  for (i = 0; i < text.length; i++) {
+    chr = text.charCodeAt(i);
+    hash = (hash << 5) - hash + chr;
+    hash |= 0; // Convert to 32bit integer
+  }
+  hash = Math.abs(hash);
+  const possibleColors: Array<string> = ['magenta', 'yellow', 'blue', 'cyan'];
+  const index = hash % possibleColors.length;
+  return possibleColors[index]!;
 }

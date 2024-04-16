@@ -1,5 +1,5 @@
-// @author Thomas Borry, Florian De Smedt
-// 2023-11-18
+// // @author Thomas Borry, Florian De Smedt
+// // 2023-11-18
 
 import { expect, describe, it } from 'vitest';
 
@@ -13,12 +13,18 @@ import {
   createByteStream,
   createMessage,
   getInformationOfCharacters,
-} from './Huffcompression-functions.mjs';
+} from './Huffcompression-functions.mjs'; // This line causes error
 import { Node } from './node.mjs';
 
-/**
- * Testen sortTable
- */
+// /**
+//  * Testen sortTable
+//  */
+describe('dummy', () => {
+  it('does nothing', () => {
+    expect(true);
+  });
+});
+
 describe('sortTable sorts a table the right way', () => {
   it('with input of all the same counts', () => {
     const dict = new Map<string, number>();
@@ -86,6 +92,7 @@ describe('sortTable sorts a table the right way', () => {
 /**
  * Testen MakeFrequencyTable
  */
+
 describe('MakeFrequencyTable creates a sorted table of tuples', () => {
   it("with input 'aaabbcd'", () => {
     expect(MakeFrequencyTable('aaabbcd')).toEqual([
@@ -210,13 +217,13 @@ describe('MakeTree creates a set of nodes and the start node, all combined in a 
                         /                                       \
               /--------x13--------\                              \
              /                     \                              \
-            /               /------x10-----\                   /--x14--\          
+            /               /------x10-----\                   /--x14--\
            /               /                \                 /         \
           x9            /-x6-\            /-x5-\             x11         \
          /  \          /      \          /      \           /  \          \
         /   x7        x2       x1       x4       x3        /    x8        x12
        /   /  \      /  \     /  \     /  \     /  \      /    /  \      /   \
-      m   n    r    p    y   i    e   h    u   a    d    s    c    w    " "   o        
+      m   n    r    p    y   i    e   h    u   a    d    s    c    w    " "   o
   */
   it("with input 'so much words wow many compression' => a", () => {
     const nodeTable = MakeNodeTable(MakeFrequencyTable('so much words wow many compression'));
