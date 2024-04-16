@@ -12,7 +12,6 @@ import {
 import { Node } from './node.mjs';
 import { NodeAlt1 } from './nodeAlt1.mjs';
 import { binaryToDecimal } from './conversion-operations.mjs';
-import type EventEmitter from 'node:events';
 
 /*
  * This function creates an array of tuples.
@@ -118,7 +117,6 @@ export function assignBits(
 export function createByteStream(
   inputstring: string,
   valueToBitRepresentation: Map<string, number[]>,
-  loadingBar?: EventEmitter,
 ): [Uint8Array, number] {
   const byteLength = 8;
   let bitStream: number[] = new Array<number>(byteLength * inputstring.length); // This will be probably too long, bit this way you don't need to make
@@ -138,15 +136,15 @@ export function createByteStream(
 
     if (progress / inputstring.length > progressMark) {
       // Give information about the compression proces
-      const progress_mark2 = progressMark * 100;
-      loadingBar?.emit('load', progress_mark2);
-      //process.stdout.write(' - ' + progress_print + '%');
+      // const progress_mark2 = progressMark * 100;
+      // console.log(String(progress_mark2));
+      // loadPercentage(progress_mark2);
+
       progressMark += logPercentageInterval;
     }
 
     progress++;
   }
-  loadingBar?.emit('end');
   bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
   if (bitStreamLength % byteLength === 0) {
@@ -170,7 +168,6 @@ export function createMessage(
   byteStream: Uint8Array,
   bitrepresentationToValue: Map<number[], string>,
   bitStreamLength: number,
-  loadingBar?: EventEmitter,
 ): string {
   const byteLength = 8;
   let message = '';
@@ -188,8 +185,7 @@ export function createMessage(
 
     if (progress / bitStreamLength > progressMark) {
       // Give information about the compression proces
-      const progress_mark2 = progressMark * 100;
-      loadingBar?.emit('load', progress_mark2);
+      // const progress_mark2 = progressMark * 100;
       progressMark += logPercentageInterval;
     }
     progress++;
@@ -199,7 +195,6 @@ export function createMessage(
       i = 0;
     }
   }
-  loadingBar?.emit('end');
   return message;
 }
 
