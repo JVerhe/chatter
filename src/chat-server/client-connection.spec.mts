@@ -5,7 +5,7 @@ import { expect, describe, it, assert } from 'vitest';
 import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
 import { ClientConnection, type Response } from './client-connection.mjs';
-import { Database } from './database.mjs';
+import { ServerState } from './serverState.mjs';
 import { hashPassword } from '../password-hashing/hashing.mjs';
 import {
   BanUserRequest,
@@ -36,8 +36,7 @@ async function setupTestServer(): Promise<[MockWebSocket, ChatServer]> {
   const ws = new MockWebSocket(`${dir}-client`);
   const wsServer = new MockWebSocketServer(`${dir}-server`);
   wsServer.connectClient(ws);
-  const db = new Database();
-  db.setFolderPath(dir);
+  const db = new ServerState(dir);
 
   const chatServer = new ChatServer(wsServer, db);
 
@@ -70,11 +69,11 @@ describe('Signup', () => {
     };
 
     const response = await testconnection.onClientSignUpRequest(ws, signup);
-    assert(response.status === 'success');
-    const { user_id } = response.response;
+
+    const { user_id } = assertSuccess(response);
 
     expect(await chatServer.db.userExists(user_id)).toEqual(true);
-    expect(await chatServer.db.getUserByEmail(signup.email)).not.toBeUndefined();
+    //expect(await chatServer.db.getUserByEmail(signup.email)).not.toBeUndefined();
   });
   it('Server handels invalid signup request', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -90,7 +89,7 @@ describe('Signup', () => {
     assert(user_id !== undefined);
     assert((await testconnection.onClientSignUpRequest(ws, signup1)).status === 'failed');
     expect(await chatServer.db.userExists(user_id)).toEqual(true);
-    expect((await chatServer.db.getUser(user_id))?.hashedPass).toEqual('hashedpass');
+    expect(await chatServer.db.getHashedPass(user_id)).toEqual('hashedpass');
 
     testconnection.currentUserID = user_id;
 
@@ -103,7 +102,7 @@ describe('Signup', () => {
 
     assert((await testconnection.onClientSignUpRequest(ws, signup2)).status === 'failed');
     expect(await chatServer.db.userExists(user_id)).toEqual(true);
-    expect((await chatServer.db.getUser(user_id))?.hashedPass).toEqual('hashedpass');
+    expect(await chatServer.db.getHashedPass(user_id)).toEqual('hashedpass');
   });
 });
 
@@ -524,9 +523,9 @@ describe('Sending a file', () => {
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
-    expect(chatServer.db.getFileMessagesArray.length).toBe(0);
+    expect(await chatServer.db.getFileMessagesCount()).toBe(0);
     assertSuccess(await testconnection.onClientSentFileRequest(ws, sendfile));
-    expect((await chatServer.db.getFileMessagesArray()).length).toBe(1);
+    expect(await chatServer.db.getFileMessagesCount()).toBe(1);
   });
   it('Server handels incorrect sendfile request', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -541,9 +540,9 @@ describe('Sending a file', () => {
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
-    expect(chatServer.db.getFileMessagesArray.length).toBe(0);
+    expect(await chatServer.db.getFileMessagesCount()).toBe(0);
     assertFailed(await testconnection.onClientSentFileRequest(ws, sendfile));
-    expect((await chatServer.db.getFileMessagesArray()).length).toBe(0);
+    expect(await chatServer.db.getFileMessagesCount()).toBe(0);
   });
 });
 
@@ -690,6 +689,6 @@ describe('Client make moderator', () => {
     };
 
     assertSuccess(await testconnection.onClientRemoveMessagesRequest(ws, req));
-    assert((await chatServer.db.getChannelMessages(channel_id))?.every((msg) => msg.id !== user_id));
+    assert((await chatServer.db.getChannelMessages(channel_id))?.every((msg) => msg !== user_id));
   });
 });

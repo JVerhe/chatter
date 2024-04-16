@@ -3,19 +3,16 @@
 import type { Snowflake } from '../protocol/common.mjs';
 import { ChatServer } from './chat-server.mjs';
 
-export async function getChannelInformationOfUser(
-  server: ChatServer,
-  user_id: Snowflake,
-): Promise<[string[], number[]]> {
-  const user = await server.db.getUser(user_id);
-  if (user === undefined) throw new Error('User is undefined');
-  const userChannelsIDs = Array.from(user.channelIDs);
-  const userChannels = new Array<string>(userChannelsIDs.length);
-  const channelsMessages = new Array<number>(userChannelsIDs.length);
+// Returns a tuple, which contains an array with channelnames and an array with the accompanying number of messages in the channel
+export async function getChannelInformationOfUser(server: ChatServer, email: Snowflake): Promise<[string[], number[]]> {
+  if (!(await server.db.userExists(email))) throw new Error("User doesn't exist");
+  const userChannelsIDs = Array.from(await server.db.getChannelsOf(email));
+  const channelnames = new Array<string>(userChannelsIDs.length);
+  const numberOfMessagesInChannel = new Array<number>(userChannelsIDs.length);
   for (let i = 0; i < userChannelsIDs.length; i++) {
-    const channel = await server.db.getChannel(userChannelsIDs[i]!);
-    userChannels[i] = channel!.displayName;
-    channelsMessages[i] = channel!.messagesIDs.length || 0;
+    const channel = userChannelsIDs[i]!;
+    channelnames[i] = (await server.db.getChannelDisplay(channel))!;
+    numberOfMessagesInChannel[i] = (await server.db.getChannelMessages(channel))!.length;
   }
-  return [userChannels, channelsMessages];
+  return [channelnames, numberOfMessagesInChannel];
 }

@@ -5,10 +5,10 @@ import type { IncomingMessage } from 'node:http';
 // import { type ChannelId, type ChannelName } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
 import { ClientConnection } from './client-connection.mjs';
-import { type DatabaseInterface } from './database-interface.mjs';
-import { Database } from './database.mjs';
+import { type ServerStateInterface } from './serverState-interface.mjs';
 
 import Debug from 'debug';
+import type { ServerState } from './serverState.mjs';
 export const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
@@ -16,9 +16,9 @@ export class ChatServer {
   server: IWebSocketServer;
   // channels = new Map<ChannelId, ChannelName>();
   connectedClients = new Set<ClientConnection>();
-  db: DatabaseInterface;
+  db: ServerStateInterface;
 
-  constructor(server: IWebSocketServer, database: DatabaseInterface) {
+  constructor(server: IWebSocketServer, database: ServerStateInterface) {
     this.server = server;
     this.db = database;
     this.ended = new Promise<void>((resolve, _reject) => {

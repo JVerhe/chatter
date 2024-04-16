@@ -3,7 +3,7 @@ import { ChatServer } from './chat-server.mjs';
 import { createServer } from 'http';
 import localtunnel, { type Tunnel } from 'localtunnel';
 import Debug from 'debug';
-import { Database } from './database.mjs';
+import { ServerState } from './serverState.mjs';
 
 const debug = Debug('chatter:chat-server-script');
 
@@ -18,9 +18,8 @@ if (args.indexOf('--localtunnel') > -1) {
   console.log('Opened local tunnel: %s', tunnel.url);
 }
 
-const database = new Database();
-await database.loadDB('assets/database');
-database.setFolderPath('assets/database');
+const database = new ServerState('assets/database');
+// database.setFolderPath('assets/database/database.json');
 await database.tick();
 
 const chatServer = new ChatServer(wssServer, database);
