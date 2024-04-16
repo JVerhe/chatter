@@ -293,7 +293,7 @@ export class EntityUser {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getDate());
+      entry.update('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getTime());
     }
     return true;
   }

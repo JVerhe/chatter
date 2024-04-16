@@ -1,6 +1,6 @@
 // @author Borry Thomas, Titeca Robbe
 // @date 2024-03-11
-import { writeFile, readFile } from 'node:fs/promises';
+import { writeFile, readFile, access, rename } from 'node:fs/promises';
 
 import { databaseObject } from './database-proto.mjs';
 import type {
@@ -54,18 +54,14 @@ export class Database {
    * Load Database From File
    */
   async load(): Promise<boolean> {
-    let file: Uint8Array;
-
     try {
-      file = await readFile(this.#path);
+      await access(this.#path);
     } catch (error) {
-      // No File At Path
       await this.commit();
-      file = await readFile(this.#path);
     }
+    const file = await readFile(this.#path);
 
     const contents: unknown = decode(file);
-
     const parsed = databaseObject.safeParse(contents);
     if (!parsed.success) {
       console.error(parsed.error);
@@ -306,7 +302,8 @@ export class Database {
    */
   async commit() {
     // Write Table To File
-    await writeFile(this.#path, this.encodeCbor());
+    await writeFile(this.#path + '.tmp', this.encodeCbor());
+    await rename(this.#path + '.tmp', this.#path);
   }
 
   async reset() {
@@ -327,7 +324,7 @@ export class Database {
     this.#reversedTables.set('reversedMessagesSentBy', new Table<MessageSentByField>('reversedMessagesSentBy'));
     this.#reversedTables.set('reversedUserIDToEmail', new Table<UserIDToEmailField>('reversedUserIDToEmail'));
     // Write Table To File
-    await writeFile(this.#path, this.encodeCbor());
+    await this.commit();
   }
 
   /**
