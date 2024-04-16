@@ -7,17 +7,7 @@ import { RelationUserIDToEmail } from './relation-userIDToEmail.mjs';
 
 export type KeyType = Snowflake | string;
 export type ValueType = Snowflake | string | number | Date | boolean;
-export type TableField =
-  | 'users'
-  | 'textMessages'
-  | 'fileMessages'
-  | 'userInChannels'
-  | 'bans'
-  | 'joinRequests'
-  | 'messagesSentIn'
-  | 'messagesSentBy'
-  | 'userIDToEmail'
-  | 'channels';
+export type TableField = keyof z.infer<typeof databaseObject>;
 
 export type ReversableTableField =
   | 'reversedUserInChannels'
@@ -27,30 +17,24 @@ export type ReversableTableField =
   | 'reversedMessagesSentBy'
   | 'reversedUserIDToEmail';
 
-export type UserField =
-  | 'userID'
-  | 'email'
-  | 'username'
-  | 'selfDestructAtUtcTimestamp'
-  | 'lastSeenUtcTimestamp'
-  | 'password'
-  | 'notified';
-export type TextMessageField = 'messageID' | 'content' | 'timestamp';
-export type FileMessageField = 'messageID' | 'path' | 'timestamp';
-export type UserInChannelField = 'userID' | 'channelID' | 'moderator';
-export type BannedField = 'userID' | 'channelID';
-export type JoinRequestField = 'userID' | 'channelID';
-export type MessageSentInField = 'channelID' | 'messageID';
-export type MessageSentByField = 'messageID' | 'userID';
-export type UserIDToEmailField = 'userID' | 'email';
-export type ChannelField = 'channelID' | 'displayName';
+export type UserField = keyof z.infer<typeof userObject>;
+
+export type TextMessageField = keyof z.infer<typeof textMessageObject>;
+export type FileMessageField = keyof z.infer<typeof fileMessageObject>;
+export type UserInChannelField = keyof z.infer<typeof userInChannelObject>;
+export type BannedField = keyof z.infer<typeof bannedObject>;
+export type JoinRequestField = keyof z.infer<typeof joinRequestObject>;
+export type MessageSentInField = keyof z.infer<typeof messageSentInObject>;
+export type MessageSentByField = keyof z.infer<typeof messageSentByObject>;
+export type UserIDToEmailField = keyof z.infer<typeof userIDToEmailObject>;
+export type ChannelField = keyof z.infer<typeof channelObject>;
 export type EntryFields =
   | UserField
   | TextMessageField
   | FileMessageField
   | UserInChannelField
   | BannedField
-  | JoinRequestField
+  // | JoinRequestField
   | MessageSentInField
   | MessageSentByField
   | ChannelField
@@ -60,22 +44,22 @@ export const userObject = z.object({
   userID: z.coerce.bigint(),
   email: z.string(),
   username: z.string(),
-  lastSeenUtcTimestamp: z.string().pipe(z.coerce.date()),
+  lastSeenUtcTimestamp: z.number(),
   password: z.string(),
-  selfDestructAtUtcTimestamp: z.string().pipe(z.coerce.date()),
+  selfDestructAtUtcTimestamp: z.number(),
   notified: z.boolean(),
 });
 
 export const textMessageObject = z.object({
   messageID: z.coerce.bigint(),
   content: z.string(),
-  timestamp: z.string().pipe(z.coerce.date()),
+  timestamp: z.number(),
 });
 
 export const fileMessageObject = z.object({
   messageID: z.coerce.bigint(),
   path: z.string(),
-  timestamp: z.string().pipe(z.coerce.date()),
+  timestamp: z.number(),
 });
 
 export const userInChannelObject = z.object({

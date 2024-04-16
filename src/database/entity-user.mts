@@ -92,10 +92,7 @@ export class EntityUser {
     }
     for (const entry of entriesForKey) {
       const lastSeenUtcTimestamp = entry.get('lastSeenUtcTimestamp');
-      if (!(lastSeenUtcTimestamp instanceof Date)) {
-        throw Error('Domain fault');
-      }
-      return lastSeenUtcTimestamp;
+      return new Date(lastSeenUtcTimestamp as number);
     }
     throw Error('No lastSeenUtcTimestamp');
   }
@@ -142,10 +139,7 @@ export class EntityUser {
     }
     for (const entry of entriesForKey) {
       const selfDestructAtUtcTimestamp = entry.get('selfDestructAtUtcTimestamp');
-      if (!(selfDestructAtUtcTimestamp instanceof Date)) {
-        throw Error('Domain fault');
-      }
-      return new Date(selfDestructAtUtcTimestamp);
+      return new Date(selfDestructAtUtcTimestamp as number);
     }
     throw Error('No selfDestructAtUtcTimestamp');
   }
@@ -196,9 +190,9 @@ export class EntityUser {
     values.set('userID', userID);
     values.set('email', email);
     values.set('username', username);
-    values.set('lastSeenUtcTimestamp', lastSeenUtcTimestamp);
+    values.set('lastSeenUtcTimestamp', lastSeenUtcTimestamp.getTime());
     values.set('password', hashedPass);
-    values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp);
+    values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getTime());
     values.set('notified', notified);
     const entry = new Entry<UserField>(values);
 
@@ -227,9 +221,9 @@ export class EntityUser {
     values.set('userID', userID);
     values.set('email', email);
     values.set('username', username);
-    values.set('lastSeenUtcTimestamp', lastSeenUtcTimestamp);
+    values.set('lastSeenUtcTimestamp', lastSeenUtcTimestamp.getTime());
     values.set('password', hashedPass);
-    values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp);
+    values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getTime());
     values.set('notified', notified);
     const entry = new Entry<UserField>(values);
 
@@ -274,7 +268,7 @@ export class EntityUser {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('lastSeenUtcTimestamp', lastSeenUtcTimestamp);
+      entry.update('lastSeenUtcTimestamp', lastSeenUtcTimestamp.getTime());
     }
     return true;
   }
@@ -299,7 +293,7 @@ export class EntityUser {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp);
+      entry.update('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getDate());
     }
     return true;
   }

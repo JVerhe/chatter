@@ -20,6 +20,8 @@ import type {
   UserIDToEmailField,
 } from './database-proto.mjs';
 
+import { decode, encode } from 'cborg';
+
 import { Table } from './table.mjs';
 import { Entry } from './entry.mjs';
 
@@ -52,17 +54,17 @@ export class Database {
    * Load Database From File
    */
   async load(): Promise<boolean> {
-    let file: string = '';
+    let file: Uint8Array;
 
     try {
-      file = await readFile(this.#path, 'utf-8');
+      file = await readFile(this.#path);
     } catch (error) {
       // No File At Path
       await this.commit();
-      file = await readFile(this.#path, 'utf-8');
+      file = await readFile(this.#path);
     }
 
-    const contents: unknown = JSON.parse(file);
+    const contents: unknown = decode(file);
 
     const parsed = databaseObject.safeParse(contents);
     if (!parsed.success) {
@@ -304,7 +306,7 @@ export class Database {
    */
   async commit() {
     // Write Table To File
-    await writeFile(this.#path, this.toString());
+    await writeFile(this.#path, this.encodeCbor());
   }
 
   async reset() {
@@ -325,7 +327,7 @@ export class Database {
     this.#reversedTables.set('reversedMessagesSentBy', new Table<MessageSentByField>('reversedMessagesSentBy'));
     this.#reversedTables.set('reversedUserIDToEmail', new Table<UserIDToEmailField>('reversedUserIDToEmail'));
     // Write Table To File
-    await writeFile(this.#path, this.toString());
+    await writeFile(this.#path, this.encodeCbor());
   }
 
   /**
@@ -339,8 +341,18 @@ export class Database {
   /**
    * Convert to string
    */
-  toString(): string {
-    const object = Object.fromEntries(this.#tables.entries());
-    return JSON.stringify(object, (key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value));
+  encodeCbor(): Uint8Array {
+    const object = Object.fromEntries(
+      map(this.#tables.entries(), ([name, value]) => {
+        return [name, value.toJSON()];
+      }),
+    );
+    return encode(object);
+  }
+}
+
+function* map<A, B>(iter: Iterable<A>, fn: (val: A) => B): Generator<B> {
+  for (const val of iter) {
+    yield fn(val);
   }
 }

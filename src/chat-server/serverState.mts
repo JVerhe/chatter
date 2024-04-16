@@ -28,7 +28,7 @@ export class ServerState implements ServerStateInterface {
 
   constructor(folderpath: string) {
     this.#folderPath = folderpath;
-    this.#database = new Database(join(folderpath, 'database.json'));
+    this.#database = new Database(join(folderpath, 'database.cbor'));
 
     // Cron
     this.#cronjob = new CronJob('0 0 * * * *', async () => await this.tick());
