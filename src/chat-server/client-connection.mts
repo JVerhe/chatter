@@ -55,6 +55,8 @@ import Debug from 'debug';
 //import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { type Snowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
+import { fail } from 'node:assert';
+import { channel } from 'node:diagnostics_channel';
 
 const debug = Debug('chatter:ClientConnection');
 
@@ -283,7 +285,10 @@ export class ClientConnection {
     if (this.currentUserID !== null) {
       return failure('Already logged in.');
     }
-    const user_id: Snowflake = await this.server.db.getUserByEmail(req.email);
+    const user_id = await this.server.db.getUserByEmail(req.email);
+
+    if (user_id === undefined) return failure('Adding of user failed');
+
     if (user_id === 0n) {
       return failure('Unknown user');
     }
@@ -425,6 +430,8 @@ export class ClientConnection {
     // } else {
     // const newID = generateSnowflake();
     const channel_id = await this.server.db.addChannel(req.displayname);
+
+    if (channel_id === undefined) return failure('Adding of channel failed');
     await this.server.db.addUserToChannel(this.currentUserID, channel_id);
     await this.server.db.addModeratorToChannel(this.currentUserID, channel_id); //the creator of a channel is always a moderator
     // await this.server.db.setActiveChannel(this.currentUserID, newID);
@@ -652,18 +659,33 @@ export class ClientConnection {
     for (const i of messages.reverse()) {
       if (await this.server.db.isTextMessage(i)) {
         // Text Message
+        const sender = await this.server.db.getSender(i);
+        if (sender === undefined) {
+          debug('Fetching of sender failed');
+          return;
+        }
+        const content = await this.server.db.getContent(i);
+        if (content === undefined) {
+          debug('Fetching of content failed');
+          return;
+        }
         this.sendNotification('newMessage', {
-          author: (await this.server.db.getUsername(await this.server.db.getSender(i))) || 'deleted',
+          author: (await this.server.db.getUsername(sender)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
           author_id: Number(this.currentUserID),
           channel_name: channelname,
           channel_id: channelID,
-          contents: await this.server.db.getContent(i),
+          contents: content,
         });
       } else if (await this.server.db.isFileMessage(i)) {
         // File Message
+        const sender = await this.server.db.getSender(i);
+        if (sender === undefined) {
+          debug('Fetching of sender failed');
+          return;
+        }
         this.sendNotification('newFileMessage', {
-          author: (await this.server.db.getUsername(await this.server.db.getSender(i))) || 'deleted',
+          author: (await this.server.db.getUsername(sender)) || 'deleted',
           // deleted should not be selected, as the getUsername now returns Deleted User
           author_id: Number(this.currentUserID),
           channel_id: channelID,
@@ -747,6 +769,9 @@ export class ClientConnection {
       }
       case false: {
         return failure('Channel not alive');
+      }
+      case undefined: {
+        return failure('Fetching of channel failed');
       }
     }
   }
@@ -1041,39 +1066,44 @@ export class ClientConnection {
       search_type = 'around';
       search_id = req.around;
     }
-    const messages: Snowflake[] = await this.server.db.messageLookup(
-      req.channel_id,
-      req.amount,
-      search_type,
-      search_id,
-    );
+    const messages = await this.server.db.messageLookup(req.channel_id, req.amount, search_type, search_id);
+    if (messages === undefined) return failure('fetching of messages failed');
     const looked_up_message: LookupMessageResult = [];
     for (const msg of messages) {
-      const nick = await this.server.db.getUsername(await this.server.db.getSender(msg));
+      const sender = await this.server.db.getSender(msg);
+      if (sender === undefined) return failure('Fetching of sender failed');
+      const nick = await this.server.db.getUsername(sender);
       if (typeof nick === 'undefined') {
         throw 'this should not happen!';
       }
+
+      const channelID = await this.server.db.getChannelOfMessage(msg);
+      if (channelID === undefined) return failure('Fetching of channel failed');
+      const date = await this.server.db.getTimestamp(msg);
+      if (date === undefined) return failure('Fetching of date failed');
       if (await this.server.db.isTextMessage(msg)) {
-        const date = await this.server.db.getTimestamp(msg);
+        const text = await this.server.db.getContent(msg);
+        if (text === undefined) return failure('Fetching of content failed');
         const pmsg: ProtoTextMessage = {
-          channelID: await this.server.db.getChannelOfMessage(msg),
+          channelID: channelID,
           id: msg,
           message_type: 'TextMessage',
           sendAtUtcTimestamp: date.getTime(),
-          senderID: await this.server.db.getSender(msg),
-          text: await this.server.db.getContent(msg),
+          senderID: sender,
+          text: text,
           senderNick: nick,
         };
         looked_up_message.push(pmsg);
       } else if (await this.server.db.isFileMessage(msg)) {
-        const date = await this.server.db.getTimestamp(msg);
+        const path = await this.server.db.getFilepath(msg);
+        if (path === undefined) return failure('Fetching of path failed');
         const pmsg: ProtoFileMessage = {
-          channelID: await this.server.db.getChannelOfMessage(msg),
+          channelID: channelID,
           id: msg,
           message_type: 'FileMessage',
           sendAtUtcTimestamp: date.getTime(),
-          senderID: await this.server.db.getSender(msg),
-          path: await this.server.db.getFilepath(msg),
+          senderID: sender,
+          path: path,
           senderNick: nick,
         };
         looked_up_message.push(pmsg);
@@ -1183,12 +1213,9 @@ export class ClientConnection {
     }
     // const fileChannelNr = fileAsMessage._channelID;
     // const userChannelId = req.channel_id; //await this.server.db.getActiveChannel(req.email); // wat als active channel null is? kan dan niet vergeleken worden
-    if (
-      !(await this.server.db.hasPermission(
-        this.currentUserID,
-        await this.server.db.getChannelOfMessage(req.message_id),
-      ))
-    ) {
+    const channel = await this.server.db.getChannelOfMessage(req.message_id);
+    if (channel === undefined) return failure('Fetching of channel failed');
+    if (!(await this.server.db.hasPermission(this.currentUserID, channel))) {
       return failure('No permission');
     }
     const message = await this.server.db.getFileFromDatabase(req.message_id);
@@ -1257,12 +1284,9 @@ export class ClientConnection {
 
   async verifyLeaveAdminTransfer(channelID: Snowflake) {
     if (this.currentUserID === null) return;
-
-    if (
-      !(await this.server.db.getChannelModerators(channelID)).has(this.currentUserID) &&
-      (await this.server.db.getChannelModerators(channelID)).size > 1
-    )
-      return;
+    const moderators = await this.server.db.getChannelModerators(channelID);
+    if (moderators === undefined) return;
+    if (!moderators.has(this.currentUserID) && moderators.size > 1) return;
 
     // Transfer Admin
     await this.transferAdmin(channelID);
@@ -1276,13 +1300,12 @@ export class ClientConnection {
     if (this.currentUserID === null) return;
 
     const channelIDs = await this.server.db.getChannelsOf(this.currentUserID);
+    if (channelIDs === undefined) return;
 
     for (const i of channelIDs) {
-      if (
-        (await this.server.db.getChannelModerators(i)).has(this.currentUserID) &&
-        (await this.server.db.getChannelModerators(i)).size === 1
-      )
-        await this.transferAdmin(i);
+      const moderators = await this.server.db.getChannelModerators(i);
+      if (moderators === undefined) return;
+      if (moderators.has(this.currentUserID) && moderators.size === 1) await this.transferAdmin(i);
     }
   }
 
@@ -1298,11 +1321,10 @@ export class ClientConnection {
       for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
     } else {
       for (const i of messages.reverse()) {
-        if (
-          (await this.server.db.getSender(i)) !== this.currentUserID &&
-          participants.has(await this.server.db.getSender(i))
-        ) {
-          await this.server.db.addModeratorToChannel(await this.server.db.getSender(i), channelID);
+        const sender = await this.server.db.getSender(i);
+        if (sender === undefined) return;
+        if ((await this.server.db.getSender(i)) !== this.currentUserID && participants.has(sender)) {
+          await this.server.db.addModeratorToChannel(sender, channelID);
           return;
         }
       }
@@ -1346,6 +1368,7 @@ export class ClientConnection {
       const possibleChannelIDs = global
         ? await this.server.db.getAllChannels()
         : (await this.server.db.getPermissions(this.currentUserID))!;
+      if (possibleChannelIDs === undefined) return new Set<Snowflake>();
       const matchingChannels: Set<Snowflake> = new Set();
       for (const channelID of possibleChannelIDs) {
         if (identifier === (await this.server.db.getChannelDisplay(channelID))) {
@@ -1387,7 +1410,9 @@ export class ClientConnection {
     // A valid Email should contain an @
     // Emails are UNIQUE
     if (mailorname.includes('@')) {
-      snowflakeID = await this.server.db.getUserByEmail(mailorname);
+      const user = await this.server.db.getUserByEmail(mailorname);
+      if (user === undefined) return new Set<Snowflake>();
+      snowflakeID = user;
       if (snowflakeID !== 0n && (in_channel === undefined || in_channel.has(snowflakeID))) {
         return new Set([snowflakeID]);
       }
