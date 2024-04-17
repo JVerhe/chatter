@@ -6,7 +6,9 @@ import { ChatServer } from './chat-server.mjs';
 // Returns a tuple, which contains an array with channelnames and an array with the accompanying number of messages in the channel
 export async function getChannelInformationOfUser(server: ChatServer, email: Snowflake): Promise<[string[], number[]]> {
   if (!(await server.db.userExists(email))) throw new Error("User doesn't exist");
-  const userChannelsIDs = Array.from(await server.db.getChannelsOf(email));
+  const setUserChannelsIDs = await server.db.getChannelsOf(email);
+  if (setUserChannelsIDs === undefined) throw new Error('Fetching of channels failed');
+  const userChannelsIDs = Array.from(setUserChannelsIDs);
   const channelnames = new Array<string>(userChannelsIDs.length);
   const numberOfMessagesInChannel = new Array<number>(userChannelsIDs.length);
   for (let i = 0; i < userChannelsIDs.length; i++) {

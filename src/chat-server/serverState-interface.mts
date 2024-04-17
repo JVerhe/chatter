@@ -3,6 +3,7 @@
 import type { Snowflake } from '../protocol/common.mjs';
 
 export interface ServerStateInterface {
+  //
   //   ██████    ██████    ██      ██   ██      ██  ██████████
   // ██        ██      ██  ██      ██   ████    ██      ██
   // ██        ██      ██  ██      ██   ██  ██  ██      ██
@@ -11,34 +12,34 @@ export interface ServerStateInterface {
   //
 
   /**
-   * Returns a set of all Channel IDs
+   * Returns a set of all Channel IDs OR undefined if the function fails
    */
-  getAllChannels(): Promise<Set<Snowflake>>;
+  getAllChannels(): Promise<Set<Snowflake> | undefined>;
 
   /**
-   * Returns the amount of USERS
+   * Returns the amount of USERS OR undefined if the function fails
    */
-  getUsersCount(): Promise<number>;
+  getUsersCount(): Promise<number | undefined>;
 
   /**
-   * Returns the amount of all MESSAGES
+   * Returns the amount of all MESSAGES OR undefined if the function fails
    */
-  getMessagesCount(): Promise<number>;
+  getMessagesCount(): Promise<number | undefined>;
 
   /**
-   * Returns the amount of TEXT-MESSAGES
+   * Returns the amount of TEXT-MESSAGES OR undefined if the function fails
    */
-  getTextMessagesCount(): Promise<number>;
+  getTextMessagesCount(): Promise<number | undefined>;
 
   /**
-   * Returns the amount of FILE-MESSAGES
+   * Returns the amount of FILE-MESSAGES OR undefined if the function fails
    */
-  getFileMessagesCount(): Promise<number>;
+  getFileMessagesCount(): Promise<number | undefined>;
 
   /**
-   * Returns the amount of CHANNELS
+   * Returns the amount of CHANNELS OR undefined if the function fails
    */
-  getChannelsCount(): Promise<number>;
+  getChannelsCount(): Promise<number | undefined>;
 
   /**
    * This function TICK allows the Database to update its current data
@@ -58,9 +59,9 @@ export interface ServerStateInterface {
    * @param email The email of the USER
    * @param hashedPass The hashed Password of the USER
    * @param expirationTime The amount of DAYS before the USER should be deleted
-   * @returns The newly created USER ID, as a SNOWFLAKE ID
+   * @returns The newly created USER ID, as a SNOWFLAKE ID OR undefined if the function fails
    */
-  addUser(username: string, email: string, hashedPass: string, expirationTime: number): Promise<Snowflake>;
+  addUser(username: string, email: string, hashedPass: string, expirationTime: number): Promise<Snowflake | undefined>;
 
   /**
    * Removes a USER from the Database, all traces of the USER included
@@ -75,59 +76,68 @@ export interface ServerStateInterface {
   /**
    * Checks if a certain USER is in the Database
    * @param userID The USER ID of the USER [KEY]
-   * @returns TRUE is the USER exists in the Database, else FALSE
+   * @returns TRUE is the USER exists in the Database, else FALSE OR undefined if the function fails
    */
-  userExists(userID: Snowflake): Promise<boolean>;
+  userExists(userID: Snowflake): Promise<boolean | undefined>;
 
   /**
    * Get the user ID, given the email of the user
    * @param email The email of the USER (unique)
-   * @returns The USER ID of the user
+   * @returns The USER ID of the user OR undefined if the function fails
    */
-  getUserByEmail(email: string): Promise<Snowflake>;
+  getUserByEmail(email: string): Promise<Snowflake | undefined>;
 
   /**
    * Returns the Username of a USER, 'deleted-user' if the user doesn't exist anymore
    * @param userID The USER ID of the USER [KEY]
-   * @returns The username of the USER, or 'deleted-user'
+   * @returns The username of the USER, or 'deleted-user' OR undefined if the function fails
    */
-  getUsername(userID: Snowflake): Promise<string>;
+  getUsername(userID: Snowflake): Promise<string | undefined>;
 
   /**
    * Returns the Hashed Password of a certain USER
    * @param userID The USER ID of the USER [KEY]
-   * @returns The hashed Password if the USER exists
+   * @returns The hashed Password if the USER exists OR undefined if the function fails
    */
-  getHashedPass(userID: Snowflake): Promise<string>;
+  getHashedPass(userID: Snowflake): Promise<string | undefined>;
 
   /**
    * Returns a set of the CHANNEL IDs where the USER has access to.
    * @param userID The USER ID of the USER [KEY]
-   * @returns The Set of CHANNEL IDs where the USER has access to
+   * @returns The Set of CHANNEL IDs where the USER has access to OR undefined if the function fails
    */
-  getPermissions(userID: Snowflake): Promise<Set<Snowflake>>;
+  getPermissions(userID: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
    * Checks if the USER has permission to be in the CHANNEL
    * The USER and CHANNEL should exist.
    * @param userID The USER ID of the USER [KEY]
    * @param channelID The CHANNEL ID [KEY]
-   * @returns TRUE is the USER has permission to the CHANNEL, else FALSE
+   * @returns TRUE is the USER has permission to the CHANNEL, else FALSE OR undefined if the function fails
    */
-  hasPermission(userID: Snowflake, channelID: Snowflake): Promise<boolean>;
+  hasPermission(userID: Snowflake, channelID: Snowflake): Promise<boolean | undefined>;
 
   /**
    * Checks whether a USER is a moderator in the CHANNEL
    * @param userID The USER ID of the USER [KEY]
-   * @param channelID The CHANNEL ID [KEY]
+   * @param channelID The CHANNEL ID [KEY] OR undefined if the function fails
+   * @returns TRUE if the user is a moderator
    */
-  isModerator(userID: Snowflake, channelID: Snowflake): Promise<boolean>;
+  isModerator(userID: Snowflake, channelID: Snowflake): Promise<boolean | undefined>;
+
+  /**
+   * Returns all the channels in which the user sent a join request
+   * @param userID The USER ID of the USER [KEY]
+   * @returns a set with all the CHANNEL IDs in which the user sent a join request
+   */
+  getJoinRequestsOfUser(userID: Snowflake): Promise<Set<Snowflake> | undefined>;
+
   /**
    * Returns the Last Seen Date of a USER
    * @param userID The USER ID of the USER [KEY]
-   * @returns The Last Seen Date of a USER
+   * @returns The Last Seen Date of a USER OR undefined if the function fails
    */
-  getLastSeenDate(userID: Snowflake): Promise<Date>;
+  getLastSeenDate(userID: Snowflake): Promise<Date | undefined>;
 
   /**
    * updates the Last Seen Date of a User
@@ -148,9 +158,9 @@ export interface ServerStateInterface {
   /**
    * Returns the Termination Date of a User
    * @param userID The userID of the User [KEY]
-   * @returns The Termination Date of a User
+   * @returns The Termination Date of a User OR undefined if the function fails
    */
-  getTerminationDate(userID: Snowflake): Promise<Date>;
+  getTerminationDate(userID: Snowflake): Promise<Date | undefined>;
 
   /**
    * Changes the Termination Date of a User
@@ -161,17 +171,24 @@ export interface ServerStateInterface {
   setTerminationDate(userID: Snowflake, extra_days: number): Promise<boolean>;
 
   /**
+   * Checks wether a user is notified or not
+   * @param userID The userID of the User [KEY]
+   * @return TRUE if the user is notified OR undefined if the function fails
+   */
+  isNotified(userID: Snowflake): Promise<boolean | undefined>;
+
+  /**
    * Gets the channels of a USER. The USER ID [KEY] should be unique.
    * @param userID The USER ID of the USER [KEY]
-   * @returns a set of all CHANNEL IDs in which a USER participates
+   * @returns a set of all CHANNEL IDs in which a USER participates OR undefined if the function fails
    */
-  getChannelsOf(userID: Snowflake): Promise<Set<Snowflake>>;
+  getChannelsOf(userID: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
    * Deletes all Users whose Termination Date has passed. This function is called in the tick function as well.
    * @returns The set of all the emails [KEY] of all the deleted Users
    */
-  verifyUsers(): Promise<Set<string>>;
+  verifyUsers(): Promise<Set<string> | undefined>;
 
   //   ██████ ██   ██  █████  ███    ██ ███    ██ ███████ ██
   //  ██      ██   ██ ██   ██ ████   ██ ████   ██ ██      ██
@@ -182,9 +199,9 @@ export interface ServerStateInterface {
   /**
    * Creates a new Channel in the Database. The Channel does not contain any users or messages yet.
    * @param channelName The Display-name of the Channel
-   * @returns The CHANNEL ID, as a SNOWFLAKE ID
+   * @returns The CHANNEL ID, as a SNOWFLAKE ID OR undefined if the function fails
    */
-  addChannel(channelName: string): Promise<Snowflake>;
+  addChannel(channelName: string): Promise<Snowflake | undefined>;
 
   /**
    * Removes a certain channel from the Database
@@ -196,16 +213,16 @@ export interface ServerStateInterface {
   /**
    * Checks if a certain channel ID exists in the Database
    * @param channelID The Channel ID [KEY]
-   * @returns TRUE if the Channel exists, else FALSE
+   * @returns TRUE if the Channel exists, else FALSE OR undefined if the function fails
    */
-  channelExists(channelID: Snowflake): Promise<boolean>;
+  channelExists(channelID: Snowflake): Promise<boolean | undefined>;
 
   /**
    * Returns the channel name of the given Channel
    * @param channelID The Channel ID [KEY]
-   * @returns The channel name
+   * @returns The channel name OR undefined if the function fails
    */
-  getChannelDisplay(channelID: Snowflake): Promise<string>;
+  getChannelDisplay(channelID: Snowflake): Promise<string | undefined>;
 
   /**
    * Changes the Display name of a certain Channel. The Channel should exist
@@ -218,42 +235,42 @@ export interface ServerStateInterface {
   /**
    * Returns the amount of Users in the given Channel
    * @param channelID  The Channel ID [KEY]
-   * @returns The amount of Users in the Channel
+   * @returns The amount of Users in the Channel OR undefined if the function fails
    */
-  getChannelUserCount(channelID: Snowflake): Promise<number>;
+  getChannelUserCount(channelID: Snowflake): Promise<number | undefined>;
 
   /**
    * Returns the amount of Messages in the given Channel
    * @param channelID The Channel ID [KEY]
-   * @returns The amount of Messages in the Channel
+   * @returns The amount of Messages in the Channel OR undefined if the function fails
    */
-  getChannelMessageCount(channelID: Snowflake): Promise<number>;
+  getChannelMessageCount(channelID: Snowflake): Promise<number | undefined>;
 
   /**
    * Returns the moderators of the given Channel
    * @param channelID The Channel ID [KEY]
-   * @returns The Set of moderators
+   * @returns The Set of moderators OR undefined if the function fails
    */
-  getChannelModerators(channelID: Snowflake): Promise<Set<Snowflake>>;
+  getChannelModerators(channelID: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
    * Returns the bans in the given Channel
    * @param channelID The ChannelID [KEY]
-   * @returns The Set of banned users of the given channel
+   * @returns The Set of banned users of the given channel OR undefined if the function fails
    */
-  getChannelBannedUsers(channelID: Snowflake): Promise<Set<Snowflake>>;
+  getChannelBannedUsers(channelID: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
    * Returns a set of all the USER IDs who have access to this Channel
    * @param channelID The Channel ID [KEY]
-   * @returns The set of privileged Users
+   * @returns The set of privileged Users OR undefined if the function fails
    */
-  getChannelParticipants(channelID: Snowflake): Promise<Set<Snowflake>>;
+  getChannelParticipants(channelID: Snowflake): Promise<Set<Snowflake> | undefined>;
 
   /**
    * Returns a set of all the USER IDs who have issued a join request to this Channel
    * @param channelID The Channel ID [KEY]
-   * @returns The set of joinRequests, or UNDEFINED when failed
+   * @returns The set of joinRequests, or UNDEFINED when failed OR undefined if the function fails
    */
   getChannelJoinRequests(channelID: Snowflake): Promise<Set<Snowflake> | undefined>;
 
@@ -262,17 +279,17 @@ export interface ServerStateInterface {
    * If k is bigger than the amount of messages, a shorter array shall be returned!
    * @param channelID The Channel ID [KEY]
    * @param amount [OPTIONAL] The K most recent messages, or ALL if not set
-   * @returns An array of Messages sent in this Channel, with [0] the most recent, until [k-1] (if set)
+   * @returns An array of Messages sent in this Channel, with [0] the most recent, until [k-1] (if set) OR undefined if the function fails
    */
-  getChannelMessages(channelID: Snowflake, amount?: number): Promise<Snowflake[]>;
+  getChannelMessages(channelID: Snowflake, amount?: number): Promise<Snowflake[] | undefined>;
 
   /**
    * Checks if a join request from a user exists in a channel
    * @param channelID The CHANNEL ID of the Channel
    * @param userID The USER ID of the user
-   * @returns TRUE if it contains the join request, else FALSE
+   * @returns TRUE if it contains the join request, else FALSE OR undefined if the function fails
    */
-  hasJoinRequest(userID: Snowflake, channelID: Snowflake): Promise<boolean>;
+  hasJoinRequest(userID: Snowflake, channelID: Snowflake): Promise<boolean | undefined>;
 
   /**
    * Add a Join Request from a user to a channel
@@ -357,23 +374,23 @@ export interface ServerStateInterface {
   /**
    * Checks wether a SNOWFLAKE ID relates to a message or not
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns TRUE if the message exists
+   * @returns TRUE if the message exists OR undefined if the function fails
    */
-  messageExists(messageID: Snowflake, commit?: boolean): Promise<boolean>;
+  messageExists(messageID: Snowflake, commit?: boolean): Promise<boolean | undefined>;
 
   /**
    * Checks wether a SNOWFLAKE ID is a text message or not
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns TRUE if it is a Text Messsage
+   * @returns TRUE if it is a Text Messsage OR undefined if the function fails
    */
-  isTextMessage(messageID: Snowflake): Promise<boolean>;
+  isTextMessage(messageID: Snowflake): Promise<boolean | undefined>;
 
   /**
    * Checks wether a SNOWFLAKE ID is a file message or not
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns TRUE if it is a file Messsage
+   * @returns TRUE if it is a file Messsage OR undefined if the function fails
    */
-  isFileMessage(messageID: Snowflake): Promise<boolean>;
+  isFileMessage(messageID: Snowflake): Promise<boolean | undefined>;
 
   /**
    * Stores a Message in the Database
@@ -381,9 +398,9 @@ export interface ServerStateInterface {
    * @param userID The ID of the User who sent the message [KEY]
    * @param channelID The ID of the channel wherein the message was sent [KEY]
    * @param text The content of the message
-   * @returns Returns the ID of the new message
+   * @returns Returns the ID of the new message OR undefined if the function fails
    */
-  sendTextMessage(userID: Snowflake, channelID: Snowflake, text: string): Promise<Snowflake>;
+  sendTextMessage(userID: Snowflake, channelID: Snowflake, text: string): Promise<Snowflake | undefined>;
 
   /**
    * Stores a File in the Database
@@ -395,7 +412,7 @@ export interface ServerStateInterface {
    * @param freqtable The frequency table used for the Huffman encoding
    * @param fileName The original name of the file, given by the User
    * @param path [OPTIONAL] The location where to save the file
-   * @returns Returns the ID of the new message
+   * @returns Returns the ID of the new message OR undefined if the function fails
    */
   sendFileMessage(
     userID: Snowflake,
@@ -405,7 +422,7 @@ export interface ServerStateInterface {
     freqtable: [string, number][],
     fileName: string,
     path?: string,
-  ): Promise<Snowflake>;
+  ): Promise<Snowflake | undefined>;
 
   /**
    * Returns the k message(s) in a channel that were sent relative to a message ID, give a specific search type
@@ -413,53 +430,61 @@ export interface ServerStateInterface {
    * @param amount The amount of messages
    * @param searchType The way of searching: before, after or around. If undefined, it will return the most recent messages
    * @param searchID The message that leads to a value so search around. If undefined, it will return the most recent messages
-   * @returns A Message-array with length K (or shorter) if a valid Message was found, or an empty array otherwise
+   * @returns A Message-array with length K (or shorter) if a valid Message was found, or an empty array otherwise OR undefined if the function fails
    */
   messageLookup(
     channelID: Snowflake,
     amount: number,
     searchType?: 'before' | 'after' | 'around',
     searchID?: Snowflake,
-  ): Promise<Snowflake[]>;
+  ): Promise<Snowflake[] | undefined>;
 
   /**
    * Returns the Encoded File-content en the Frequency Table used in the Huffman Encoding
    * @param messageID The Message ID of the File Message
-   * @returns An Array with the int8-encoded-content, the bit-array-length, the used frequency-table and the file name*/
-  getFileFromDatabase(messageID: Snowflake): Promise<[Uint8Array, number, [string, number][], string]>;
+   * @returns An Array with the int8-encoded-content, the bit-array-length, the used frequency-table and the file name OR undefined if the function fails
+   */
+  getFileFromDatabase(messageID: Snowflake): Promise<[Uint8Array, number, [string, number][], string] | undefined>;
 
   /**
    * Returns the sender of a message
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns A USER ID of the sender of the message or 0n if the user doesn't exist anymore.
+   * @returns A USER ID of the sender of the message or 0n if the user doesn't exist anymore OR undefined if the function fails
    */
-  getSender(messageID: Snowflake): Promise<Snowflake>;
+  getSender(messageID: Snowflake): Promise<Snowflake | undefined>;
 
   /**
    * Returns the content of a message
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns The content of the message
+   * @returns The content of the message OR undefined if the function fails
    */
-  getContent(messageID: Snowflake): Promise<string>;
+  getContent(messageID: Snowflake): Promise<string | undefined>;
 
   /**
    * Returns the CHANNEL ID of a message as a SNOWFLAKE ID
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns The CHANNEL ID of the message
+   * @returns The CHANNEL ID of the message OR undefined if the function fails
    */
-  getChannelOfMessage(messageID: Snowflake): Promise<Snowflake>;
+  getChannelOfMessage(messageID: Snowflake): Promise<Snowflake | undefined>;
 
   /**
    * Returns the timestamp of a message
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns The time stamp of the message in Date format
+   * @returns The time stamp of the message in Date format OR undefined if the function fails
    */
-  getTimestamp(messageID: Snowflake): Promise<Date>;
+  getTimestamp(messageID: Snowflake): Promise<Date | undefined>;
 
   /**
    * Returns the filepath of a file message
    * @param messageID The MESSAGE ID of the MESSAGE
-   * @returns The filepath of the message as a string
+   * @returns The filepath of the message as a string OR undefined if the function fails
    */
-  getFilepath(messageID: Snowflake): Promise<string>;
+  getFilepath(messageID: Snowflake): Promise<string | undefined>;
+
+  /**
+   * Removes a message
+   * @param messageID  The MESSAGE ID of the MESSAGE
+   * @returns TRUE if the message is removed correctly
+   */
+  removeMessage(messageID: Snowflake): Promise<boolean>;
 }
