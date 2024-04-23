@@ -16,6 +16,7 @@ import {
 } from '../ui-tools/visualization.mjs';
 import type { ServerConnection } from './server-connection.mjs';
 import { returnFromMainToStart } from '../ui-tools/start-screen.mjs';
+import { updateCurrentChannelParticipants } from '../ui-tools/main-screen.mjs';
 
 //const mutedChannels: Set<bigint> = new Set<bigint>();
 //const mutedUsers: Set<number> = new Set<number>();
@@ -121,6 +122,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           const resp = await conn.createChannel(channel_name);
           if (resp.status === 'success') {
             printServerResponse(printCreatedChannel(channel_name, resp.response.channel_id));
+            await updateCurrentChannelParticipants(conn);
           } else {
             printServerResponse('> Failed to create a channel');
           }
@@ -256,6 +258,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           const resp = await conn.channelLeave();
           if (resp.status === 'success') {
             printServerResponse('> Left channel successfully');
+            await updateCurrentChannelParticipants(conn);
           } else if (resp.status === 'failed') {
             if (resp.pretty_error === 'Login required') {
               printServerResponse('> Failed to leave channel, please login first');
@@ -276,6 +279,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           const channel_identifier = user_input[1]!;
           const resp = await conn.channelSwitch(channel_identifier);
           if (resp.status === 'success') {
+            await updateCurrentChannelParticipants(conn);
             // printServerResponse('> Switched channel');
           } else if (resp.status === 'failed') {
             if (resp.pretty_error === 'Login required') {
@@ -378,6 +382,8 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
             ];
             data_array.push(data);
           }
+          await updateCurrentChannelParticipants(conn);
+
           if (user_input.length > 1 && user_input[user_input.length - 1]!.startsWith('--')) {
             // --f Flag for Fancy display with IDs
             // --b Flag for display of Banned Users

@@ -45,7 +45,8 @@ export function getPrintInColorStyleFormat(
 ): string {
   const selectedColor = colors.get(color) || colors.get('reset');
   const selectedStyle = styles.get(style) || styles.get('reset');
-  const selectedBackground = backgroundColors.get(background) || backgroundColors.get('reset');
+  const selectedBackground = '\u001b[40m';
+  // const selectedBackground = backgroundColors.get(background) || backgroundColors.get('reset');
 
-  return `${selectedColor}${selectedStyle}${selectedBackground}${text}${colors.get('reset')}`;
+  return `${selectedColor}${selectedStyle}${text}${colors.get('reset')}`;
 }

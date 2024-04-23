@@ -331,7 +331,7 @@ export function printReceivedFileMessage(
     hours +
     ':' +
     minutes +
-    ' ' +
+    ' \n' +
     'New file from ' +
     // getPrintInColorStyleFormat(channelName, color) +
     // ' ' +
