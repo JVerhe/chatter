@@ -324,9 +324,7 @@ export class ClientConnection {
     }
     const user_id = await this.server.db.getUserByEmail(req.email);
 
-    if (user_id === undefined) return failure('Adding of user failed');
-
-    if (user_id === 0n) {
+    if (user_id === undefined) {
       return failure('Unknown user');
     }
     const publicKey = await this.server.db.getPublicKey(user_id);
@@ -1157,7 +1155,7 @@ export class ClientConnection {
       return failure('Already logged in');
     }
     try {
-      const userExists = (await this.server.db.getUserByEmail(req.email)) !== 0n;
+      const userExists = (await this.server.db.getUserByEmail(req.email)) !== undefined;
       if (userExists) {
         return failure('Email already registered');
       }
