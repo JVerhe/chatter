@@ -195,7 +195,7 @@ export class ServerState {
       if (commitAndLoad) {
         await this.#database.load();
       }
-      if (!RelationUserIDToEmail.existEmail(this.#database, email)) return 0n;
+      if (!RelationUserIDToEmail.existEmail(this.#database, email)) return undefined;
       return RelationUserIDToEmail.getUserID(this.#database, email);
     } catch (error) {
       console.error(error);
