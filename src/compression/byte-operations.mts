@@ -1,12 +1,16 @@
-// @author Thomas Borry
+// @author Thomas Borry, Kobus Michielsen
 // 2023-11-18
 
+import { array } from 'zod';
 import { getBit, setBit } from './bit-operations.mjs';
 import { binaryToDecimal } from './conversion-operations.mjs';
+import { uint8array } from '../protocol/proto.mjs';
 
-/*
- * This function modifies an input dataArray so that the bits of the array are similar to the input bits.
+/**
+ * This function MODIFIES an input dataArray so that the bits of the array are similar to the input bits.
+ * @param bits an array with ones and zeros representing bits
  */
+
 export function modifyBytes(bits: number[], dataArray: Uint8Array) {
   const byteLength = 8;
   for (let i = 0; i < bits.length; i++) {
@@ -16,8 +20,9 @@ export function modifyBytes(bits: number[], dataArray: Uint8Array) {
   }
 }
 
-/*
- * This function modifies an input dataArray so that the bits of the array are similar to the input bits.
+/**
+ * This function MODIFIES an input dataArray so that the bits of the array are similar to the input bits.
+ * @param bits string made from '1' and '0'
  */
 export function modifyBytesFromString(bits: string, dataArray: Uint8Array) {
   const byteLength = 8;
@@ -28,19 +33,25 @@ export function modifyBytesFromString(bits: string, dataArray: Uint8Array) {
   }
 }
 
-/*
- * This function modifies an input dataArray so that the bits of the array are similar to the input bits.
+/**
+ * This function CREATES a dataArray so that the bits of the array are similar to the input bits.
+ * @param bits string made from '1' and '0'
+ * @param dataArrayLength the length of the dataArray
  */
-export function modifyBytesFromStringAlt2(bits: string, dataArray: Uint8Array) {
+export function bytesFromStringAlt2(bits: string, dataArrayLength: number): Uint8Array {
   const byteLength = 8;
+  const dataArray = new Uint8Array(dataArrayLength);
   for (let i = 0; i < bits.length; i += byteLength) {
-    dataArray[i] = binaryToDecimal(bits.substring(i, i + byteLength));
+    dataArray[i / byteLength] = binaryToDecimal(bits.substring(i, i + byteLength).padEnd(8, '0'));
   }
   return dataArray;
 }
 
-/*
+/**
  * This function reads the bits of an input dataArray. It reads in total 'bitStreamLength' bits.
+ * @param bitStreamLength the amount of bits read
+ * @param dataArray the dataArray where the info is read from
+ * @returns an array with ones and zeros representing bits
  */
 export function readBytes(bitStreamLength: number, dataArray: Uint8Array): number[] {
   const byteLength = 8;
@@ -57,8 +68,11 @@ export function readBytes(bitStreamLength: number, dataArray: Uint8Array): numbe
   return bitStream;
 }
 
-/*
+/**
  * This function reads the bits of an input dataArray. It reads in total 'bitStreamLength' bits.
+ * @param bitStreamLength the amount of bits read
+ * @param dataArray the dataArray where the info is read from
+ * @returns string made from '1' and '0'
  */
 export function readBytesAsString(bitStreamLength: number, dataArray: Uint8Array): string {
   const byteLength = 8;
@@ -74,18 +88,3 @@ export function readBytesAsString(bitStreamLength: number, dataArray: Uint8Array
   bitStream.slice(0, i);
   return bitStream;
 }
-
-/*
-// Bytes worden van rechts naar links uitgelezen
-const byteLength = 8;
-const dataArray = new Uint8Array(2);
-const bitstream = '1000111011101';
-const bitArray = bitstream.split('');
-const bits = bitArray.map((char) => parseInt(char, 10));
-
-// Vul elke bit met een eigen inputbit
-
-// Lees alle bits uit
-
-console.log(dataArray);
-*/

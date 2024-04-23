@@ -1,12 +1,14 @@
-// @author Thomas Borry, Florian De Smedt
+// @author Thomas Borry, Florian De Smedt, Kobus Michielsen
 // 2023-11-17
 
 import util from 'util';
 import { binaryToDecimal } from './conversion-operations.mjs';
 
+// This is just a copy of node but using strings instead of arrays
+
 /*
  * This class is a helpfull tool to create all the nodes in the compression tree.
- * The class contains 7 fields. The constructor needs 3 parameters for to initialize a node.
+ * The class contains 8 fields. The constructor needs 3 parameters for to initialize a node.
  */
 export class NodeAlt1 {
   private value: string;
@@ -86,14 +88,6 @@ export class NodeAlt1 {
 
   public setBitRepresentation(bitRepresentation: string) {
     this.bitRepresentation = bitRepresentation;
-  }
-
-  public configureNumberRepresentation() {
-    this.numberRepresentation = binaryToDecimal(this.bitRepresentation);
-  }
-
-  public getNumberRepresentation(): number {
-    return this.numberRepresentation;
   }
 
   public getParent(): NodeAlt1 {

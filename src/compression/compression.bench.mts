@@ -7,21 +7,23 @@ import {
   doDecompression as HuffDecompression,
   doCompressionAlt1 as HuffAlt1Compression,
   doCompressionAlt2 as HuffAlt2Compression,
+  doCompressionAlt3 as HuffAlt3Compression,
   doDecompressionAlt1 as HuffAlt1Decompression,
+  doDecompressionAlt3 as HuffAlt3Decompression,
 } from './Huffcompression-use.mjs';
 import {
   doCompression as LZWCompression,
   doDeCompression as LZWDecompression,
   doAlt1Compression as LZWAlt1Compression,
   doAlt1DeCompression as LZWAlt1Decompression,
-  doAltTotalDeCompression as LZWAltTDecompression,
+  doAltTotalDecompression as LZWAltTDecompression,
   doAlt2Compression as LZWAlt2Compression,
   doAltTotalCompression as LZWAltTCompression,
 } from './L-Z-Wcompression-use.mjs';
 import { fileToString } from '../file-tools/read-file.mjs';
 import {
-  prepareSmallDictionary,
-  prepareSmallInverseDictionary,
+  prepareSmallSafeDictionary,
+  prepareSmallSafeInverseDictionary,
   prepareBigDictionary,
   prepareBigInverseDictionary,
 } from './L-Z-Wcompression-functions.mjs';
@@ -30,38 +32,33 @@ import { decode, encode } from 'cborg';
 const enableCompressionRate = false;
 
 describe.each([
-  { text: 'aaaaaaa' },
-  { text: 'SJDHJASHDJHAJSDHHWGJHHJAGSFHGJASDHGASHJDHJKBHJHJKDBHAGJDHJAWBDJ' },
-  { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallConvo.txt') },
-  { text: await fileToString('/home/kobus/chatter/team-08/assets/txtfiles/smallSample.txt') },
+  { text: await fileToString('assets/txtfiles/BENCHMARKaaa.txt') },
+  { text: await fileToString('assets/txtfiles/BENCHMARKlogo.txt') },
+  { text: await fileToString('assets/txtfiles/BENCHMARKsample.txt') },
 ])('compression', ({ text }) => {
   bench('Huffman', () => {
-    const compressed = HuffCompression(text);
-    HuffDecompression(compressed[0], compressed[1], compressed[2]);
+    HuffCompression(text);
   });
   bench('Huffman Alt1', () => {
-    const compressed = HuffAlt1Compression(text);
-    HuffAlt1Decompression(compressed[0], compressed[1], compressed[2]);
+    HuffAlt1Compression(text);
   });
   bench('Huffman Alt2', () => {
-    const compressed = HuffAlt2Compression(text);
-    HuffAlt1Decompression(compressed[0], compressed[1], compressed[2]);
+    HuffAlt2Compression(text);
+  });
+  bench('Huffman Alt3', () => {
+    HuffAlt3Compression(text);
   });
   bench('LZW', () => {
-    const compressed = LZWCompression(text, prepareBigDictionary());
-    LZWDecompression(compressed, prepareBigInverseDictionary());
+    LZWCompression(text, prepareBigDictionary());
   });
   bench('LZW Alt1', () => {
-    const compressed = LZWAlt1Compression(text, prepareBigDictionary());
-    LZWAlt1Decompression(compressed, prepareBigInverseDictionary());
+    LZWAlt1Compression(text, prepareBigDictionary());
   });
   bench('LZW Alt2', () => {
-    const compressed = LZWAlt2Compression(text, prepareBigDictionary());
-    LZWDecompression(compressed, prepareBigInverseDictionary());
+    LZWAlt2Compression(text, prepareBigDictionary());
   });
   bench('LZW AltTotal', () => {
-    const compressed = LZWAltTCompression(text, prepareBigDictionary());
-    LZWAltTDecompression(compressed, prepareBigInverseDictionary());
+    LZWAltTCompression(text, prepareBigDictionary());
   });
 
   if (enableCompressionRate) {

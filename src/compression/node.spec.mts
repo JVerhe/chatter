@@ -1,8 +1,9 @@
-// @author Thomas Borry, Florian De Smedt
+// @author Thomas Borry, Florian De Smedt, Kobus Michielsen
 // 2023-11-17
 
 import { expect, describe, it } from 'vitest';
 import { Node } from './node.mjs';
+import util from 'util';
 
 describe('Constructor of node', () => {
   it("doesn't give an error", () => {
@@ -116,9 +117,15 @@ describe('toString-method (working with left and right) - ', () => {
     expect(testNode.toString()).toEqual(
       `ID: ${testNode.getID()}, value:  ${testNode.getValue()}, count: ${testNode.getCount()}`,
     );
+    expect(util.inspect(testNode)).toEqual(
+      `ID: ${testNode.getID()}, value:  ${testNode.getValue()}, count: ${testNode.getCount()}`,
+    );
     testNode.setRight(leftNode);
     testNode.setLeft(rightNode);
     expect(testNode.toString()).toEqual(
+      `ID: ${testNode.getID()}, value:  ${testNode.getValue()}, count: ${testNode.getCount()}, \n - left: \n- ID: ${leftNode.getID()}, value:  ${leftNode.getValue()}, count: ${leftNode.getCount()}, \n - right: \n- ID: ${rightNode.getID()}, value:  ${rightNode.getValue()}, count: ${rightNode.getCount()}`,
+    );
+    expect(util.inspect(testNode)).toEqual(
       `ID: ${testNode.getID()}, value:  ${testNode.getValue()}, count: ${testNode.getCount()}, \n - left: \n- ID: ${leftNode.getID()}, value:  ${leftNode.getValue()}, count: ${leftNode.getCount()}, \n - right: \n- ID: ${rightNode.getID()}, value:  ${rightNode.getValue()}, count: ${rightNode.getCount()}`,
     );
   });
@@ -133,9 +140,39 @@ describe('equals-method for 2 nodes - ', () => {
     const value2 = 'testNode';
     const count2 = 1;
     const ID2 = 0;
-    const node2 = new Node(value2, count2, ID2);
+    let node2 = new Node(value2, count2, ID2);
+
+    const valueWrong = 'testNd';
+    const count3 = 1;
+    const ID3 = 0;
+    const node3 = new Node(valueWrong, count3, ID3);
+
+    const value4 = 'testNode';
+    const countWrong = 5;
+    const ID4 = 0;
+    const node4 = new Node(value4, countWrong, ID4);
+
+    const value5 = 'testNode';
+    const count5 = 1;
+    const IDWrong = -1;
+    const node5 = new Node(value5, count5, IDWrong);
+
+    expect(node1.equals(undefined!)).toBe(false);
+    expect(node1.equals(node3)).toBe(false);
+    expect(node1.equals(node4)).toBe(false);
+    expect(node1.equals(node5)).toBe(false);
+
     expect(node1.equals(node2)).toBe(true);
     node2.setID(2);
+    expect(node1.equals(node2)).toBe(false);
+    node2 = new Node(value2, count2, ID2);
+
+    node1.setBitRepresentation([1, 1, 1, 1]);
+    node2.setBitRepresentation([1, 1, 1, 1, 0]);
+    expect(node1.equals(node2)).toBe(false);
+
+    node1.setBitRepresentation([1, 1, 1, 1, 1]);
+    node2.setBitRepresentation([1, 1, 1, 1, 0]);
     expect(node1.equals(node2)).toBe(false);
   });
 });

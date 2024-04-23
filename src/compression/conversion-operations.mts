@@ -2,7 +2,8 @@
 // 2024-03-12
 
 /**
- * @param decimal the number in decimal
+ * Base 10 -> Base 2
+ * @param decimal the number in decimal notation
  * @param length the resulting length of the string
  * @returns a string containing 1 and 0, the number in binary padded with 0's to fit the length
  */
@@ -12,8 +13,9 @@ export function decimalToBinary(decimal: number, length: number): string {
 }
 
 /**
+ * Base 2 -> Base 10
  * @param binary a string containing 1 and 0
- * @returns the decimal number corresponding to the 1 and 0 in binary
+ * @returns the number in base 10
  */
 export function binaryToDecimal(binary: string): number {
   const decimal = parseInt(binary, 2);
@@ -21,8 +23,8 @@ export function binaryToDecimal(binary: string): number {
 }
 
 /**
+ * Tests the amount of numbers needed to represent a base 10 number in base 2
  * @param test any non-negative number
- *
  * @returns how many binary digits are needed to display this number
  */
 export function amountOfBinaryDigits(test: number): number {
@@ -39,9 +41,8 @@ export function amountOfBinaryDigits(test: number): number {
 }
 
 /**
- * Does not work yet Does not work yet Does not work yet Does not work yet Does not work yet
- * inefficient converter
- * @param numberArray numberArray to be converted to base64
+ * Converts an array with numbers 0-255 to an Uint8Array without pressing the numbers together
+ * @param numberArray
  * @returns
  */
 export function inEffConvertToUint8Array(numberArray: number[]): Uint8Array {
@@ -49,23 +50,12 @@ export function inEffConvertToUint8Array(numberArray: number[]): Uint8Array {
   return uInt8Array;
 }
 
+/**
+ * Convert an Uint8Array to an array with numbers 0-255
+ * @param uInt8Array
+ * @returns
+ */
 export function inEffConvertToNumberArray(uInt8Array: Uint8Array): number[] {
   const array = Array.from(uInt8Array);
   return array;
-}
-
-/**
- * @param base64 the base64 encoded string
- * @returns a Uint8Array containing the same information bitwise
- */
-export function base64ToBytes(base64: string): Uint8Array {
-  return Uint8Array.from(base64, (m) => m.codePointAt(0)!);
-}
-
-/**
- * @param bytes the Uint8array
- * @returns a base64 encode string containing the same information
- */
-export function bytesToBase64(bytes: Uint8Array): string {
-  return Array.from(bytes, (byte) => String.fromCodePoint(byte)).join('');
 }
