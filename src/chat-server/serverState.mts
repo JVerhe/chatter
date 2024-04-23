@@ -2,7 +2,6 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
-import type { ServerStateInterface } from './serverState-interface.mjs';
 import { CronJob } from 'cron';
 import nodemailer from 'nodemailer';
 import { generateSnowflake, Snowflake } from '../protocol/common.mjs';
@@ -19,8 +18,10 @@ import { Database } from '../database/database.mjs';
 import { RelationUserIDToEmail } from '../database/relation-userIDToEmail.mjs';
 import { join } from 'node:path';
 import { USER_WARNING } from './constants.mjs';
+import { uint8array } from '../protocol/proto.mjs';
+import { assert } from 'vitest';
 
-export class ServerState implements ServerStateInterface {
+export class ServerState {
   #cronjob: CronJob;
   #mailTransporter: nodemailer.Transporter;
   #folderPath: string;
@@ -206,7 +207,8 @@ export class ServerState implements ServerStateInterface {
   async addUser(
     username: string,
     email: string,
-    hashedPass: string,
+    publicKey: Uint8Array,
+    salt: Uint8Array,
     expirationTime: number,
     commitAndLoad = true,
   ): Promise<Snowflake | undefined> {
@@ -227,7 +229,8 @@ export class ServerState implements ServerStateInterface {
         email,
         username,
         lastSeenUtcTimestamp,
-        hashedPass,
+        publicKey,
+        salt,
         selfDestructAtUtcTimestamp,
         false,
       );
@@ -321,7 +324,8 @@ export class ServerState implements ServerStateInterface {
         email,
         EntityUser.getUsername(this.#database, userID),
         EntityUser.getLastSeenUtcTimestamp(this.#database, userID),
-        EntityUser.getPassword(this.#database, userID),
+        EntityUser.getPublicKey(this.#database, userID),
+        EntityUser.getSalt(this.#database, userID),
         EntityUser.getSelfDestructAtUtcTimestamp(this.#database, userID),
         EntityUser.isNotified(this.#database, userID),
       );
@@ -363,18 +367,6 @@ export class ServerState implements ServerStateInterface {
     }
   }
 
-  async getHashedPass(userID: Snowflake, commitAndLoad = true): Promise<string | undefined> {
-    try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
-      return EntityUser.getPassword(this.#database, userID);
-    } catch (error) {
-      console.error(error);
-      return undefined;
-    }
-  }
-
   async getPermissions(userID: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
     try {
       if (commitAndLoad) {
@@ -388,6 +380,25 @@ export class ServerState implements ServerStateInterface {
       console.error(error);
       return undefined;
     }
+  }
+  async getPublicKey(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityUser.existsUser(this.#database, userID)) {
+      return undefined;
+    }
+    return EntityUser.getPublicKey(this.#database, userID);
+  }
+
+  async getSalt(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityUser.existsUser(this.#database, userID)) {
+      return undefined;
+    }
+    return EntityUser.getSalt(this.#database, userID);
   }
 
   async hasPermission(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
@@ -1422,8 +1433,10 @@ export class ServerState implements ServerStateInterface {
   async createTestDatabase(): Promise<[Snowflake[], Snowflake[], Snowflake[]]> {
     await this.resetDatabase();
 
-    const userA = (await this.addUser('userA', 'userA', 'hashedPassA', 5000)) as Snowflake;
-    const userB = (await this.addUser('userB', 'userB', 'hashedPassB', 0)) as Snowflake;
+    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 5000);
+    const userB = await this.addUser('userB', 'userB', new Uint8Array(1), new Uint8Array(1), 0);
+    assert(userA);
+    assert(userB);
     const userArray = [userA, userB];
 
     const channel1 = (await this.addChannel('main')) as Snowflake;
@@ -1464,7 +1477,7 @@ export class ServerState implements ServerStateInterface {
       let username = 'User';
       email += i;
       username += i;
-      userArray[i] = await this.addUser(username, email, 'hashedPass', i * 10);
+      userArray[i] = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 0);
     }
   }
 

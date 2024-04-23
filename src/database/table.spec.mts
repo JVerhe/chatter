@@ -45,7 +45,7 @@ describe('Tables', () => {
     const messageID = generateSnowflake();
     values.set('messageID', messageID);
     values.set('content', 'test');
-    values.set('timestamp', new Date(0));
+    values.set('timestamp', 0);
     const entry1 = new Entry<TextMessageField>(values);
 
     table.insert(messageID, entry1);
@@ -54,14 +54,14 @@ describe('Tables', () => {
     const messageID2 = messageID;
     values2.set('messageID', messageID2);
     values2.set('content', 'test');
-    values2.set('timestamp', new Date(0));
+    values2.set('timestamp', 0);
     const entry2 = new Entry<TextMessageField>(values2);
 
     const values3 = new Map<TextMessageField, ValueType>();
     const messageID3 = generateSnowflake();
     values3.set('messageID', messageID3);
     values3.set('content', 'test');
-    values3.set('timestamp', new Date(10));
+    values3.set('timestamp', 10);
     const entry3 = new Entry<TextMessageField>(values3);
 
     for (const entry of table.get(messageID)!) expect(entry.equals(entry1)).toBe(true);
@@ -148,42 +148,42 @@ describe('Tables', () => {
     const messageID = generateSnowflake();
     values.set('messageID', messageID);
     values.set('content', 'test1');
-    values.set('timestamp', new Date(0));
+    values.set('timestamp', 0);
     const entry1 = new Entry<TextMessageField>(values);
 
     const values2 = new Map<TextMessageField, ValueType>();
     const messageID2 = generateSnowflake();
     values2.set('messageID', messageID2);
     values2.set('content', 'test2');
-    values2.set('timestamp', new Date(5));
+    values2.set('timestamp', 5);
     const entry2 = new Entry<TextMessageField>(values2);
 
     const valuesNonExisting = new Map<TextMessageField, ValueType>();
     const messageIDNonExisting = 0n;
     valuesNonExisting.set('messageID', messageIDNonExisting);
     valuesNonExisting.set('content', 'nonExisting');
-    valuesNonExisting.set('timestamp', new Date(5));
+    valuesNonExisting.set('timestamp', 5);
     const entryNonExisting = new Entry<TextMessageField>(valuesNonExisting);
 
     const valuesNonExistingSameKey = new Map<TextMessageField, ValueType>();
     const messageIDNonExistingSameKey = messageID2;
     valuesNonExistingSameKey.set('messageID', messageIDNonExistingSameKey);
     valuesNonExistingSameKey.set('content', 'nonExisting');
-    valuesNonExistingSameKey.set('timestamp', new Date(5));
+    valuesNonExistingSameKey.set('timestamp', 5);
     const entryNonExistingSameKey = new Entry<TextMessageField>(valuesNonExistingSameKey);
 
     const values3 = new Map<TextMessageField, ValueType>();
     const messageID3 = generateSnowflake();
     values3.set('messageID', messageID3);
     values3.set('content', 'test3');
-    values3.set('timestamp', new Date(10));
+    values3.set('timestamp', 10);
     const entry3 = new Entry<TextMessageField>(values3);
 
     const values3Copy = new Map<TextMessageField, ValueType>();
     const messageID3Copy = messageID3;
     values3Copy.set('messageID', messageID3Copy);
     values3Copy.set('content', 'test3');
-    values3Copy.set('timestamp', new Date(10));
+    values3Copy.set('timestamp', 10);
     const entry3Copy = new Entry<TextMessageField>(values3Copy);
 
     table.insert(messageID, entry1);

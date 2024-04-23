@@ -24,7 +24,6 @@ describe('Table', () => {
     userValues1.set('username', 'testusername');
     userValues1.set('selfDestructAtUtcTimestamp', 'timestamp1');
     userValues1.set('lastSeenUtcTimestamp', 'timestamp2');
-    userValues1.set('password', 'w8woord');
     userValues1.set('notified', true);
 
     database.getTable('users').insert(userID, new Entry<UserField>(userValues1));
@@ -36,7 +35,6 @@ describe('Table', () => {
     userValues2.set('username', 'testusername2');
     userValues2.set('selfDestructAtUtcTimestamp', 'timestamp2.1');
     userValues2.set('lastSeenUtcTimestamp', 'timestamp2.2');
-    userValues2.set('password', 'w8woord2');
     userValues2.set('notified', true);
 
     database.getTable('users').insert(userID2, new Entry<UserField>(userValues2));

@@ -100,7 +100,27 @@ export class EntityUser {
   /**
    * Returns the password of a user
    */
-  static getPassword(database: Database, userID: Snowflake): string {
+  static getSalt(database: Database, userID: Snowflake): Uint8Array {
+    const table = database.getTable<UserField>('users');
+    if (table === undefined) {
+      throw Error('No table of users');
+    }
+    const entriesForKey = table.get(userID);
+    console.log(entriesForKey);
+    if (entriesForKey === undefined) {
+      throw Error("User doesn't exist");
+    }
+    if (entriesForKey.size !== 1) {
+      throw Error('User is not unique');
+    }
+    for (const entry of entriesForKey) {
+      const salt = entry.get('salt');
+      return salt as Uint8Array;
+    }
+    throw Error('No password');
+  }
+
+  static getPublicKey(database: Database, userID: Snowflake): Uint8Array {
     const table = database.getTable<UserField>('users');
     if (table === undefined) {
       throw Error('No table of users');
@@ -113,11 +133,8 @@ export class EntityUser {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
-      const password = entry.get('password');
-      if (typeof password !== 'string') {
-        throw Error('Domain fault');
-      }
-      return password;
+      const publicKey = entry.get('publicKey');
+      return publicKey as Uint8Array;
     }
     throw Error('No password');
   }
@@ -178,7 +195,8 @@ export class EntityUser {
     email: string,
     username: string,
     lastSeenUtcTimestamp: Date,
-    hashedPass: string,
+    publicKey: Uint8Array,
+    salt: Uint8Array,
     selfDestructAtUtcTimestamp: Date,
     notified: boolean,
   ): boolean {
@@ -191,7 +209,8 @@ export class EntityUser {
     values.set('email', email);
     values.set('username', username);
     values.set('lastSeenUtcTimestamp', lastSeenUtcTimestamp.getTime());
-    values.set('password', hashedPass);
+    values.set('salt', salt);
+    values.set('publicKey', publicKey);
     values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getTime());
     values.set('notified', notified);
     const entry = new Entry<UserField>(values);
@@ -209,7 +228,8 @@ export class EntityUser {
     email: string,
     username: string,
     lastSeenUtcTimestamp: Date,
-    hashedPass: string,
+    publicKey: Uint8Array,
+    salt: Uint8Array,
     selfDestructAtUtcTimestamp: Date,
     notified: boolean,
   ): boolean {
@@ -222,7 +242,8 @@ export class EntityUser {
     values.set('email', email);
     values.set('username', username);
     values.set('lastSeenUtcTimestamp', lastSeenUtcTimestamp.getTime());
-    values.set('password', hashedPass);
+    values.set('publicKey', publicKey);
+    values.set('salt', salt);
     values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getTime());
     values.set('notified', notified);
     const entry = new Entry<UserField>(values);
@@ -298,10 +319,7 @@ export class EntityUser {
     return true;
   }
 
-  /**
-   * Changes the password of the user
-   */
-  static setPassword(database: Database, userID: Snowflake, password: string): boolean {
+  static setPublicKey(database: Database, userID: Snowflake, publicKey: Uint8Array): boolean {
     const table = database.getTable<UserField>('users');
     if (table === undefined) {
       throw Error('No table of users');
@@ -314,7 +332,25 @@ export class EntityUser {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('password', password);
+      entry.update('publicKey', publicKey);
+    }
+    return true;
+  }
+
+  static setSalt(database: Database, userID: Snowflake, salt: Uint8Array): boolean {
+    const table = database.getTable<UserField>('users');
+    if (table === undefined) {
+      throw Error('No table of users');
+    }
+    const entriesForKey = table.get(userID);
+    if (entriesForKey === undefined) {
+      throw Error("User doesn't exist");
+    }
+    if (entriesForKey.size !== 1) {
+      throw Error('User is not unique');
+    }
+    for (const entry of entriesForKey) {
+      entry.update('salt', salt);
     }
     return true;
   }

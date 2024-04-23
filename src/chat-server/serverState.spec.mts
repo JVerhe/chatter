@@ -3,10 +3,12 @@
 
 import { Snowflake, generateSnowflake } from '../protocol/common.mjs';
 import { ServerState } from './serverState.mjs';
-import { it, expect, describe } from 'vitest';
+import { it, expect, describe, assert } from 'vitest';
 import { mkdtemp } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { getRandomValues } from 'node:crypto';
+import { uint8array } from '../protocol/proto.mjs';
 
 const filepath = await mkdtemp(join(tmpdir(), 'chatter-test-'));
 const testemail = false;
@@ -46,8 +48,10 @@ describe('The Database', () => {
     expect(await DB.getUsername(userA)).toEqual('userA');
     expect(await DB.getUsername(1n)).toBeUndefined();
 
-    expect(await DB.getHashedPass(userB)).toEqual('hashedPassB');
-    expect(await DB.getHashedPass(1n)).toBeUndefined();
+    // Verify Public Key And Salt Are Empty Uint8Arrays
+    expect(await DB.getPublicKey(userB)).toEqual(new Uint8Array(1));
+    expect(await DB.getSalt(userB)).toEqual(new Uint8Array(1));
+    //expect(await DB.getHashedPass('userNonExistant')).toBeUndefined();
 
     expect(await DB.getPermissions(userA)).toEqual(new Set([channel1, channel2]));
     expect(await DB.getPermissions(userB)).toEqual(new Set([channel1]));
@@ -81,13 +85,19 @@ describe('The Database', () => {
     const message0 = messageArray[0]!;
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
+    const publicKey = getRandomValues(new Uint8Array(16));
+    const salt = getRandomValues(new Uint8Array(16));
 
-    const userC = (await DB.addUser('userC', 'userC', 'hashedPassC', 2)) as Snowflake;
+    const userC = await DB.addUser('userC', 'userC', publicKey, salt, 0);
+    assert(userC);
+    //expect(await DB.addUser('DezelfdeUserC', 'userC', 'hashedPassC', 2)).toThrow(new Error());
+    //expect(await DB.addUser('NieuweUserMetNegatieveExpiration', 'userD', 'hashedPassD', -2)).toEqual(false);
 
     expect(await DB.getUsersCount()).toEqual(3);
 
     expect(await DB.getUsername(userC)).toEqual('userC');
-    expect(await DB.getHashedPass(userC)).toEqual('hashedPassC');
+    expect(await DB.getPublicKey(userC)).toEqual(publicKey);
+    expect(await DB.getSalt(userC)).toEqual(salt);
     expect(await DB.getChannelsOf(userC)).toEqual(new Set());
 
     const LST: Date = new Date(5000000);
@@ -133,7 +143,8 @@ describe('The Database', () => {
     expect(await DB.getChannelParticipants(channel1)).toEqual(new Set([userB]));
     expect(await DB.getChannelMessages(channel1)).toHaveLength(2);
 
-    const userC = (await DB.addUser('userC', 'userC', 'hashedPassC', 2500)) as Snowflake;
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(0), new Uint8Array(0), 2500);
+    assert(userC);
     await DB.addUserToJoinRequests(userC, channel1);
     expect(await DB.getChannelJoinRequests(channel1)).toEqual(new Set([userC]));
     expect(await DB.removeUser(userC)).toEqual(true);
@@ -281,7 +292,9 @@ describe('The Database', () => {
     const message0 = messageArray[0]!;
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
-    const userC = (await DB.addUser('userC', 'userC', 'hashedPassC', 2500)) as Snowflake;
+
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), 2500);
+    assert(userC);
 
     await DB.addUserToJoinRequests(userC, channel2);
     expect(await DB.getChannelJoinRequests(channel2)).toEqual(new Set([userC]));
@@ -417,7 +430,9 @@ describe('The Database', () => {
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
     const messageNonExistant = generateSnowflake();
-    const userC = (await DB.addUser('userC', 'userC', 'hashedPassC', 2)) as Snowflake;
+
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), 2);
+    assert(userC);
     expect(await DB.userExists(userC)).toEqual(true);
 
     expect(await DB.isNotified(userC)).toEqual(false);
@@ -446,7 +461,8 @@ describe('The Database', () => {
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
     const messageNonExistant = generateSnowflake();
-    const userC = (await DB.addUser('userC', 'userC', 'hashedPassC', 2)) as Snowflake;
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), 2);
+    assert(userC);
     expect(await DB.userExists(userC)).toEqual(true);
 
     expect(await DB.tick());

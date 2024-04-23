@@ -24,12 +24,16 @@ import {
   RemoveMessagesRequest,
   ChannelAskToJoinRequest,
   ChannelRejectRequest,
+  PreLoginRequest,
 } from '../protocol/proto.mjs';
 import { mkdtemp } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { Snowflake, generateSnowflake } from '../protocol/common.mjs';
 import { AssertionError } from 'assert';
+import * as ed25519 from '@noble/ed25519';
+import { getRandomValues } from 'crypto';
+import { arrayEqual } from '../lib/utils.mjs';
 
 async function setupTestServer(): Promise<[MockWebSocket, ChatServer]> {
   const dir = await mkdtemp(join(tmpdir(), 'chatter-test-'));
@@ -64,7 +68,8 @@ describe('Signup', () => {
 
     const signup: SignUpRequest = {
       email: 'fakeuser@email.com',
-      password: 'password',
+      salt: new Uint8Array(1),
+      publicKey: new Uint8Array(1),
       nickname: 'fakeuser',
     };
 
@@ -81,35 +86,46 @@ describe('Signup', () => {
 
     const signup1: SignUpRequest = {
       email: 'fakeuser@email.com',
-      password: 'newpass',
+      salt: new Uint8Array(1),
+      publicKey: new Uint8Array(1),
       nickname: 'fakeuser',
     };
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id !== undefined);
     assert((await testconnection.onClientSignUpRequest(ws, signup1)).status === 'failed');
     expect(await chatServer.db.userExists(user_id)).toEqual(true);
-    expect(await chatServer.db.getHashedPass(user_id)).toEqual('hashedpass');
 
     testconnection.currentUserID = user_id;
 
     const signup2: SignUpRequest = {
       email: 'fakeuser@email.com',
-
-      password: 'newerpass',
+      salt: new Uint8Array(1),
+      publicKey: new Uint8Array(1),
       nickname: 'fakeuser',
     };
 
     assert((await testconnection.onClientSignUpRequest(ws, signup2)).status === 'failed');
     expect(await chatServer.db.userExists(user_id)).toEqual(true);
-    expect(await chatServer.db.getHashedPass(user_id)).toEqual('hashedpass');
   });
 });
 
 describe('DeleteUser', () => {
   it('Server handels deleteUser request', async () => {
     const [ws, chatServer] = await setupTestServer();
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_id !== undefined);
 
     const testconnection = new ClientConnection(chatServer, ws);
@@ -145,10 +161,22 @@ describe('DeleteUser', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const current_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const current_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(current_id !== undefined);
     testconnection.currentUserID;
-    const other_id = await chatServer.db.addUser('otherfakeuser', 'otherfakeuser@email.com', 'hashedpass', 10000);
+    const other_id = await chatServer.db.addUser(
+      'otherfakeuser',
+      'otherfakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(other_id !== undefined);
 
     const userAmount = await chatServer.db.getUsersCount();
@@ -164,7 +192,13 @@ describe('DeleteUser', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id !== undefined);
     const userAmount = await chatServer.db.getUsersCount();
 
@@ -182,7 +216,13 @@ describe('createChannel', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id);
     testconnection.currentUserID = user_id;
 
@@ -229,10 +269,22 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id);
 
-    const moderator_id = await chatServer.db.addUser('moderator', 'moderator@email.com', 'hashedpass', 10000);
+    const moderator_id = await chatServer.db.addUser(
+      'moderator',
+      'moderator@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(moderator_id);
 
     testconnection.currentUserID = user_id;
@@ -264,7 +316,13 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id);
 
     const channel_id = (await chatServer.db.addChannel('some name')) as Snowflake;
@@ -316,9 +374,21 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id);
-    const joining_id = await chatServer.db.addUser('joininguser', 'joininguser@email.com', 'hashedpass', 10000);
+    const joining_id = await chatServer.db.addUser(
+      'joininguser',
+      'joininguser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(joining_id);
 
     const channel_id = (await chatServer.db.addChannel('some name')) as Snowflake;
@@ -354,7 +424,13 @@ describe('channelLeave', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id);
 
     testconnection.currentUserID = user_id;
@@ -386,7 +462,13 @@ describe('channelAlive', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(user_id);
     testconnection.currentUserID = user_id;
 
@@ -420,12 +502,30 @@ describe('Login', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
+    const privateKey = getRandomValues(new Uint8Array(32));
+    const stored_salt = getRandomValues(new Uint8Array(16));
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      await ed25519.getPublicKeyAsync(privateKey),
+      stored_salt,
+      30,
+    );
     assert(user_id);
+
+    const prelogin: PreLoginRequest = {
+      email: 'fakeuser@email.com',
+    };
+
+    const { nonce, salt } = assertSuccess(await testconnection.onClientPreLoginRequest(ws, prelogin));
+
+    assert(arrayEqual(salt, stored_salt));
+
+    const signature = await ed25519.signAsync(nonce, privateKey);
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-      hashedPassword: 'newpass',
+      signature,
     };
 
     const { id } = assertSuccess(await testconnection.onClientLoginRequest(ws, login));
@@ -448,7 +548,7 @@ describe('Login', () => {
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-      hashedPassword: 'false_password',
+      signature: new Uint8Array(),
     };
 
     // user doesn't exist in database
@@ -458,10 +558,16 @@ describe('Login', () => {
 
     const correctlogin: LoginRequest = {
       email: 'fakeuser@email.com',
-      hashedPassword: 'newpass',
+      signature: new Uint8Array(),
     };
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', await hashPassword('newpass'), 30);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      30,
+    );
     assert(user_id);
     // user exists, wrong password
     assertFailed(await testconnection.onClientLoginRequest(ws, login));
@@ -508,7 +614,13 @@ describe('Sending a file', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_id);
 
     testconnection.currentUserID = user_id;
@@ -551,7 +663,13 @@ describe('Asking a file', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_id);
 
     testconnection.currentUserID = user_id;
@@ -569,7 +687,13 @@ describe('Asking a file', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_id);
 
     testconnection.currentUserID = user_id;
@@ -587,8 +711,15 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
+    assert(channel_id);
     assert(user_id);
 
     await chatServer.db.addUserToChannel(user_id, channel_id);
@@ -596,7 +727,13 @@ describe('Client make moderator', () => {
 
     testconnection.currentUserID = user_id;
 
-    const new_moderator_id = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    const new_moderator_id = await chatServer.db.addUser(
+      'mod',
+      'mod@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(new_moderator_id);
 
     await chatServer.db.addUserToChannel(new_moderator_id, channel_id);
@@ -614,8 +751,15 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
+    assert(channel_id);
     assert(user_id);
 
     await chatServer.db.addUserToChannel(user_id, channel_id);
@@ -623,7 +767,13 @@ describe('Client make moderator', () => {
 
     testconnection.currentUserID = user_id;
 
-    const user_to_ban = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    const user_to_ban = await chatServer.db.addUser(
+      'mod',
+      'mod@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_to_ban);
 
     assert(await chatServer.db.addUserToChannel(user_to_ban, channel_id));
@@ -640,16 +790,29 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
-    const user_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const user_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_id);
+    assert(channel_id);
 
     await chatServer.db.addUserToChannel(user_id, channel_id);
     await chatServer.db.addModeratorToChannel(user_id, channel_id);
 
     testconnection.currentUserID = user_id;
 
-    const user_to_unban = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    const user_to_unban = await chatServer.db.addUser(
+      'mod',
+      'mod@email.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_to_unban);
 
     await chatServer.db.addBannedUserToChannel(user_to_unban, channel_id);
@@ -667,16 +830,23 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
-    const moderator_id = await chatServer.db.addUser('fakeuser', 'fakeuser@email.com', 'hashedpass', 10000);
+    const channel_id = await chatServer.db.addChannel('a channel');
+    const moderator_id = await chatServer.db.addUser(
+      'fakeuser',
+      'fakeuser@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      10000,
+    );
     assert(moderator_id);
+    assert(channel_id);
 
     await chatServer.db.addUserToChannel(moderator_id, channel_id);
     await chatServer.db.addModeratorToChannel(moderator_id, channel_id);
 
     testconnection.currentUserID = moderator_id;
 
-    const user_id = await chatServer.db.addUser('mod', 'mod@email.com', 'hashedpass', 10000);
+    const user_id = await chatServer.db.addUser('mod', 'mod@email.com', new Uint8Array(), new Uint8Array(), 10000);
     assert(user_id);
 
     await chatServer.db.sendTextMessage(moderator_id, channel_id, 'This will be deleted');

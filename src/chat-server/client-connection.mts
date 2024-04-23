@@ -48,6 +48,8 @@ import {
   ShowChannelsRequest,
   ChannelIdentifier,
   UserIdentifier,
+  PreLoginRequest,
+  PreLoginResponse,
 } from '../protocol/proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 
@@ -55,9 +57,9 @@ import Debug from 'debug';
 //import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { type Snowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
-import { fail } from 'node:assert';
-import { channel } from 'node:diagnostics_channel';
 
+import * as ed25519 from '@noble/ed25519';
+import { getRandomValues } from 'node:crypto';
 const debug = Debug('chatter:ClientConnection');
 
 export type Response<T> = { status: 'success'; response: T } | { status: 'failed'; pretty_error: string };
@@ -95,6 +97,12 @@ export class ClientConnection {
         return;
       }
       switch (method) {
+        case 'prelogin': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onClientPreLoginRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
         case 'login': {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onClientLoginRequest(ws, req);
@@ -273,6 +281,35 @@ export class ClientConnection {
     return success(undefined);
   }
 
+  async onClientPreLoginRequest(_ws: IWebSocket, req: PreLoginRequest): Promise<Response<PreLoginResponse>> {
+    debug('Received pre login request');
+    if (this.currentUserID !== null) {
+      return failure('Already logged in.');
+    }
+
+    const user_id = await this.server.db.getUserByEmail(req.email);
+
+    if (user_id === undefined) {
+      return success({
+        salt: getRandomValues(new Uint8Array(16)),
+        nonce: getRandomValues(new Uint8Array(16)),
+      });
+    } else {
+      const salt = await this.server.db.getSalt(user_id);
+      if (!salt) {
+        throw 'this should not happen';
+      }
+      const nonce = (this.storedNonce = getRandomValues(new Uint8Array(16)));
+      this.storedEmail = req.email;
+      return success({
+        salt,
+        nonce,
+      });
+    }
+  }
+
+  storedNonce: Uint8Array | null = null;
+  storedEmail: string | null = null;
   /**
    * Verwerkt LoginRequest: kijkt paswoord na. Bij een juist wachtwoord-user combinatie wordt de verbinding toegevoegd aan    ConnectedClients
    * van de server en wordt currentEmail de email van de user dat heeft ingelogd.
@@ -292,33 +329,26 @@ export class ClientConnection {
     if (user_id === 0n) {
       return failure('Unknown user');
     }
-    const hashedPassword = await this.server.db.getHashedPass(user_id);
-    if (hashedPassword === undefined) {
+    const publicKey = await this.server.db.getPublicKey(user_id);
+    if (publicKey === undefined) {
       return failure('Unknown user');
     }
 
-    if (!(await verifyPassword(hashedPassword, req.hashedPassword))) {
-      return failure('Invalid password');
+    if (this.storedNonce === null || this.storedEmail !== req.email) {
+      return failure('Authentication failure');
     }
 
+    if (!(await ed25519.verifyAsync(req.signature, this.storedNonce, publicKey))) {
+      return failure('Authentication failure');
+    }
+
+    this.storedEmail = null;
+    this.storedNonce = null;
     this.currentUserID = user_id; // op deze manier heeft inloggen een effect
     await this.server.db.setTerminationDate(user_id, 30); //terminationdate wotdt verlengd
     await this.server.db.setNotification(user_id, false); //resets the warning of the user
     this.server.connectedClients.add(this);
-    // const username = await this.server.db.getUsername(req.email);
-
-    // const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
-    //   this.server,
-    //   this.currentEmail,
-    // );
     return success({ id: user_id });
-    // this.sendResponse(req.id, 'login_success', UserChannelInformation.concat([username!]));
-
-    //Send last Messages
-    // const activeChannel = await this.server.db.getActiveChannel(req.email);
-    // if (activeChannel !== null && activeChannel !== undefined) {
-    //   await this.sendLastMessages(activeChannel, this.currentEmail);
-    // }
   }
 
   async onClientLogoutRequest(_ws: IWebSocket, _req: LogoutRequest): Promise<Response<void>> {
@@ -1134,9 +1164,8 @@ export class ClientConnection {
     } catch (_e) {
       // return failure('Email already registered');
     }
-    const hashedPassword = await hashPassword(req.password);
     const nickname = req.nickname;
-    const newID = await this.server.db.addUser(nickname, req.email, hashedPassword, 30);
+    const newID = await this.server.db.addUser(nickname, req.email, req.publicKey, req.salt, 30);
     if (newID === undefined) {
       return failure('Email already registered');
     }

@@ -21,7 +21,9 @@ export type UserIdentifier = z.infer<typeof UserIdentifier>;
  * ZOD-schemas for Message-types and Files
  */
 // checking that it's a view is sufficient, cborg will return binary buffers as uint8arrays
-export const uint8array: z.ZodType<Uint8Array> = z.custom<Uint8Array>((data) => ArrayBuffer.isView(data));
+export const uint8array: z.ZodType<Uint8Array> = z.custom<Uint8Array>((data) => {
+  return ArrayBuffer.isView(data);
+});
 export const encodedFile = z.object({
   file_name: z.string(),
   data_length: z.number(),
@@ -59,11 +61,14 @@ export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMe
 export const PreLoginRequest = z.object({
   email: z.string(),
 });
-export const PreLoginResponse = z.object({});
+export const PreLoginResponse = z.object({
+  nonce: uint8array,
+  salt: uint8array,
+});
 
 export const LoginRequest = z.object({
   email: z.string(),
-  hashedPassword: z.string(),
+  signature: uint8array,
 });
 export const LoginResponse = z.object({
   id: Snowflake,
@@ -119,7 +124,8 @@ export const LookupMessageResult = z.array(Message);
 export const SignUpRequest = z.object({
   nickname: z.string(),
   email: z.string(),
-  password: z.string(),
+  publicKey: uint8array,
+  salt: uint8array,
 });
 export const SignUpResponse = z.object({
   user_id: Snowflake,
