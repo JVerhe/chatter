@@ -172,7 +172,7 @@ export class ServerState {
     }
   }
 
-  async getChannelMessageCount(channelID: bigint, commitAndLoad = true): Promise<number | undefined> {
+  async getChannelMessageCount(channelID: Snowflake, commitAndLoad = true): Promise<number | undefined> {
     try {
       if (commitAndLoad) {
         await this.#database.load();
@@ -937,6 +937,72 @@ export class ServerState {
     }
   }
 
+  async getChannelFileMessages(id: Snowflake, commitAndLoad = true): Promise<Snowflake[] | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      // If Channel does not exist or K is negative
+      if (!(await this.channelExists(id))) return undefined;
+
+      // Give only the file messages
+      const messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id);
+      const filemessageIDsSet = new Set<Snowflake>();
+      for (const messageID of messageIDs) {
+        if (EntityFileMessage.existsFileMessage(this.#database, messageID)) filemessageIDsSet.add(messageID);
+      }
+      const filemessageIDs = Array.from(filemessageIDsSet);
+
+      const messageDates = Array<number>(filemessageIDs.length);
+      for (let i = 0; i < messageDates.length; i++) {
+        if (EntityFileMessage.existsFileMessage(this.#database, filemessageIDs[i]!)) {
+          messageDates[i] = EntityFileMessage.getTimestamp(this.#database, filemessageIDs[i]!).valueOf();
+        } else {
+          return undefined;
+        }
+      }
+      this.quickSortInPlaceOnDate(filemessageIDs, messageDates); // [0] is most recent message
+
+      return filemessageIDs;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async getChannelTextMessages(id: Snowflake, commitAndLoad = true): Promise<Snowflake[] | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      // If Channel does not exist or K is negative
+      if (!(await this.channelExists(id))) return undefined;
+
+      // Give only the file messages
+      const messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id);
+      const textmessageIDsSet = new Set<Snowflake>();
+      for (const messageID of messageIDs) {
+        if (EntityTextMessage.existsTextMessage(this.#database, messageID)) textmessageIDsSet.add(messageID);
+      }
+      const textmessageIDs = Array.from(textmessageIDsSet);
+
+      const messageDates = Array<number>(textmessageIDs.length);
+      for (let i = 0; i < messageDates.length; i++) {
+        if (EntityTextMessage.existsTextMessage(this.#database, textmessageIDs[i]!)) {
+          messageDates[i] = EntityTextMessage.getTimestamp(this.#database, textmessageIDs[i]!).valueOf();
+        } else {
+          return undefined;
+        }
+      }
+      this.quickSortInPlaceOnDate(textmessageIDs, messageDates); // [0] is most recent message
+
+      return textmessageIDs;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
   /*
    * Help function to sort a message array on dates efficiently
    */
@@ -1455,6 +1521,71 @@ export class ServerState {
     const messageID3 = (await this.sendTextMessage(userA, channel2, 'Zo leeg...')) as Snowflake;
     const messageArray = [messageID1, messageID2, messageID3];
 
+    return [userArray, channelArray, messageArray];
+
+    /*const file_name = 'funny_text.txt';
+    const length = 7;
+    const int8_array = new Uint8Array([1, 2, 2, 1, 3, 1, 2]);
+    const freq_table = new Array<[string, number]>(['a', 1], ['b', 2], ['c', 3]);
+
+    await DB.sendFileMessage('userB', 1, int8_array, length, freq_table, file_name, 'assets/test/savedump/5.json');
+  */
+  }
+
+  async createTestDatabase2(): Promise<[Snowflake[], Snowflake[], Snowflake[]]> {
+    await this.resetDatabase();
+
+    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 5000);
+    const userB = await this.addUser('userB', 'userB', new Uint8Array(1), new Uint8Array(1), 0);
+    assert(userA);
+    assert(userB);
+    const userArray = [userA, userB];
+
+    const channel1 = (await this.addChannel('main')) as Snowflake;
+    const channelArray = [channel1];
+
+    await this.addUserToChannel(userA, channel1);
+    await this.addUserToChannel(userB, channel1);
+
+    const messageID1 = (await this.sendTextMessage(userA, channel1, 'Message1')) as Snowflake;
+    const messageID2 = (await this.sendTextMessage(userB, channel1, 'Message2')) as Snowflake;
+    const messageID3 = (await this.sendTextMessage(userB, channel1, 'Message3')) as Snowflake;
+
+    const file_name4 = 'funny_text4.txt';
+    const file_name5 = 'funny_text5.txt';
+    const file_name6 = 'funny_text6.txt';
+    const length = 7;
+    const int8_array = new Uint8Array([1, 2, 2, 1, 3, 1, 2]);
+    const freq_table = new Array<[string, number]>(['a', 1], ['b', 2], ['c', 3]);
+
+    const messageID4 = (await this.sendFileMessage(
+      userB,
+      channel1,
+      int8_array,
+      length,
+      freq_table,
+      file_name4,
+      'assets/test/savedump/4.json',
+    )) as Snowflake;
+    const messageID5 = (await this.sendFileMessage(
+      userB,
+      channel1,
+      int8_array,
+      length,
+      freq_table,
+      file_name5,
+      'assets/test/savedump/5.json',
+    )) as Snowflake;
+    const messageID6 = (await this.sendFileMessage(
+      userB,
+      channel1,
+      int8_array,
+      length,
+      freq_table,
+      file_name6,
+      'assets/test/savedump/6.json',
+    )) as Snowflake;
+    const messageArray = [messageID1, messageID2, messageID3, messageID4, messageID5, messageID6];
     return [userArray, channelArray, messageArray];
 
     /*const file_name = 'funny_text.txt';

@@ -413,6 +413,39 @@ describe('The Database', () => {
     expect(result3[0]!).toEqual(message0);
   });
 
+  it('returns the correct Messages with getChannelFileMessages and getChannelTextMessages', async () => {
+    const DB = new ServerState(filepath);
+    //DB.setFolderPath('assets/test/testdatabase1.json');
+    const result = await DB.createTestDatabase2();
+    const userArray = result[0]!;
+    const channelArray = result[1]!;
+    const messageArray = result[2]!;
+    const userA = userArray[0]!;
+    const userNonExistant = generateSnowflake();
+    const userB = userArray[1]!;
+    const channel1 = channelArray[0]!;
+    const channelNonExistant = generateSnowflake();
+    const message0 = messageArray[0]!;
+    const message1 = messageArray[1]!;
+    const message2 = messageArray[2]!;
+    const message3 = messageArray[3]!;
+    const message4 = messageArray[4]!;
+    const message5 = messageArray[5]!;
+    const messageNonExistant = generateSnowflake();
+
+    const result1 = (await DB.getChannelTextMessages(channel1))!;
+    expect(result1).toHaveLength(3);
+    expect(result1[0]!).toEqual(message2);
+    expect(result1[1]!).toEqual(message1);
+    expect(result1[2]!).toEqual(message0);
+
+    const result2 = (await DB.getChannelFileMessages(channel1))!;
+    expect(result2).toHaveLength(3);
+    expect(result2[0]!).toEqual(message5);
+    expect(result2[1]!).toEqual(message4);
+    expect(result2[2]!).toEqual(message3);
+  });
+
   it('removes the correct expired users', async () => {
     const DB = new ServerState(filepath);
     //DB.setFolderPath('assets/test/testdatabase1.json');
