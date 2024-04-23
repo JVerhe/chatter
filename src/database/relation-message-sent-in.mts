@@ -44,9 +44,6 @@ export class RelationMessageSentIn {
     if (entriesForKey === undefined) {
       return false;
     }
-    if (entriesForKey.size !== 1) {
-      throw Error('Message is not unique in relation');
-    }
     return true;
   }
 
@@ -61,6 +58,9 @@ export class RelationMessageSentIn {
     const entriesForKey = table.get(messageID);
     if (entriesForKey === undefined) {
       return false;
+    }
+    if (entriesForKey.size !== 1) {
+      throw Error('Message is not unique in relation');
     }
     return true;
   }
