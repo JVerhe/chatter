@@ -1,13 +1,19 @@
 // @author Thomas Borry
 // 2023-11-27
 
-//import { Channel } from '../chat-server/channel.mjs';
 import { getPrintInColorStyleFormat } from './print-color.mjs';
-//import { TextMessage } from '../chat-server/message.mjs';
-//import { User } from '../chat-server/user.mjs';
 import type { Snowflake } from '../protocol/common.mjs';
-import blessed from 'blessed';
 import { dialogBox } from './main-screen.mjs';
+
+/**
+ * Replaces console.log(text)
+ * Prints to the mainScreen dialogBox
+ */
+export function printServerResponse(text: string) {
+  dialogBox.log('{red-fg} Server: {/red-fg}');
+  dialogBox.log(text);
+  dialogBox.log('');
+}
 
 /**
  * This function creates an overview of all channels of a user in the console.
@@ -29,8 +35,8 @@ export function createChannelsOverview(
     const numberOfMessageChannel = channel[3]!.toString();
 
     const color = channelColor(channelID);
-    const s_Users = numberofUsers === '1' ? '' : 's';
-    const s_Messages = numberOfMessageChannel === '1' ? '' : 's';
+    //const s_Users = numberofUsers === '1' ? '' : 's';
+    //const s_Messages = numberOfMessageChannel === '1' ? '' : 's';
 
     const prefix = ' • ';
     let suffix =
@@ -149,7 +155,7 @@ export function printJoinRequestRejected(
   return string;
 }
 
-export function printPersonalJoinRequestRejected(channelName: string, channelID: Snowflake): string {
+export function printPersonalJoinRequestRejected(channelName: string, _channelID: Snowflake): string {
   const string =
     'Your joinrequest to ' +
     getPrintInColorStyleFormat(channelName, 'red') +
@@ -160,7 +166,7 @@ export function printPersonalJoinRequestRejected(channelName: string, channelID:
 }
 
 export function printBan(channelName: string, channelID: Snowflake, bannedName: string, modName: string): string {
-  const color = channelColor(channelID);
+  //const color = channelColor(channelID);
   const string =
     getPrintInColorStyleFormat(modName, userColor(modName), 'bold') +
     ' banned ' +
@@ -172,7 +178,7 @@ export function printBan(channelName: string, channelID: Snowflake, bannedName: 
   return string;
 }
 
-export function printPersonalBan(channelName: string, channelID: Snowflake): string {
+export function printPersonalBan(channelName: string, _channelID: Snowflake): string {
   const string = 'You have been banned from ' + getPrintInColorStyleFormat(channelName, 'red') + ' ';
   // getPrintInColorStyleFormat('(' + channelID.toString() + ')', 'red', 'fontSizeSmall');
   return string;
@@ -238,7 +244,7 @@ export function printReceivedJoinRequest(
   channelName: string,
   channelID: Snowflake,
   joiningName: string,
-  joiningID: Snowflake,
+  _joiningID: Snowflake,
 ): string {
   const color = channelColor(channelID);
   const string =
