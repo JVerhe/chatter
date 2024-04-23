@@ -4,9 +4,10 @@
 import { z } from 'zod';
 import type { Snowflake } from '../protocol/common.mjs';
 import { RelationUserIDToEmail } from './relation-userIDToEmail.mjs';
+import { uint8array } from '../protocol/proto.mjs';
 
 export type KeyType = Snowflake | string;
-export type ValueType = Snowflake | string | number | Date | boolean;
+export type ValueType = Snowflake | string | number | boolean | Uint8Array;
 export type TableField = keyof z.infer<typeof databaseObject>;
 
 export type ReversableTableField =
@@ -45,7 +46,8 @@ export const userObject = z.object({
   email: z.string(),
   username: z.string(),
   lastSeenUtcTimestamp: z.number(),
-  password: z.string(),
+  publicKey: uint8array,
+  salt: uint8array,
   selfDestructAtUtcTimestamp: z.number(),
   notified: z.boolean(),
 });

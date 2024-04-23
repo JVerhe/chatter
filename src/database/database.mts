@@ -80,7 +80,8 @@ export class Database {
       userValues.set('username', i.username);
       userValues.set('selfDestructAtUtcTimestamp', i.selfDestructAtUtcTimestamp);
       userValues.set('lastSeenUtcTimestamp', i.lastSeenUtcTimestamp);
-      userValues.set('password', i.password);
+      userValues.set('publicKey', i.publicKey);
+      userValues.set('salt', i.salt);
       userValues.set('notified', i.notified);
 
       table.insert(i.userID, new Entry<UserField>(userValues));

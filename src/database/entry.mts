@@ -43,6 +43,15 @@ export class Entry<T> {
         if (thisValue.getTime() !== otherValue.getTime()) {
           return false;
         }
+      } else if (thisValue instanceof Uint8Array && otherValue instanceof Uint8Array) {
+        if (thisValue.length !== otherValue.length) {
+          return false;
+        }
+        for (let i = 0; i < thisValue.length; i++) {
+          if (thisValue[i] !== otherValue[i]) {
+            return false;
+          }
+        }
       } else if (thisValue !== otherValue) {
         return false;
       }

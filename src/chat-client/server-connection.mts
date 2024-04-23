@@ -32,6 +32,10 @@ import { z } from 'zod';
 import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
 import type { EventEmitter } from 'node:stream';
+import { getRandomValues } from 'node:crypto';
+import { hash } from 'argon2';
+import * as ed25519 from '@noble/ed25519';
+
 const debug = Debug('ServerConnection');
 
 // Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
@@ -111,11 +115,31 @@ export class ServerConnection {
   }
 
   async login(email: string, password: string): Promise<Response<LoginResponse>> {
-    const req = {
+    const preloginReq = {
       email,
-      hashedPassword: password,
     };
-    const resp = await this.sendRequest('login', req);
+    const preloginResp = await this.sendRequest('prelogin', preloginReq);
+
+    if (preloginResp.status !== 'success') {
+      throw 'TODO: handle this better';
+    }
+
+    const { salt, nonce } = preloginResp.response;
+
+    const privateKey = await hash(`${email}:${password}`, {
+      salt: Buffer.from(salt),
+      saltLength: salt.length,
+      raw: true,
+    });
+
+    const signature = await ed25519.signAsync(nonce, privateKey);
+
+    const loginReq = {
+      email,
+      signature,
+    };
+
+    const resp = await this.sendRequest('login', loginReq);
     if (resp.status === 'success') {
       this.currentUserID = resp.response.id;
     }
@@ -123,11 +147,22 @@ export class ServerConnection {
   }
 
   async signUp(email: string, nickname: string, password: string): Promise<Response<SignUpResponse>> {
+    const salt = getRandomValues(new Uint8Array(16));
+
+    const privateKey = await hash(`${email}:${password}`, {
+      salt: Buffer.from(salt),
+      saltLength: salt.length,
+      raw: true,
+    });
+
+    const publicKey = await ed25519.getPublicKeyAsync(privateKey);
     const req = {
       email,
-      password,
+      publicKey,
+      salt,
       nickname,
     };
+
     const resp = await this.sendRequest('signup', req);
     if (resp.status === 'success') {
       this.currentUserID = resp.response.user_id;
