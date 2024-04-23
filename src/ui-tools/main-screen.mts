@@ -1,6 +1,7 @@
 import blessed from 'blessed';
 import { sortRequest } from '../chat-client/sort-request.mjs';
 import { rootScreen } from './root-screen.mjs';
+import { Snowflake } from '../protocol/common.mjs';
 import type { ServerConnection } from '../chat-client/server-connection.mjs';
 
 export const mainScreen = blessed.box({
@@ -119,6 +120,157 @@ const channelInfoBox = blessed.log({
     type: 'line',
   },
 });
+
+export const rightUpperBox = blessed.box({
+  parent: channelInfoBox,
+  left: '0',
+  top: '0',
+  height: '50%',
+  scrollable: true,
+  label: 'Channel',
+  border: {
+    type: 'line',
+  },
+});
+
+/**
+ * Retreive data for updating Top right UI
+ */
+export async function updateCurrentChannelParticipants(conn: ServerConnection) {
+  const resp = await conn.showParticipants(undefined);
+  if (resp.status === 'success') {
+    const data_array: Array<[string, Snowflake, boolean, boolean]> = [];
+    const moderator_array: Array<Snowflake> = [];
+    for (const item of resp.response.members) {
+      const data: [string, Snowflake, boolean, boolean] = [
+        item.username,
+        item.user_id,
+        item.is_moderator,
+        item.is_banned,
+      ];
+      data_array.push(data);
+      if (item.user_id === conn.currentUserID && item.is_moderator) {
+        moderator_array.push(item.user_id);
+      }
+    }
+    updateChannelParticipantsUI(data_array, conn.activeChannelDisplay, moderator_array, conn);
+  } else {
+    updateChannelParticipantsUI([], null, [], conn);
+  }
+}
+
+/**
+ * userData: Array<[username, snowflake, ismoderator, isbanned]>
+ *
+ * Refreshes or resets the Top right Ui element that holds the current users in the channel
+ */
+export function updateChannelParticipantsUI(
+  userData: Array<[string, Snowflake, boolean, boolean]>,
+  displayname: string | null,
+  moderator_array: Array<Snowflake>,
+  conn: ServerConnection,
+) {
+  // Reset the UI
+  if (userData.length === 0 || displayname === null) {
+    while (rightUpperBox.children.length !== 0) {
+      rightUpperBox.children.forEach((c) => {
+        c.destroy();
+      });
+    }
+    // Refresh list of participants
+  } else {
+    let vertOffset = 0;
+
+    // Display channel name
+    const channelDisplay = blessed.box({
+      parent: rightUpperBox,
+      left: '0',
+      top: vertOffset,
+      height: 1,
+      align: 'center',
+      bold: 'true',
+      content: displayname,
+      style: {
+        bg: 'blue',
+      },
+    });
+    vertOffset += 2;
+
+    const userList = blessed.list({
+      parent: rightUpperBox,
+      top: vertOffset,
+      left: '0',
+    });
+
+    // Display Users
+    for (const entry of userData) {
+      if (entry[3] === false) {
+        // User is not banned
+        const userbox = blessed.box({
+          parent: rightUpperBox,
+          height: 3,
+          left: '0',
+          top: vertOffset,
+          content: '• ' + String(entry[0]), // Name of user
+          border: {
+            // type: 'line',
+          },
+        });
+        vertOffset += 3;
+
+        // Add buttons for banning if user is not a moderator
+        if (!moderator_array.includes(entry[1]) && moderator_array.includes(conn.currentUserID!)) {
+          const banbutton = blessed.box({
+            parent: userbox,
+            mouse: true,
+            left: '70%',
+            top: 'center',
+            width: '30%',
+            height: 3,
+            align: 'center',
+            valign: 'middle',
+            content: 'Ban',
+            style: {
+              hover: {
+                bg: 'red',
+              },
+            },
+          });
+          // ban the user dialogBox.log(String(entry[1]))
+          banbutton.on('click', () => void conn.banUser(entry[1], conn.activeChannel!));
+        }
+        userList.pushItem(userbox);
+      }
+    }
+  }
+  rootScreen.render();
+}
+
+export const channelFilesBox = blessed.box({
+  parent: channelInfoBox,
+  left: '0',
+  top: '50%',
+  height: '50%',
+  scrollable: true,
+  label: 'Channel Files',
+  border: {
+    type: 'line',
+  },
+});
+
+let fileOffset = 0;
+export function updateChannelFilesUI(filename: string) {
+  const userbox = blessed.box({
+    parent: channelFilesBox,
+    left: '0',
+    top: fileOffset++,
+    content: filename, // Name of user
+    border: {
+      type: 'line',
+    },
+  });
+  rootScreen.render();
+}
 
 export const inputBox = blessed.textbox({
   parent: mainScreen,

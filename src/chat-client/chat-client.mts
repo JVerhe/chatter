@@ -19,6 +19,12 @@ import {
   printServerResponse,
 } from '../ui-tools/visualization.mjs';
 import { UIManager } from '../ui-tools/ui-manager.mjs';
+import { Snowflake } from '../protocol/common.mjs';
+import {
+  updateChannelParticipantsUI,
+  updateChannelFilesUI,
+  updateCurrentChannelParticipants,
+} from '../ui-tools/main-screen.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 // At Start; Check if the User had given an URL, else connect to Localhost
@@ -38,7 +44,8 @@ export const uiManager: UIManager = new UIManager();
 // TODO: fix this mess
 // User responses have a timestamp
 // Server responses have a server prefix
-const conn = await ServerConnection.connect(serverURL, (notif) => {
+// eslint-disable-next-line @typescript-eslint/no-misused-promises
+const conn = await ServerConnection.connect(serverURL, async (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage': // User response
       //if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
@@ -56,6 +63,7 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       );
       break;
     case 'newJoinRequestAccepted': // Server response
+      await updateCurrentChannelParticipants(conn);
       printServerResponse(
         printJoinRequestAccepted(notif.channel_name, notif.channel_id, notif.joiningName, notif.acceptingName),
       );
@@ -73,9 +81,11 @@ const conn = await ServerConnection.connect(serverURL, (notif) => {
       break;
     case 'newBan': // Server response
       printServerResponse(printBan(notif.channel_name, notif.channel_id, notif.bannedName, notif.moderatorName));
+      await updateCurrentChannelParticipants(conn);
       break;
     case 'newPersonalBan': // Server response
       printServerResponse(printPersonalBan(notif.channel_name, notif.channel_id));
+      await updateCurrentChannelParticipants(conn);
       break;
     case 'newUnban': // Server response
       printServerResponse(printUnBan(notif.channel_name, notif.channel_id, notif.unbannedName, notif.moderatorName));
