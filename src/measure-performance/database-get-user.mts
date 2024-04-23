@@ -32,7 +32,8 @@ for (let numberOfUsers = 10; numberOfUsers <= n; numberOfUsers++) {
       'user' + j + '@gmail.com',
       'user' + j,
       new Date('April 16, 2024 17:03:00'),
-      'password',
+      new Uint8Array(),
+      new Uint8Array(),
       new Date('April 16, 2034 17:03:00'),
       false,
     );
