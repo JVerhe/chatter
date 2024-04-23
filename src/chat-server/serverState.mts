@@ -18,8 +18,7 @@ import { Database } from '../database/database.mjs';
 import { RelationUserIDToEmail } from '../database/relation-userIDToEmail.mjs';
 import { join } from 'node:path';
 import { USER_WARNING } from './constants.mjs';
-import { uint8array } from '../protocol/proto.mjs';
-import { assert } from 'vitest';
+import assert from 'node:assert';
 
 export class ServerState {
   #cronjob: CronJob;

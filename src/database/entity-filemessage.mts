@@ -1,7 +1,6 @@
 // @author Borry Thomas, Van Deuren Alec
 // @date 2024-03-11
 
-import type { File } from 'vitest';
 import type { FileMessageField, ValueType } from './database-proto.mjs';
 import { Database } from './database.mjs';
 import { Entry } from './entry.mjs';
