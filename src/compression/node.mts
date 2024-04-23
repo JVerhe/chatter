@@ -5,7 +5,7 @@ import util from 'util';
 
 /*
  * This class is a helpfull tool to create all the nodes in the compression tree.
- * The class contains 7 fields. The constructor needs 3 parameters for to initialize a node.
+ * The class contains 8 fields. The constructor needs 3 parameters for to initialize a node.
  */
 export class Node {
   private value: string;

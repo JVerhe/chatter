@@ -1,27 +1,18 @@
 // @author Kobus Michielsen
 // 2024-02-21
 
-import { number } from 'zod';
+import { syncBuiltinESMExports } from 'module';
 import { modifyBytes } from './byte-operations.mjs';
-import { readBytes } from './byte-operations.mjs';
-import {
-  decimalToBinary,
-  binaryToDecimal,
-  amountOfBinaryDigits,
-  bytesToBase64,
-  base64ToBytes,
-  inEffConvertToNumberArray,
-  inEffConvertToUint8Array,
-} from './conversion-operations.mjs';
+import { decimalToBinary, binaryToDecimal, amountOfBinaryDigits } from './conversion-operations.mjs';
 
 /**
  * @returns small dictionary used for L-Z-W compression
  *
  */
-export function prepareSmallDictionary(): Map<string, number> {
+export function prepareSmallSafeDictionary(): Map<string, number> {
   const dict = new Map<string, number>();
 
-  dict.set('#', 0);
+  dict.set('', 0);
   dict.set('A', 1);
   dict.set('B', 2);
   dict.set('C', 3);
@@ -48,6 +39,7 @@ export function prepareSmallDictionary(): Map<string, number> {
   dict.set('X', 24);
   dict.set('Y', 25);
   dict.set('Z', 26);
+  dict.set('#', 27);
 
   return dict;
 }
@@ -56,10 +48,10 @@ export function prepareSmallDictionary(): Map<string, number> {
  * @returns small dictionary used for L-Z-W decompression
  *
  */
-export function prepareSmallInverseDictionary(): Map<number, string> {
+export function prepareSmallSafeInverseDictionary(): Map<number, string> {
   const dict = new Map<number, string>();
 
-  dict.set(0, '#');
+  dict.set(0, '');
   dict.set(1, 'A');
   dict.set(2, 'B');
   dict.set(3, 'C');
@@ -86,6 +78,7 @@ export function prepareSmallInverseDictionary(): Map<number, string> {
   dict.set(24, 'X');
   dict.set(25, 'Y');
   dict.set(26, 'Z');
+  dict.set(27, '#');
 
   return dict;
 }
@@ -192,7 +185,7 @@ export function prepareBigDictionary(): Map<string, number> {
   dict.set('|', 92);
   dict.set('\\', 93);
   dict.set(' ', 94);
-  dict.set('\n', 96);
+  dict.set('\n', 95);
   return dict;
 }
 
@@ -297,7 +290,7 @@ export function prepareBigInverseDictionary(): Map<number, string> {
   dict.set(92, '|');
   dict.set(93, '\\');
   dict.set(94, ' ');
-  dict.set(96, '\n');
+  dict.set(95, '\n');
 
   return dict;
 }
@@ -315,7 +308,7 @@ export function convertToUint8Array(numberArray: number[], dictionarySize: numbe
   for (const number of numberArray) {
     maxlength++;
     const bitRepresentation = decimalToBinary(number, amountOfBinaryDigits(maxlength));
-    //console.log('help', number, bitRepresentation, maxlength, amountOfBinaryDigits(maxlength));
+
     for (const bit of bitRepresentation) {
       switch (bit) {
         case '1':
@@ -328,24 +321,21 @@ export function convertToUint8Array(numberArray: number[], dictionarySize: numbe
       bitStreamLength++;
     }
   }
-  //console.log('num', bitStream);
   bitStream = bitStream.slice(0, bitStreamLength);
   let byteStreamLength = -1;
-  if (bitStreamLength % byteLength === 0) {
-    byteStreamLength = bitStreamLength / byteLength;
-  } else {
-    byteStreamLength = Math.floor(bitStreamLength / byteLength) + 1;
-  }
+  byteStreamLength = Math.ceil(bitStreamLength / byteLength);
 
   const byteStream = new Uint8Array(byteStreamLength);
   modifyBytes(bitStream, byteStream);
   return byteStream;
 }
 
-/*
+/**
  * This function translates a given byte stream back to the original Number array
  * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
  * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
+ * @issue the end characters will sometimes result in added 0's in the array (depending on the spare zeros and amountofbinarydigits)
+ * this should thus only be used with smallsafedictionary where these extra zeros are ignored
  */
 export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: number): Array<number> {
   const byteLength = 8;
@@ -368,7 +358,7 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
       bitStreamLength++;
     }
 
-    while (bitStreamLength >= amountOfBinaryDigits(maxlength)) {
+    while (bitStreamLength >= amountOfBinaryDigits(maxlength + 1)) {
       maxlength++;
       bitStreamLength -= amountOfBinaryDigits(maxlength);
       let byteString = '';
@@ -385,9 +375,6 @@ export function convertToNumberArray(byteStream: Uint8Array, dictionarySize: num
       }
       numberStream.push(binaryToDecimal(byteString));
     }
-  }
-  if (bitStreamLength === 0) {
-    numberStream.pop();
   }
   return numberStream;
 }
@@ -452,6 +439,7 @@ export function doStringDecompression(encodedMessage: Array<number>, inverseDict
   while (position < end) {
     // Dit werkt, want in het geval dat char-groep nog niet in dict begint het met de vorige char-groep en eindigt het
     // met de eerste letter van de vorige char-groep.
+
     endfragment = inverseDictionary.get(encodedMessage[position]!) || startfragment.concat(startfragment.charAt(0));
     output = output.concat(endfragment);
 
@@ -468,6 +456,8 @@ export function doStringDecompression(encodedMessage: Array<number>, inverseDict
  * @param message
  * @param dictionary
  * @returns
+ * @difference characters are taken in a more efficient manner
+ *
  * A different version of doArrayCompression the major change is that instead
  * of taking the characters one by one, we pick them in pairs this should result in less iterating over loops and thus
  * in a faster run time
@@ -497,29 +487,3 @@ export function doAlt2ArrayCompression(message: string, dictionary: Map<string, 
   }
   return output;
 }
-
-/*
-export function doAlt1ArrayCompression(message: string, dictionary: Map<string, number>): Array<number> {
-  const end = message.length;
-  let position = 0;
-  let nextNumber = dictionary.size;
-  const output = new Array<number>();
-
-  while (position < end) {
-    let substring = message.charAt(position);
-
-    while (dictionary.has(substring.concat(message.charAt(position + 1))) && position < end) {
-      substring = substring.concat(message.charAt(position + 1));
-      position++;
-    }
-
-    output.push(dictionary.get(substring)!);
-
-    dictionary.set(substring.concat(message.charAt(position + 1)), nextNumber);
-
-    nextNumber++;
-    position++;
-  }
-  return output;
-}
-*/

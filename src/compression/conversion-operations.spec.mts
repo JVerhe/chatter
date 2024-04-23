@@ -8,8 +8,6 @@ import {
   amountOfBinaryDigits,
   inEffConvertToNumberArray,
   inEffConvertToUint8Array,
-  base64ToBytes,
-  bytesToBase64,
 } from './conversion-operations.mjs';
 
 describe('tests the decimalToBinary function', () => {
@@ -44,7 +42,7 @@ describe('tests the amountOfBinaryDigits function', () => {
     expect(amountOfBinaryDigits(1)).toEqual(1);
   });
   it('Works for 0', () => {
-    expect(amountOfBinaryDigits(1)).toEqual(1);
+    expect(amountOfBinaryDigits(0)).toEqual(1);
   });
 });
 
@@ -81,16 +79,5 @@ describe('Inefficient createNumberArray', () => {
     const Testarray = [12, 133, 152, 230];
     const result = inEffConvertToNumberArray(byteStream);
     expect(result).toEqual(Testarray);
-  });
-});
-
-describe('tests the Uint8Array to Base64 conversion', () => {
-  it('[15,21,76,27,12]', () => {
-    const uInt8Array = new Uint8Array([15, 21, 76, 27, 12]);
-    expect(base64ToBytes(bytesToBase64(uInt8Array))).toEqual(uInt8Array);
-  });
-  it('ABCDEFGH', () => {
-    const base64String = 'ABCDEFGH';
-    expect(bytesToBase64(base64ToBytes(base64String))).toEqual(base64String);
   });
 });
