@@ -1,20 +1,16 @@
 import blessed from 'blessed';
-import { sortRequest } from '../chat-client/chat-client.mjs';
+import { sortRequest } from '../chat-client/sort-request.mjs';
+import { rootScreen } from './root-screen.mjs';
+import type { ServerConnection } from '../chat-client/server-connection.mjs';
 
-export const screen = blessed.screen({
-  smartCSR: true,
-  autoPadding: true,
-  title: 'CodeConvo',
-});
-
-export const mainScreen = blessed.form({
-  parent: screen,
+export const mainScreen = blessed.box({
+  parent: rootScreen,
   width: '100%',
   left: 'center',
-  keys: true,
+  hidden: true,
 });
 
-export const conversationsBox = blessed.form({
+const conversationsBox = blessed.box({
   parent: mainScreen,
   left: '0',
   top: '0',
@@ -25,7 +21,7 @@ export const conversationsBox = blessed.form({
   },
 });
 
-export const logoutButton = blessed.button({
+const logoutButton = blessed.button({
   parent: conversationsBox,
   mouse: true,
   left: '0',
@@ -45,7 +41,7 @@ export const logoutButton = blessed.button({
   },
 });
 
-export const joinButton = blessed.button({
+const joinButton = blessed.button({
   parent: conversationsBox,
   mouse: true,
   left: '35%',
@@ -65,7 +61,7 @@ export const joinButton = blessed.button({
   },
 });
 
-export const helpButton = blessed.button({
+const helpButton = blessed.button({
   parent: conversationsBox,
   mouse: true,
   left: '65%',
@@ -107,36 +103,13 @@ export const dialogBox = blessed.log({
   },
 });
 
-// mainScreen.emit('print', user_input);
-// use this code to print messages in chatclient
-screen.on('print', (text: string) => {
+// Should this be here? Does this have any negative consequenses? TODO Tom
+rootScreen.on('print', (text: string) => {
   dialogBox.log(text);
-  screen.render();
+  rootScreen.render();
 });
 
-// export const userDialogbox = blessed.log({
-//   parent: mainScreen,
-//   mouse: true,
-//   inputOnFocus: true,
-//   scrollable: true,
-//   alwaysScroll: true,
-//   scrollbar: {
-//     style: {
-//       bg: 'white',
-//     },
-//   },
-//   align: 'right',
-//   valign: 'bottom',
-//   left: '20%',
-//   top: '0',
-//   width: '60%',
-//   height: '100%-3',
-//   border: {
-//     type: 'line',
-//   },
-// });
-
-export const channelInfoBox = blessed.log({
+const channelInfoBox = blessed.log({
   parent: mainScreen,
   right: '0',
   top: '0',
@@ -161,42 +134,47 @@ export const inputBox = blessed.textbox({
   },
 });
 
-export function printServerResponse(text: string) {
-  dialogBox.log('{red-fg} Server: {/red-fg}');
-  dialogBox.log(text);
-  dialogBox.log('');
+/**
+ * Links the inputBox of mainScreen to a ServerConnection so it can send server Requests
+ * @param conn The ServerConnection
+ */
+export function linkMainScreen(conn: ServerConnection) {
+  // Now that the ServerConnection has been made, the InputBox can send requests to the Server
+  inputBox.on('submit', () => {
+    const timestamp = new Date();
+    const hours = timestamp.getHours().toLocaleString('en-US', {
+      minimumIntegerDigits: 2,
+      useGrouping: false,
+    });
+    const minutes = timestamp.getMinutes().toLocaleString('en-US', {
+      minimumIntegerDigits: 2,
+      useGrouping: false,
+    });
+    dialogBox.log('{right}' + hours + ':' + minutes + '{bold}{green-fg} You {/green-fg}{/bold}{/right}');
+    dialogBox.log('{right}' + inputBox.getValue() + '{/right}');
+    dialogBox.log('');
+    void sortRequest(inputBox.getValue(), conn);
+    inputBox.clearValue();
+    inputBox.readInput();
+    rootScreen.render();
+  });
+
+  helpButton.on('press', () => {
+    void sortRequest('/help', conn);
+  });
+
+  logoutButton.on('press', () => {
+    void sortRequest('/logout', conn);
+  });
 }
-inputBox.key(['escape', 'C-c'], function (_ch, _key) {
-  return process.exit(0);
-});
-
-inputBox.on('submit', () => {
-  const timestamp = new Date();
-  let hours = String(timestamp.getHours());
-  if (hours.length === 1) {
-    hours = '0' + hours;
-  }
-  let minutes = String(timestamp.getMinutes());
-  if (minutes.length === 1) {
-    minutes = '0' + minutes;
-  }
-  dialogBox.log('{right}' + hours + ':' + minutes + '{bold}{green-fg} You {/green-fg}{/bold}{/right}');
-  dialogBox.log('{right}' + inputBox.getValue() + '{/right}');
-  dialogBox.log('');
-  void sortRequest(inputBox.getValue());
-  inputBox.clearValue();
-  inputBox.readInput();
-  // screen.render();
-});
-
-// startup();
-// return screen;
 
 /**
- * Render the main screen of the chatter application
+ * Restores the mainScreen to the original state
+ * Does not focus to the inputBox nor renders the screen
+ * Should only be used when leaving the mainScreen with logout/deleteuser
  */
-export function createMainScreen(): blessed.Widgets.Screen {
-  inputBox.focus();
-  screen.render();
-  return screen;
+export function restoreMainScreen() {
+  dialogBox.setContent('');
+  inputBox.setContent('');
+  inputBox.cancel();
 }

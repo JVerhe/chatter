@@ -29,10 +29,7 @@ import {
   createMessageAlt1,
 } from './Huffcompression-functions.mjs';
 import { bytesToBase64, base64ToBytes } from './conversion-operations.mjs';
-import { inEffConvertToUint8Array } from './conversion-operations.mjs';
-import blessed from 'blessed';
 import { notifyCompressionRate } from './loading-bar.mjs';
-import { dialogBox, screen } from '../ui-tools/main-screen.mjs';
 
 /*
  * This function translates a message to a corresponding bit stream using Huffman coding
