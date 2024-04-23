@@ -96,7 +96,7 @@ export class EntityFileMessage {
       throw Error('File message is not unique');
     }
     for (const entry of entriesForKey) {
-      entry.update('timestamp', timestamp.getDate());
+      entry.update('timestamp', timestamp.getTime());
     }
     return true;
   }
@@ -112,7 +112,7 @@ export class EntityFileMessage {
     const values = new Map<FileMessageField, ValueType>();
     values.set('messageID', messageID);
     values.set('path', filepath);
-    values.set('timestamp', timestamp.getDate());
+    values.set('timestamp', timestamp.getTime());
     const entry = new Entry<FileMessageField>(values);
 
     table.insert(messageID, entry);
@@ -131,7 +131,7 @@ export class EntityFileMessage {
     const values = new Map<FileMessageField, ValueType>();
     values.set('messageID', messageID);
     values.set('path', filepath);
-    values.set('timestamp', timestamp.getDate());
+    values.set('timestamp', timestamp.getTime());
     const entry = new Entry<FileMessageField>(values);
 
     table.delete(messageID, entry);
