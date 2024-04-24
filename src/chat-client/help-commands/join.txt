@@ -1,0 +1,9 @@
+/join <channelID>                    
+
+Send a join request for the chat channel with that channelID. If you're joining a private channel
+a moderator will have to approve your request. A channel from which you are banned cannot be joined.
+Possible channel types:
+    - public: Access to this channel is unrestricted.
+    - request-only: This channel can only be joined after the request from the user is accepted.
+    - invite-only: This channel can only be joined if the user is invited.
+    - invite-request: This channel can be joined by request or invite.

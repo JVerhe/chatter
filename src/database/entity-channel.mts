@@ -1,8 +1,9 @@
 // @author Borry Thomas
 // @date 2024-03-11
 
+import { number } from 'zod';
 import type { Snowflake } from '../protocol/common.mjs';
-import type { ChannelField, ValueType } from './database-proto.mjs';
+import { ChannelType, type ChannelField, type ValueType } from './database-proto.mjs';
 import { Database } from './database.mjs';
 import { Entry } from './entry.mjs';
 
@@ -71,6 +72,35 @@ export class EntityChannel {
   }
 
   /**
+   * Get Channel Type
+   */
+  static getChannelType(database: Database, channelID: Snowflake): ChannelType {
+    const table = database.getTable<ChannelField>('channels');
+
+    if (table === undefined) {
+      throw Error('No table of channels');
+    }
+    const entriesForKey = table.get(channelID);
+    if (entriesForKey === undefined) {
+      throw Error("Channel doesn't exist");
+    }
+    if (entriesForKey.size !== 1) {
+      throw Error('Channel is not unique');
+    }
+    for (const entry of entriesForKey) {
+      const channelType = entry.get('channelType');
+
+      if (typeof channelType !== 'number') throw Error('Domain fault');
+
+      if (!(channelType in ChannelType)) throw Error('Domain fault');
+
+      return channelType;
+    }
+
+    throw Error('No channel name');
+  }
+
+  /**
    * Set the channel name
    */
   static setChannelName(database: Database, channelID: Snowflake, channelName: string): boolean {
@@ -94,7 +124,7 @@ export class EntityChannel {
   /**
    * Adds a channel
    */
-  static addChannel(database: Database, channelID: Snowflake, channelName: string): boolean {
+  static addChannel(database: Database, channelID: Snowflake, channelName: string, channelType: ChannelType): boolean {
     const table = database.getTable<ChannelField>('channels');
     if (table === undefined) {
       throw Error('No table of channels');
@@ -102,6 +132,7 @@ export class EntityChannel {
     const values = new Map<ChannelField, ValueType>();
     values.set('channelID', channelID);
     values.set('displayName', channelName);
+    values.set('channelType', channelType);
     const entry = new Entry<ChannelField>(values);
     table.insert(channelID, entry);
     return true;
@@ -110,7 +141,12 @@ export class EntityChannel {
   /**
    * Deletes a channel
    */
-  static deleteChannel(database: Database, channelID: Snowflake, channelName: string): boolean {
+  static deleteChannel(
+    database: Database,
+    channelID: Snowflake,
+    channelName: string,
+    channelType: ChannelType,
+  ): boolean {
     const table = database.getTable<ChannelField>('channels');
     if (table === undefined) {
       throw Error('No table of channels');
@@ -118,6 +154,7 @@ export class EntityChannel {
     const values = new Map<ChannelField, ValueType>();
     values.set('channelID', channelID);
     values.set('displayName', channelName);
+    values.set('channelType', channelType);
     const entry = new Entry<ChannelField>(values);
 
     table.delete(channelID, entry);

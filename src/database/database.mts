@@ -192,6 +192,7 @@ export class Database {
 
       values.set('channelID', i.channelID);
       values.set('displayName', i.displayName);
+      values.set('channelType', i.channelType);
 
       table.insert(i.channelID, new Entry<ChannelField>(values));
     }

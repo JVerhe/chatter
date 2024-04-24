@@ -16,6 +16,7 @@ import {
 } from '../ui-tools/visualization.mjs';
 import type { ServerConnection } from './server-connection.mjs';
 import { returnFromMainToStart } from '../ui-tools/start-screen.mjs';
+import { ChannelType } from '../database/database-proto.mjs';
 import { updateCurrentChannelParticipants } from '../ui-tools/main-screen.mjs';
 
 //const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -115,16 +116,79 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
       }
 
       case '/create': {
-        if (user_input.length !== 2) {
-          printServerResponse('> Failed to create a channel. Please enter only a channel name');
+        if (user_input.length !== 3) {
+          printServerResponse('> Failed to create a channel. Please enter a channel name and a channel type');
         } else {
+          let channelType: ChannelType = 0;
+
+          switch (user_input[2]?.toUpperCase()) {
+            case 'PUBLIC':
+              channelType = ChannelType.public;
+              break;
+
+            case 'INVITE-ONLY':
+              channelType = ChannelType.inviteOnly;
+              break;
+
+            case 'REQUEST-ONLY':
+              channelType = ChannelType.requestOnly;
+              break;
+
+            case 'INVITE-REQUEST':
+              channelType = ChannelType.inviteRequest;
+              break;
+
+            default:
+              printServerResponse(
+                '> Invalid channel type. Please choose from the following types: public, invite-only, request-only, invite-request',
+              );
+              return;
+          }
+
           const channel_name = user_input[1]!;
-          const resp = await conn.createChannel(channel_name);
+          const resp = await conn.createChannel(channel_name, channelType);
           if (resp.status === 'success') {
             printServerResponse(printCreatedChannel(channel_name, resp.response.channel_id));
             await updateCurrentChannelParticipants(conn);
           } else {
             printServerResponse('> Failed to create a channel');
+          }
+        }
+        break;
+      }
+
+      case '/join': {
+        // The User requests to join a Channel they are not a part of
+        // Else, try for Channel Name or Channel Snowflake using ChannelIdentifier
+        if (user_input.length !== 2) {
+          printServerResponse('> Failed to send a join request. Please refer to a channel');
+        } else {
+          const channel_identifier = user_input[1]!;
+
+          const resp = await conn.channelJoinRequest(channel_identifier);
+          if (resp.status === 'success') {
+            if (resp.response.channelType === ChannelType.public) {
+              printServerResponse('> Succesfully joined public channel');
+              //TODO: Switch automatically?
+            } else {
+              printServerResponse('> Succesfully sent join request');
+            }
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Login required') {
+              printServerResponse('> Failed to send join request, please login first');
+            } else if (resp.pretty_error === 'Invalid channel id') {
+              printServerResponse('> Failed to send join request, please use a valid channel ID');
+            } else if (resp.pretty_error === 'Multiple channels selected') {
+              printServerResponse('> Failed to send join request. There are multiple channels with that name');
+            } else if (resp.pretty_error === 'Already in channel') {
+              printServerResponse('> You are already in this channel');
+            } else if (resp.pretty_error === 'Already sent a join request') {
+              printServerResponse('> You already sent a join request to this channel');
+            } else if (resp.pretty_error === 'You are banned') {
+              printServerResponse('> Failed to send join request, you have been banned from this channel');
+            } else {
+              printServerResponse('> Failed to send join request');
+            }
           }
         }
         break;

@@ -29,6 +29,7 @@ import type { z } from 'zod';
 import { generateSnowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
 import { getRandomValues } from 'crypto';
+import { ChannelType } from '../database/database-proto.mjs';
 
 function connectMock(url: string, notification: NotificationHandler): Promise<[ServerConnection, MockWebSocket]> {
   return new Promise((resolve, _reject) => {
@@ -180,7 +181,7 @@ describe('ServerConnection', () => {
     const [jsonPromise, _mockWsServer] = setupMockServer('ws://createChannel');
 
     const [serverConnection, mockWs] = await connectMock('ws://createChannel', (_notification) => {});
-    const created = serverConnection.createChannel('Hello World!');
+    const created = serverConnection.createChannel('Hello World!', ChannelType.requestOnly);
     const json = await jsonPromise;
     // console.log(json);
     const [req, request] = parseRequest(json, CreateChannelRequest);

@@ -260,6 +260,21 @@ export function printReceivedJoinRequest(
   return string;
 }
 
+export function printReceivedJoin(
+  channelName: string,
+  channelID: Snowflake,
+  joiningName: string,
+  joiningID: Snowflake,
+): string {
+  const color = channelColor(channelID);
+  return (
+    'User ' +
+    getPrintInColorStyleFormat(joiningName, userColor(joiningName), 'bold') +
+    ' joined in' +
+    getPrintInColorStyleFormat(channelName, color)
+  );
+}
+
 /**
 export function createMessagesOverview(
   channel: Channel,

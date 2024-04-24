@@ -34,6 +34,7 @@ import { AssertionError } from 'assert';
 import * as ed25519 from '@noble/ed25519';
 import { getRandomValues } from 'crypto';
 import { arrayEqual } from '../lib/utils.mjs';
+import { ChannelType } from '../database/database-proto.mjs';
 
 async function setupTestServer(): Promise<[MockWebSocket, ChatServer]> {
   const dir = await mkdtemp(join(tmpdir(), 'chatter-test-'));
@@ -228,6 +229,7 @@ describe('createChannel', () => {
 
     const createChannel: CreateChannelRequest = {
       displayname: 'coolclub',
+      channelType: ChannelType.requestOnly,
     };
 
     const response = await testconnection.onClientCreateChannelRequest(ws, createChannel);
@@ -244,6 +246,7 @@ describe('createChannel', () => {
 
     const createChannel: CreateChannelRequest = {
       displayname: 'coolclub',
+      channelType: ChannelType.requestOnly,
     };
 
     //User not logged in
@@ -289,7 +292,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
 
     testconnection.currentUserID = user_id;
 
-    const channel_id = (await chatServer.db.addChannel('some name')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('some name', ChannelType.requestOnly)) as Snowflake;
     assert(await chatServer.db.addUserToChannel(moderator_id, channel_id));
     assert(await chatServer.db.addModeratorToChannel(moderator_id, channel_id));
 
@@ -325,7 +328,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     );
     assert(user_id);
 
-    const channel_id = (await chatServer.db.addChannel('some name')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('some name', ChannelType.requestOnly)) as Snowflake;
     assert(await chatServer.db.addUserToChannel(user_id, channel_id));
     assert(await chatServer.db.addModeratorToChannel(user_id, channel_id));
 
@@ -391,7 +394,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     );
     assert(joining_id);
 
-    const channel_id = (await chatServer.db.addChannel('some name')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('some name', ChannelType.requestOnly)) as Snowflake;
     assert(await chatServer.db.addUserToChannel(user_id, channel_id));
     assert(await chatServer.db.addModeratorToChannel(user_id, channel_id));
 
@@ -435,7 +438,7 @@ describe('channelLeave', () => {
 
     testconnection.currentUserID = user_id;
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('a channel', ChannelType.public)) as Snowflake;
     await chatServer.db.addUserToChannel(user_id, channel_id);
 
     const leavechannel: ChannelLeaveRequest = {
@@ -472,7 +475,7 @@ describe('channelAlive', () => {
     assert(user_id);
     testconnection.currentUserID = user_id;
 
-    const channel_id = (await chatServer.db.addChannel('some name')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('some name', ChannelType.requestOnly)) as Snowflake;
 
     // Channel exists -> true
     const aliveChannel1: ChannelAliveRequest = {
@@ -625,7 +628,7 @@ describe('Sending a file', () => {
 
     testconnection.currentUserID = user_id;
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('a channel', ChannelType.requestOnly)) as Snowflake;
     await chatServer.db.addUserToChannel(user_id, channel_id);
 
     const sendfile: SentFileRequest = {
@@ -674,7 +677,7 @@ describe('Asking a file', () => {
 
     testconnection.currentUserID = user_id;
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('a channel', ChannelType.requestOnly)) as Snowflake;
     await chatServer.db.addUserToChannel(user_id, channel_id);
 
     const message_id = await chatServer.db.sendFileMessage(user_id, channel_id, new Uint8Array(), 0, [], '');
@@ -698,7 +701,7 @@ describe('Asking a file', () => {
 
     testconnection.currentUserID = user_id;
 
-    const channel_id = (await chatServer.db.addChannel('a channel')) as Snowflake;
+    const channel_id = (await chatServer.db.addChannel('a channel', ChannelType.requestOnly)) as Snowflake;
     await chatServer.db.addUserToChannel(user_id, channel_id);
 
     const askfile: AskFileRequest = { message_id: 4367n };
@@ -711,7 +714,7 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = await chatServer.db.addChannel('a channel');
+    const channel_id = await chatServer.db.addChannel('a channel', ChannelType.requestOnly);
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
@@ -751,7 +754,7 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = await chatServer.db.addChannel('a channel');
+    const channel_id = await chatServer.db.addChannel('a channel', ChannelType.requestOnly);
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
@@ -790,7 +793,7 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = await chatServer.db.addChannel('a channel');
+    const channel_id = await chatServer.db.addChannel('a channel', ChannelType.requestOnly);
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
@@ -830,7 +833,7 @@ describe('Client make moderator', () => {
     const [ws, chatServer] = await setupTestServer();
     const testconnection = new ClientConnection(chatServer, ws);
 
-    const channel_id = await chatServer.db.addChannel('a channel');
+    const channel_id = await chatServer.db.addChannel('a channel', ChannelType.requestOnly);
     const moderator_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',

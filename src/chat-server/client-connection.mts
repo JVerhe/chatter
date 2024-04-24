@@ -50,7 +50,9 @@ import {
   UserIdentifier,
   PreLoginRequest,
   PreLoginResponse,
+  ChannelAskToJoinResponse,
 } from '../protocol/proto.mjs';
+import { ChannelType } from '../database/database-proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 
 import Debug from 'debug';
@@ -139,7 +141,7 @@ export class ClientConnection {
           this.sendResponse(id, resp);
           break;
         }
-        case 'channelJoinRequest': {
+        case 'channelJoin': {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onClientChannelAskToJoinRequest(ws, req);
           this.sendResponse(id, resp);
@@ -457,7 +459,7 @@ export class ClientConnection {
     //   return failure('Weird channel name');
     // } else {
     // const newID = generateSnowflake();
-    const channel_id = await this.server.db.addChannel(req.displayname);
+    const channel_id = await this.server.db.addChannel(req.displayname, req.channelType);
 
     if (channel_id === undefined) return failure('Adding of channel failed');
     await this.server.db.addUserToChannel(this.currentUserID, channel_id);
@@ -476,7 +478,10 @@ export class ClientConnection {
    * Make a request to join a channel
    * The request contains a ChannelIdentifier of the Channel they want to join
    */
-  async onClientChannelAskToJoinRequest(_ws: IWebSocket, req: ChannelAskToJoinRequest): Promise<Response<void>> {
+  async onClientChannelAskToJoinRequest(
+    _ws: IWebSocket,
+    req: ChannelAskToJoinRequest,
+  ): Promise<Response<ChannelAskToJoinResponse>> {
     debug('Received ChannelJoin request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
@@ -491,46 +496,80 @@ export class ClientConnection {
       return failure('Multiple channels selected');
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+    const channelType: ChannelType = (await this.server.db.getChannelType(channel_id))!;
 
     // Email is already in channel
     if (await this.server.db.hasPermission(this.currentUserID, channel_id)) {
       return failure('Already in channel');
     }
-    // Email is already in join requests
-    if (await this.server.db.hasJoinRequest(this.currentUserID, channel_id)) {
-      return failure('Already sent a join request');
-    }
+
     // Email is banned
     if ((await this.server.db.getChannelBannedUsers(channel_id))?.has(this.currentUserID)) {
       return failure('You are banned');
     }
 
-    await this.server.db.addUserToJoinRequests(this.currentUserID, channel_id);
-    // this.sendResponse(req.id, 'join_request_success', req.channel_id);
+    if (channelType === ChannelType.public) {
+      await this.server.db.addUserToChannel(this.currentUserID, channel_id);
 
-    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+      const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
 
-    if (channelParticipants === undefined) return failure('UNEXPECTED');
+      if (channelParticipants === undefined) return failure('UNEXPECTED');
 
-    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
-    const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+      const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+      const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
 
-    for (const client of Array.from(this.server.connectedClients)) {
-      if (
-        client.currentUserID !== null &&
-        client.currentUserID !== this.currentUserID &&
-        channelParticipants.has(client.currentUserID)
-      ) {
-        debug('Notified %o of new join request', client.currentUserID);
-        client.sendNotification('newJoinRequest', {
-          channel_name: channelName,
-          channel_id: channel_id,
-          joining_id: this.currentUserID,
-          joining_name: joiningName,
-        });
+      for (const client of Array.from(this.server.connectedClients)) {
+        if (
+          client.currentUserID !== null &&
+          client.currentUserID !== this.currentUserID &&
+          channelParticipants.has(client.currentUserID) &&
+          (await this.server.db.getChannelModerators(channel_id))!.has(client.currentUserID)
+        ) {
+          debug('Notified %o of new join request', client.currentUserID);
+          client.sendNotification('newJoin', {
+            channel_name: channelName,
+            channel_id: channel_id,
+            joining_id: this.currentUserID,
+            joining_name: joiningName,
+          });
+        }
       }
+    } else if (channelType === ChannelType.requestOnly || channelType === ChannelType.inviteRequest) {
+      // Email is already in join requests
+      if (await this.server.db.hasJoinRequest(this.currentUserID, channel_id)) {
+        return failure('Already sent a join request');
+      }
+      await this.server.db.addUserToJoinRequests(this.currentUserID, channel_id);
+      // this.sendResponse(req.id, 'join_request_success', req.channel_id);
+
+      const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+
+      if (channelParticipants === undefined) return failure('UNEXPECTED');
+
+      const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+      const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+
+      for (const client of Array.from(this.server.connectedClients)) {
+        if (
+          client.currentUserID !== null &&
+          client.currentUserID !== this.currentUserID &&
+          channelParticipants.has(client.currentUserID) &&
+          (await this.server.db.getChannelModerators(channel_id))!.has(client.currentUserID)
+        ) {
+          debug('Notified %o of new join request', client.currentUserID);
+          client.sendNotification('newJoinRequest', {
+            channel_name: channelName,
+            channel_id: channel_id,
+            joining_id: this.currentUserID,
+            joining_name: joiningName,
+          });
+        }
+      }
+    } else {
+      return failure('This server can only be joined by being invited');
     }
-    return success(undefined);
+
+    return success({ channelType: channelType });
   }
 
   /**

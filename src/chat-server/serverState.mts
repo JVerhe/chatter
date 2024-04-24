@@ -15,6 +15,7 @@ import { EntityFileMessage } from '../database/entity-filemessage.mjs';
 import { EntityTextMessage } from '../database/entity-textmessage.mjs';
 import { RelationMessageSentIn } from '../database/relation-message-sent-in.mjs';
 import { Database } from '../database/database.mjs';
+import { ChannelType } from '../database/database-proto.mjs';
 import { RelationUserIDToEmail } from '../database/relation-userIDToEmail.mjs';
 import { join } from 'node:path';
 import { USER_WARNING } from './constants.mjs';
@@ -559,7 +560,11 @@ export class ServerState {
     }
   }
 
-  async addChannel(channelName: string, commitAndLoad = true): Promise<Snowflake | undefined> {
+  async addChannel(
+    channelName: string,
+    channelType: ChannelType,
+    commitAndLoad = true,
+  ): Promise<Snowflake | undefined> {
     try {
       if (commitAndLoad) {
         await this.#database.load();
@@ -567,7 +572,7 @@ export class ServerState {
       const channelID = generateSnowflake();
 
       if (EntityChannel.existsChannel(this.#database, channelID)) return undefined;
-      EntityChannel.addChannel(this.#database, channelID, channelName);
+      EntityChannel.addChannel(this.#database, channelID, channelName, channelType);
       if (commitAndLoad) {
         await this.#database.commit();
       }
@@ -611,7 +616,12 @@ export class ServerState {
       }
 
       // Delete the Channel
-      EntityChannel.deleteChannel(this.#database, channelID, EntityChannel.getChannelName(this.#database, channelID));
+      EntityChannel.deleteChannel(
+        this.#database,
+        channelID,
+        EntityChannel.getChannelName(this.#database, channelID),
+        EntityChannel.getChannelType(this.#database, channelID),
+      );
       if (commitAndLoad) {
         await this.#database.commit();
       }
@@ -685,6 +695,19 @@ export class ServerState {
       }
       if (!(await this.channelExists(id))) return undefined;
       return Promise.resolve(RelationBanned.getBansOfChannel(this.#database, id));
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async getChannelType(id: Snowflake, commitAndLoad = true): Promise<ChannelType | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      if (!(await this.channelExists(id))) return undefined;
+      return Promise.resolve(EntityChannel.getChannelType(this.#database, id));
     } catch (error) {
       console.error(error);
       return undefined;
@@ -1504,8 +1527,8 @@ export class ServerState {
     assert(userB);
     const userArray = [userA, userB];
 
-    const channel1 = (await this.addChannel('main')) as Snowflake;
-    const channel2 = (await this.addChannel('database')) as Snowflake;
+    const channel1 = (await this.addChannel('main', ChannelType.public)) as Snowflake;
+    const channel2 = (await this.addChannel('database', ChannelType.public)) as Snowflake;
     const channelArray = [channel1, channel2];
 
     await this.addUserToChannel(userA, channel1);
@@ -1541,7 +1564,7 @@ export class ServerState {
     assert(userB);
     const userArray = [userA, userB];
 
-    const channel1 = (await this.addChannel('main')) as Snowflake;
+    const channel1 = (await this.addChannel('main', ChannelType.requestOnly)) as Snowflake;
     const channelArray = [channel1];
 
     await this.addUserToChannel(userA, channel1);
@@ -1619,7 +1642,7 @@ export class ServerState {
     for (let i = 0; i < n; i++) {
       let channelname = 'User';
       channelname += i;
-      channelArray[i] = await this.addChannel(channelname);
+      channelArray[i] = await this.addChannel(channelname, ChannelType.public);
     }
   }
 }
