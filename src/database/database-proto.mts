@@ -2,12 +2,18 @@
 // @date 2024-03-11
 
 import { z } from 'zod';
-import type { Snowflake } from '../protocol/common.mjs';
+import { type Snowflake, uint8array } from '../protocol/common.mjs';
 import { RelationUserIDToEmail } from './relation-userIDToEmail.mjs';
-import { uint8array } from '../protocol/proto.mjs';
+
+export enum ChannelType {
+  public,
+  inviteOnly,
+  requestOnly,
+  inviteRequest,
+}
 
 export type KeyType = Snowflake | string;
-export type ValueType = Snowflake | string | number | boolean | Uint8Array;
+export type ValueType = Snowflake | string | number | boolean | Uint8Array | ChannelType;
 export type TableField = keyof z.infer<typeof databaseObject>;
 
 export type ReversableTableField =
@@ -93,6 +99,7 @@ export const messageSentByObject = z.object({
 export const channelObject = z.object({
   channelID: z.coerce.bigint(),
   displayName: z.string(),
+  channelType: z.nativeEnum(ChannelType),
 });
 
 export const userIDToEmailObject = z.object({

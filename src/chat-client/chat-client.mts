@@ -11,6 +11,7 @@ import {
   printMakeModerator,
   printReceivedFileMessage,
   printReceivedJoinRequest,
+  printReceivedJoin,
   printReceivedTextMessage,
   printRemoveMessages,
   printUnBan,
@@ -62,6 +63,13 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
         printReceivedJoinRequest(notif.channel_name, notif.channel_id, notif.joining_name, notif.joining_id),
       );
       break;
+
+    case 'newJoin':
+      printServerResponse(
+        printReceivedJoin(notif.channel_name, notif.channel_id, notif.joining_name, notif.joining_id),
+      );
+      break;
+
     case 'newJoinRequestAccepted': // Server response
       await updateCurrentChannelParticipants(conn);
       printServerResponse(

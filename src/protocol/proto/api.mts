@@ -2,7 +2,8 @@
 // @date 2023-12-02
 
 import { z } from 'zod';
-import { Snowflake } from '../common.mjs';
+import { Snowflake, uint8array } from '../common.mjs';
+import { ChannelType } from '../../database/database-proto.mjs';
 
 /**
  * ZOD-schemas for ChannelIdentifiers
@@ -17,13 +18,6 @@ export type ChannelIdentifier = z.infer<typeof ChannelIdentifier>;
 export const UserIdentifier = z.string().or(Snowflake);
 export type UserIdentifier = z.infer<typeof UserIdentifier>;
 
-/**
- * ZOD-schemas for Message-types and Files
- */
-// checking that it's a view is sufficient, cborg will return binary buffers as uint8arrays
-export const uint8array: z.ZodType<Uint8Array> = z.custom<Uint8Array>((data) => {
-  return ArrayBuffer.isView(data);
-});
 export const encodedFile = z.object({
   file_name: z.string(),
   data_length: z.number(),
@@ -80,10 +74,15 @@ export const SendMessageRequest = z.object({
   message: z.string(),
   channel_id: Snowflake,
 });
+
 export const ChannelAskToJoinRequest = z.object({
   channel_id: ChannelIdentifier,
   // user_id: Snowflake,
 });
+export const ChannelAskToJoinResponse = z.object({
+  channelType: z.nativeEnum(ChannelType),
+});
+
 export const ChannelAcceptRequest = z.object({
   channel_id: ChannelIdentifier,
   joining_id: UserIdentifier,
@@ -141,6 +140,7 @@ export const SentFileRequest = z.object({
 export const CreateChannelRequest = z.object({
   // channel_id: Snow,
   displayname: z.string(),
+  channelType: z.nativeEnum(ChannelType),
   // email: z.string(),
 });
 export const CreateChannelResponse = z.object({
@@ -236,6 +236,7 @@ export type ShowChannelsRequest = z.infer<typeof ShowChannelsRequest>;
 export type ShowChannelsResponse = z.infer<typeof ShowChannelsResponse>;
 export type CreateChannelResponse = z.infer<typeof CreateChannelResponse>;
 export type ChannelSwitchResponse = z.infer<typeof ChannelSwitchResponse>;
+export type ChannelAskToJoinResponse = z.infer<typeof ChannelAskToJoinResponse>;
 
 export type IClientRequests = {
   [Prop in keyof Api]: Parameters<Api[Prop]>[0];
@@ -253,7 +254,7 @@ export interface Api {
   logout(req: LogoutRequest): void;
   deleteUser(req: DeleteUserRequest): void;
 
-  channelJoinRequest(req: ChannelAskToJoinRequest): void;
+  channelJoin(req: ChannelAskToJoinRequest): ChannelAskToJoinResponse;
   channelAccept(req: ChannelAcceptRequest): void;
   channelReject(req: ChannelRejectRequest): void;
   channelSwitch(req: ChannelSwitchRequest): ChannelSwitchResponse;
@@ -296,7 +297,7 @@ export const respMap: RespMap = {
   unbanUser: [UnbanUserRequest, z.void()],
   removeMessages: [RemoveMessagesRequest, z.void()],
   showParticipants: [ShowParticipantsRequest, ShowParticipantsResponse],
-  channelJoinRequest: [ChannelAskToJoinRequest, z.void()],
+  channelJoin: [ChannelAskToJoinRequest, ChannelAskToJoinResponse],
   // channelActive: [ChannelActiveRequest, z.void()],
   channelAlive: [ChannelAliveRequest, z.void()],
   channelAccept: [ChannelAcceptRequest, z.void()],

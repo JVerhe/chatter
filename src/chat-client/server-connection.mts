@@ -23,6 +23,7 @@ import {
   ChannelIdentifier,
   UserIdentifier,
   ChannelSwitchResponse,
+  ChannelAskToJoinResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -35,6 +36,7 @@ import type { EventEmitter } from 'node:stream';
 import { getRandomValues } from 'node:crypto';
 import { hash } from 'argon2';
 import * as ed25519 from '@noble/ed25519';
+import { ChannelType } from '../database/database-proto.mjs';
 
 const debug = Debug('ServerConnection');
 
@@ -219,10 +221,11 @@ export class ServerConnection {
     }
   }
 
-  async createChannel(displayname: string): Promise<Response<CreateChannelResponse>> {
+  async createChannel(displayname: string, channelType: ChannelType): Promise<Response<CreateChannelResponse>> {
     const req = {
       // channel_id,
       displayname,
+      channelType,
     };
     const resp = await this.sendRequest('createChannel', req);
     if (resp.status === 'success') {
@@ -232,11 +235,11 @@ export class ServerConnection {
     return resp;
   }
 
-  async channelJoinRequest(channel_id: ChannelIdentifier): Promise<ServerResponse> {
+  async channelJoinRequest(channel_id: ChannelIdentifier): Promise<Response<ChannelAskToJoinResponse>> {
     const req = {
       channel_id,
     };
-    return await this.sendRequest('channelJoinRequest', req);
+    return await this.sendRequest('channelJoin', req);
   }
 
   async channelRejectRequest(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {

@@ -33,6 +33,15 @@ export const NewJoinRequestNotification = z.object({
 });
 export type NewJoinRequestNotification = z.infer<typeof NewJoinRequestNotification>;
 
+export const NewJoinNotification = z.object({
+  notification_kind: z.literal('newJoin'),
+  channel_id: Snowflake,
+  channel_name: z.string(),
+  joining_id: Snowflake,
+  joining_name: z.string(),
+});
+export type NewJoinNotification = z.infer<typeof NewJoinNotification>;
+
 export const newJoinRequestAcceptedNotification = z.object({
   notification_kind: z.literal('newJoinRequestAccepted'),
   channel_id: Snowflake,
@@ -113,6 +122,7 @@ export const ServerNotificationObject = z.discriminatedUnion('notification_kind'
   NewMessageNotification,
   NewFileMessageNotification,
   NewJoinRequestNotification,
+  NewJoinNotification,
   newJoinRequestAcceptedNotification,
   newModeratorNotification,
   newBanNotification,

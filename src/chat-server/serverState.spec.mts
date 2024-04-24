@@ -1,14 +1,14 @@
 // @author: Schraepen Tom, Borry Thomas
 // @date: 19/11/2023
 
-import { Snowflake, generateSnowflake } from '../protocol/common.mjs';
+import { Snowflake, generateSnowflake, uint8array } from '../protocol/common.mjs';
+import { ChannelType } from '../database/database-proto.mjs';
 import { ServerState } from './serverState.mjs';
 import { it, expect, describe, assert } from 'vitest';
 import { mkdtemp } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { getRandomValues } from 'node:crypto';
-import { uint8array } from '../protocol/proto.mjs';
 
 const filepath = await mkdtemp(join(tmpdir(), 'chatter-test-'));
 const testemail = false;
@@ -234,7 +234,7 @@ describe('The Database', () => {
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
 
-    const channel3 = (await DB.addChannel('server')) as Snowflake;
+    const channel3 = (await DB.addChannel('server', ChannelType.public)) as Snowflake;
     expect(await DB.channelExists(channel3)).toEqual(true);
     expect(await DB.getChannelDisplay(channel3)).toEqual('server');
     expect(await DB.getChannelParticipants(channel3)).toEqual(new Set());

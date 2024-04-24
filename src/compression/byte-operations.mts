@@ -4,7 +4,7 @@
 import { array } from 'zod';
 import { getBit, setBit } from './bit-operations.mjs';
 import { binaryToDecimal } from './conversion-operations.mjs';
-import { uint8array } from '../protocol/proto.mjs';
+import { uint8array } from '../protocol/common.mjs';
 
 /**
  * This function MODIFIES an input dataArray so that the bits of the array are similar to the input bits.
