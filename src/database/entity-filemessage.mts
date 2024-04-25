@@ -34,7 +34,32 @@ export class EntityFileMessage {
   }
 
   /**
-   * Returns the content of a file message
+   * Returns the name of a file message
+   */
+  static getFileName(database: Database, messageID: Snowflake): string {
+    const table = database.getTable<FileMessageField>('fileMessages');
+    if (table === undefined) {
+      throw Error('No table of file messages');
+    }
+    const entriesForKey = table.get(messageID);
+    if (entriesForKey === undefined) {
+      throw Error("File message doesn't exist");
+    }
+    if (entriesForKey.size !== 1) {
+      throw Error('File message is not unique');
+    }
+    for (const entry of entriesForKey) {
+      const filename = entry.get('filename');
+      if (typeof filename !== 'string') {
+        throw Error('Domain fault');
+      }
+      return filename;
+    }
+    throw Error('No filename');
+  }
+
+  /**
+   * Returns the path of a file message
    */
   static getFilepath(database: Database, messageID: Snowflake): string {
     const table = database.getTable<FileMessageField>('fileMessages');
@@ -104,13 +129,20 @@ export class EntityFileMessage {
   /**
    *Adds a file message
    */
-  static addMessage(database: Database, messageID: Snowflake, filepath: string, timestamp: Date): boolean {
+  static addMessage(
+    database: Database,
+    messageID: Snowflake,
+    filename: string,
+    filepath: string,
+    timestamp: Date,
+  ): boolean {
     const table = database.getTable<FileMessageField>('fileMessages');
     if (table === undefined) {
       throw Error('No table of file messages');
     }
     const values = new Map<FileMessageField, ValueType>();
     values.set('messageID', messageID);
+    values.set('filename', filename);
     values.set('path', filepath);
     values.set('timestamp', timestamp.getTime());
     const entry = new Entry<FileMessageField>(values);
@@ -123,13 +155,20 @@ export class EntityFileMessage {
   /**
    * Deletes a file message
    */
-  static deleteMessage(database: Database, messageID: Snowflake, filepath: string, timestamp: Date): boolean {
+  static deleteMessage(
+    database: Database,
+    messageID: Snowflake,
+    filename: string,
+    filepath: string,
+    timestamp: Date,
+  ): boolean {
     const table = database.getTable<FileMessageField>('fileMessages');
     if (table === undefined) {
       throw Error('No table of file messages');
     }
     const values = new Map<FileMessageField, ValueType>();
     values.set('messageID', messageID);
+    values.set('filename', filename);
     values.set('path', filepath);
     values.set('timestamp', timestamp.getTime());
     const entry = new Entry<FileMessageField>(values);

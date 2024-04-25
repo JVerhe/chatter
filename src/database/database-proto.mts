@@ -66,6 +66,7 @@ export const textMessageObject = z.object({
 
 export const fileMessageObject = z.object({
   messageID: z.coerce.bigint(),
+  filename: z.string(),
   path: z.string(),
   timestamp: z.number(),
 });
