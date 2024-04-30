@@ -50,6 +50,8 @@ import {
   UserIdentifier,
   PreLoginRequest,
   PreLoginResponse,
+  ShowChannelFilesRequest,
+  ShowChannelFilesResponse,
   ChannelAskToJoinResponse,
 } from '../protocol/proto.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
@@ -228,6 +230,12 @@ export class ClientConnection {
         case 'showChannels': {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onClientShowChannels(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+        case 'showChannelFiles': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onShowChannelFiles(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -1324,6 +1332,31 @@ export class ClientConnection {
     await this.server.db.removeUser(req.id);
     this.currentUserID = null;
     return success(undefined);
+  }
+
+  async onShowChannelFiles(_ws: IWebSocket, req: ShowChannelFilesRequest): Promise<Response<ShowChannelFilesResponse>> {
+    debug('Received showChannelFiles Request: %o', req);
+
+    if (req.channel_id === null || undefined) {
+      return failure('Not in a Channel');
+    }
+    const channelFiles = await this.server.db.getChannelFileMessages(req.channel_id);
+
+    if (channelFiles === undefined) {
+      return failure('no files');
+    }
+
+    const files = [];
+    for (const f of channelFiles) {
+      // const fileData = (await this.server.db.getFileFromDatabase(fileSnowflake))!;
+      // const name = fileData[3];
+      if (f !== undefined)
+        files.push({
+          fid: f[0], // file-id
+          fname: f[1], // file-name
+        });
+    }
+    return success({ files });
   }
 
   sendResponse<T>(id: number, r: Response<T>) {

@@ -3,6 +3,9 @@ import { sortRequest } from '../chat-client/sort-request.mjs';
 import { rootScreen } from './root-screen.mjs';
 import { Snowflake } from '../protocol/common.mjs';
 import type { ServerConnection } from '../chat-client/server-connection.mjs';
+import { doDecompression } from '../compression/Huffcompression-use.mjs';
+import { writeToNewFile } from '../file-tools/write-file.mjs';
+import { printServerResponse } from './visualization.mjs';
 
 export const mainScreen = blessed.box({
   parent: rootScreen,
@@ -105,6 +108,8 @@ export const dialogBox = blessed.log({
 });
 
 // Should this be here? Does this have any negative consequenses? TODO Tom
+// No this was the first implementation of printing to the dialog, greetings Jens
+// No this was the first implementation of printing to the dialog, greetings Jens
 rootScreen.on('print', (text: string) => {
   dialogBox.log(text);
   rootScreen.render();
@@ -121,7 +126,7 @@ const channelInfoBox = blessed.log({
   },
 });
 
-export const rightUpperBox = blessed.box({
+const rightUpperBox = blessed.box({
   parent: channelInfoBox,
   left: '0',
   top: '0',
@@ -164,12 +169,12 @@ export async function updateCurrentChannelParticipants(conn: ServerConnection) {
  *
  * Refreshes or resets the Top right Ui element that holds the current users in the channel
  */
-export function updateChannelParticipantsUI(
+function updateChannelParticipantsUI(
   userData: Array<[string, Snowflake, boolean, boolean]>,
   displayname: string | null,
   moderator_array: Array<Snowflake>,
   conn: ServerConnection,
-) {
+): void {
   // Reset the UI
   if (userData.length === 0 || displayname === null) {
     while (rightUpperBox.children.length !== 0) {
@@ -177,12 +182,26 @@ export function updateChannelParticipantsUI(
         c.destroy();
       });
     }
-    // Refresh list of participants
+    const channelHeader = blessed.box({
+      parent: rightUpperBox,
+      left: '0',
+      top: 0,
+      height: 1,
+      align: 'center',
+      bold: 'true',
+      content: 'No active Channel',
+      style: {
+        bg: 'blue',
+      },
+    });
+    rootScreen.render();
+    return;
+    // Update list of participants
   } else {
     let vertOffset = 0;
 
     // Display channel name
-    const channelDisplay = blessed.box({
+    const channelHeader = blessed.box({
       parent: rightUpperBox,
       left: '0',
       top: vertOffset,
@@ -246,7 +265,202 @@ export function updateChannelParticipantsUI(
   rootScreen.render();
 }
 
-export const channelFilesBox = blessed.box({
+export async function updateChannelFilesUI(conn: ServerConnection, reset: boolean): Promise<void> {
+  const currChannel = conn.activeChannel;
+  if (reset) {
+    while (channelFilesBox.children.length !== 0) {
+      channelFilesBox.children.forEach((c) => {
+        c.destroy();
+      });
+    }
+    const header = blessed.box({
+      parent: channelFilesBox,
+      left: '0',
+      top: 0,
+      height: 1,
+      align: 'center',
+      bold: 'true',
+      content: 'Files',
+      style: {
+        bg: 'blue',
+      },
+    });
+    rootScreen.render();
+    return;
+  }
+  const resp = await conn.showChannelFiles();
+  if (resp.status === 'failed' || resp.status === 'timeout') {
+    return;
+  }
+
+  if (resp.status === 'success') {
+    const fileArray = resp.response.files;
+    const header = blessed.box({
+      parent: channelFilesBox,
+      left: '0',
+      top: 0,
+      height: 1,
+      align: 'center',
+      bold: 'true',
+      content: 'Files',
+      style: {
+        bg: 'blue',
+      },
+    });
+    let vertOffset = 2; // Start of File list
+
+    const fileList = blessed.list({
+      parent: channelFilesBox,
+      top: vertOffset,
+      left: '0',
+    });
+    for (const file of fileArray) {
+      const fileBox = blessed.box({
+        parent: channelFilesBox,
+        height: 3,
+        left: '0',
+        top: vertOffset,
+        content: '• ' + file.fname,
+        border: {
+          // type: 'line',
+        },
+      });
+      vertOffset += 3;
+
+      const downloadButton = blessed.box({
+        parent: fileBox,
+        mouse: true,
+        left: '70%',
+        top: 'center',
+        width: '30%',
+        height: 3,
+        align: 'center',
+        valign: 'middle',
+        content: 'Download',
+        style: {
+          hover: {
+            bg: 'green',
+          },
+        },
+      });
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
+      downloadButton.on('click', async () => await askFileFromSnowflake(file.fid, conn));
+
+      fileList.pushItem(fileBox);
+    }
+  }
+  rootScreen.render();
+}
+
+async function askFileFromSnowflake(snowf: Snowflake, conn: ServerConnection): Promise<void> {
+  const resp = await conn.askText(snowf);
+  if (resp.status === 'success') {
+    const { data, data_length, file_name, frequency_table } = resp.response;
+    const [text, _] = doDecompression(data, data_length, frequency_table);
+    const path = writeToNewFile('./', file_name, text);
+    printServerResponse(`Saved file to ${path}`);
+  } else if (resp.status === 'failed') {
+    if (resp.pretty_error === 'Login required') {
+      printServerResponse('> Failed to access file, please login first');
+    } else if (resp.pretty_error === 'File does not exist') {
+      printServerResponse('> Failed to access file, there is no such file');
+    } else if (resp.pretty_error === 'No permission') {
+      printServerResponse('> You do not have permission to access this file');
+    } else {
+      printServerResponse(`> Failed to lookup file, ${resp.pretty_error}`);
+    }
+  }
+}
+
+export async function updateUserChannelsUI(conn: ServerConnection) {
+  const resp = await conn.showChannels();
+  if (resp.status === 'failed' || resp.status === 'timeout') {
+    return;
+  } else {
+    let vertOffset = 2;
+    const channelList = blessed.list({
+      parent: joinedChannelsBox,
+      top: vertOffset,
+      left: '0',
+    });
+
+    for (const ch of resp.response.channels) {
+      const channelBox = blessed.box({
+        parent: joinedChannelsBox,
+        height: 3,
+        left: '0',
+        top: vertOffset,
+        content: '• ' + String(ch.name), // Name of channel
+        border: {
+          // type: 'line',
+        },
+      });
+      vertOffset += 3;
+      const switchButton = blessed.box({
+        parent: channelBox,
+        mouse: true,
+        left: '80%',
+        top: 'center',
+        width: '20%',
+        height: 3,
+        align: 'center',
+        valign: 'middle',
+        content: 'Switch',
+        style: {
+          hover: {
+            bg: 'blue',
+          },
+        },
+      });
+      const leaveButton = blessed.box({
+        parent: channelBox,
+        mouse: true,
+        left: '60%',
+        top: 'center',
+        width: '20%',
+        height: 3,
+        align: 'center',
+        valign: 'middle',
+        content: 'Leave',
+        style: {
+          hover: {
+            bg: 'red',
+          },
+        },
+      });
+      switchButton.on('click', () => void conn.channelSwitch(ch.id));
+      leaveButton.on('click', () => void conn.channelLeave());
+      channelList.pushItem(channelBox);
+    }
+    rootScreen.render();
+  }
+}
+
+const joinedChannelsBox = blessed.box({
+  parent: conversationsBox,
+  left: '0',
+  top: '125',
+  height: '100%-8',
+  scrollable: true,
+  border: {
+    type: 'line',
+  },
+});
+
+const channelDisplay = blessed.box({
+  parent: joinedChannelsBox,
+  left: '0',
+  top: '0',
+  height: 1,
+  align: 'center',
+  bold: 'true',
+  content: 'Active Conversations',
+  style: {
+    bg: 'blue',
+  },
+});
+
+const channelFilesBox = blessed.box({
   parent: channelInfoBox,
   left: '0',
   top: '50%',
@@ -257,20 +471,6 @@ export const channelFilesBox = blessed.box({
     type: 'line',
   },
 });
-
-let fileOffset = 0;
-export function updateChannelFilesUI(filename: string) {
-  const userbox = blessed.box({
-    parent: channelFilesBox,
-    left: '0',
-    top: fileOffset++,
-    content: filename, // Name of user
-    border: {
-      type: 'line',
-    },
-  });
-  rootScreen.render();
-}
 
 export const inputBox = blessed.textbox({
   parent: mainScreen,

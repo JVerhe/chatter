@@ -17,7 +17,12 @@ import {
 import type { ServerConnection } from './server-connection.mjs';
 import { returnFromMainToStart } from '../ui-tools/start-screen.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
-import { updateCurrentChannelParticipants } from '../ui-tools/main-screen.mjs';
+import {
+  dialogBox,
+  updateCurrentChannelParticipants,
+  updateChannelFilesUI,
+  updateUserChannelsUI,
+} from '../ui-tools/main-screen.mjs';
 
 //const mutedChannels: Set<bigint> = new Set<bigint>();
 //const mutedUsers: Set<number> = new Set<number>();
@@ -149,7 +154,6 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           const resp = await conn.createChannel(channel_name, channelType);
           if (resp.status === 'success') {
             printServerResponse(printCreatedChannel(channel_name, resp.response.channel_id));
-            await updateCurrentChannelParticipants(conn);
           } else {
             printServerResponse('> Failed to create a channel');
           }
@@ -322,7 +326,6 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           const resp = await conn.channelLeave();
           if (resp.status === 'success') {
             printServerResponse('> Left channel successfully');
-            await updateCurrentChannelParticipants(conn);
           } else if (resp.status === 'failed') {
             if (resp.pretty_error === 'Login required') {
               printServerResponse('> Failed to leave channel, please login first');
@@ -343,8 +346,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           const channel_identifier = user_input[1]!;
           const resp = await conn.channelSwitch(channel_identifier);
           if (resp.status === 'success') {
-            await updateCurrentChannelParticipants(conn);
-            // printServerResponse('> Switched channel');
+            printServerResponse(`> Switched to channel ${resp.response.channel_name}`);
           } else if (resp.status === 'failed') {
             if (resp.pretty_error === 'Login required') {
               printServerResponse('> Failed to switch channels. Please /login or /signup first');
@@ -446,7 +448,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
             ];
             data_array.push(data);
           }
-          await updateCurrentChannelParticipants(conn);
+          // await updateCurrentChannelParticipants(conn);
 
           if (user_input.length > 1 && user_input[user_input.length - 1]!.startsWith('--')) {
             // --f Flag for Fancy display with IDs

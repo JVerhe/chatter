@@ -201,6 +201,18 @@ export const ShowChannelsResponse = z.object({
   ),
 });
 
+export const ShowChannelFilesRequest = z.object({
+  channel_id: Snowflake.nullable(),
+});
+export const ShowChannelFilesResponse = z.object({
+  files: z.array(
+    z.object({
+      fid: Snowflake,
+      fname: z.string(),
+    }),
+  ),
+});
+
 /**
  * ZOD-Types of these Requests and Responses
  */
@@ -237,6 +249,8 @@ export type ShowChannelsResponse = z.infer<typeof ShowChannelsResponse>;
 export type CreateChannelResponse = z.infer<typeof CreateChannelResponse>;
 export type ChannelSwitchResponse = z.infer<typeof ChannelSwitchResponse>;
 export type ChannelAskToJoinResponse = z.infer<typeof ChannelAskToJoinResponse>;
+export type ShowChannelFilesRequest = z.infer<typeof ShowChannelFilesRequest>;
+export type ShowChannelFilesResponse = z.infer<typeof ShowChannelFilesResponse>;
 
 export type IClientRequests = {
   [Prop in keyof Api]: Parameters<Api[Prop]>[0];
@@ -273,6 +287,7 @@ export interface Api {
   removeMessages(req: RemoveMessagesRequest): void;
   showParticipants(req: ShowParticipantsRequest): ShowParticipantsResponse;
   showChannels(req: ShowChannelsRequest): ShowChannelsResponse;
+  showChannelFiles(req: ShowChannelFilesRequest): ShowChannelFilesResponse;
 }
 
 export type RespMap = {
@@ -304,6 +319,7 @@ export const respMap: RespMap = {
   channelReject: [ChannelRejectRequest, z.void()],
   channelSwitch: [ChannelSwitchRequest, ChannelSwitchResponse],
   showChannels: [ShowChannelsRequest, ShowChannelsResponse],
+  showChannelFiles: [ShowChannelFilesRequest, ShowChannelFilesResponse],
 };
 
 export function isValidMethod(m: string): m is keyof Api {

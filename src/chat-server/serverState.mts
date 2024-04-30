@@ -963,7 +963,7 @@ export class ServerState {
   /**
    * This function returns the file messages of a channel and its corresponding file name
    */
-  async getChannelFileMessages(id: Snowflake, commitAndLoad = true): Promise<[Snowflake[], string[]] | undefined> {
+  async getChannelFileMessages(id: Snowflake, commitAndLoad = true): Promise<[Snowflake, string][] | undefined> {
     try {
       if (commitAndLoad) {
         await this.#database.load();
@@ -989,14 +989,17 @@ export class ServerState {
       }
       this.quickSortInPlaceOnDate(filemessageIDs, messageDates); // [0] is most recent message
 
-      const fileNames = new Array<string>(filemessageIDs.length);
+      // const fileNames = new Array<string>(filemessageIDs.length);
+      const fileNameIDArray = new Array<[Snowflake, string]>(filemessageIDs.length);
 
       // Get names for every filemessage
       for (let i = 0; i < filemessageIDs.length; i++) {
-        fileNames[i] = EntityFileMessage.getFileName(this.#database, filemessageIDs[i]!);
+        const fileName: string = EntityFileMessage.getFileName(this.#database, filemessageIDs[i]!);
+        fileNameIDArray[i] = [filemessageIDs[i]!, fileName];
       }
 
-      return [filemessageIDs, fileNames];
+      // return [filemessageIDs, fileNames];
+      return fileNameIDArray;
     } catch (error) {
       console.error(error);
       return undefined;

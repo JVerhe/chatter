@@ -22,9 +22,9 @@ import {
 import { UIManager } from '../ui-tools/ui-manager.mjs';
 import { Snowflake } from '../protocol/common.mjs';
 import {
-  updateChannelParticipantsUI,
   updateChannelFilesUI,
   updateCurrentChannelParticipants,
+  updateUserChannelsUI,
 } from '../ui-tools/main-screen.mjs';
 export const debug = Debug('chatter:ChatClient');
 
@@ -42,7 +42,6 @@ export const uiManager: UIManager = new UIManager();
 
 // Connect to the server
 // Incoming notifications (not client-requests) are handled here
-// TODO: fix this mess
 // User responses have a timestamp
 // Server responses have a server prefix
 // eslint-disable-next-line @typescript-eslint/no-misused-promises
@@ -56,6 +55,7 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
     case 'newFileMessage': // User response
       //if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.author, notif.file_id);
+      await updateChannelFilesUI(conn, false);
       //}
       break;
     case 'newJoinRequest': // Server response
@@ -72,6 +72,7 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
 
     case 'newJoinRequestAccepted': // Server response
       await updateCurrentChannelParticipants(conn);
+      await updateUserChannelsUI(conn);
       printServerResponse(
         printJoinRequestAccepted(notif.channel_name, notif.channel_id, notif.joiningName, notif.acceptingName),
       );
@@ -86,6 +87,7 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       break;
     case 'newModerator': // Server response
       printServerResponse(printMakeModerator(notif.channel_name, notif.channel_id, notif.new_moderator, notif.author));
+      await updateCurrentChannelParticipants(conn);
       break;
     case 'newBan': // Server response
       printServerResponse(printBan(notif.channel_name, notif.channel_id, notif.bannedName, notif.moderatorName));
@@ -94,6 +96,8 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
     case 'newPersonalBan': // Server response
       printServerResponse(printPersonalBan(notif.channel_name, notif.channel_id));
       await updateCurrentChannelParticipants(conn);
+      await updateChannelFilesUI(conn, true);
+      await updateUserChannelsUI(conn);
       break;
     case 'newUnban': // Server response
       printServerResponse(printUnBan(notif.channel_name, notif.channel_id, notif.unbannedName, notif.moderatorName));
