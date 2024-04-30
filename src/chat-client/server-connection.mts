@@ -24,6 +24,7 @@ import {
   UserIdentifier,
   ChannelSwitchResponse,
   ChannelAskToJoinResponse,
+  ShowChannelFilesResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
@@ -37,6 +38,11 @@ import { getRandomValues } from 'node:crypto';
 import { hash } from 'argon2';
 import * as ed25519 from '@noble/ed25519';
 import { ChannelType } from '../database/database-proto.mjs';
+import {
+  updateChannelFilesUI,
+  updateCurrentChannelParticipants,
+  updateUserChannelsUI,
+} from '../ui-tools/main-screen.mjs';
 
 const debug = Debug('ServerConnection');
 
@@ -231,6 +237,9 @@ export class ServerConnection {
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
       this.activeChannelDisplay = displayname;
+      await updateUserChannelsUI(this);
+      await updateCurrentChannelParticipants(this);
+      await updateChannelFilesUI(this, true);
     }
     return resp;
   }
@@ -291,6 +300,9 @@ export class ServerConnection {
       if (resp.status === 'success') {
         this.activeChannel = null;
         this.activeChannelDisplay = null;
+        await updateUserChannelsUI(this);
+        await updateCurrentChannelParticipants(this);
+        await updateChannelFilesUI(this, true);
       }
       return resp;
     } else {
@@ -307,6 +319,9 @@ export class ServerConnection {
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
       this.activeChannelDisplay = resp.response.channel_name;
+      await updateCurrentChannelParticipants(this);
+      await updateChannelFilesUI(this, false);
+      await updateUserChannelsUI(this);
     }
     return resp;
   }
@@ -325,7 +340,9 @@ export class ServerConnection {
         frequencyTable,
         channel_id: this.activeChannel,
       };
-      return await this.sendRequest('sendFile', req);
+      const resp = await this.sendRequest('sendFile', req);
+      await updateChannelFilesUI(this, false);
+      return resp;
     } else {
       return { status: 'failed', pretty_error: 'No active channel' };
     }
@@ -459,6 +476,16 @@ export class ServerConnection {
   async showChannels(): Promise<Response<ShowChannelsResponse>> {
     const req = {};
     return await this.sendRequest('showChannels', req);
+  }
+
+  async showChannelFiles(channel_id = this.activeChannel): Promise<Response<ShowChannelFilesResponse>> {
+    if (this.activeChannel === undefined || null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'No active channel -> should not happen' });
+    } else {
+      channel_id = this.activeChannel;
+    }
+    const req = { channel_id };
+    return await this.sendRequest('showChannelFiles', req);
   }
 
   handleServerMessage(data: RawData) {

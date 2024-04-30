@@ -441,16 +441,13 @@ describe('The Database', () => {
     expect(channelTextMessages[2]!).toEqual(message0);
 
     const channelFileMessages = (await DB.getChannelFileMessages(channel1))!;
-    const channelFileMessagesIDs = channelFileMessages[0];
-    const channelFileMessagesNames = channelFileMessages[1];
-    expect(channelFileMessagesIDs).toHaveLength(3);
-    expect(channelFileMessagesNames).toHaveLength(3);
-    expect(channelFileMessagesIDs[0]!).toEqual(message5);
-    expect(channelFileMessagesIDs[1]!).toEqual(message4);
-    expect(channelFileMessagesIDs[2]!).toEqual(message3);
-    expect(channelFileMessagesNames[0]!).toEqual('funny_text6.txt');
-    expect(channelFileMessagesNames[1]!).toEqual('funny_text5.txt');
-    expect(channelFileMessagesNames[2]!).toEqual('funny_text4.txt');
+    expect(channelFileMessages).toHaveLength(3);
+    expect(channelFileMessages[0]![0]).toEqual(message5);
+    expect(channelFileMessages[1]![0]).toEqual(message4);
+    expect(channelFileMessages[2]![0]).toEqual(message3);
+    expect(channelFileMessages[0]![1]).toEqual('funny_text6.txt');
+    expect(channelFileMessages[1]![1]).toEqual('funny_text5.txt');
+    expect(channelFileMessages[2]![1]).toEqual('funny_text4.txt');
   });
 
   /*

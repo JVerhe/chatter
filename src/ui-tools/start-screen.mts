@@ -1,6 +1,13 @@
 import blessed from 'blessed';
 import { rootScreen } from './root-screen.mjs';
-import { inputBox, mainScreen, restoreMainScreen } from './main-screen.mjs';
+import {
+  inputBox,
+  mainScreen,
+  restoreMainScreen,
+  updateChannelFilesUI,
+  updateCurrentChannelParticipants,
+  updateUserChannelsUI,
+} from './main-screen.mjs';
 import type { ServerConnection } from '../chat-client/server-connection.mjs';
 
 export const startScreen = blessed.box({
@@ -474,6 +481,9 @@ export function linkStartScreen(connection: ServerConnection) {
         restoreStartScreen();
         // Continue to Main Screen
         goToMainScreen();
+        await updateUserChannelsUI(connection);
+        await updateChannelFilesUI(connection, true);
+        await updateCurrentChannelParticipants(connection);
       } else {
         L_loginLabel_email.setContent('{bold}Email{/bold} {red-fg}- Invalid email or password!{/red-fg}');
         L_loginLabel_pass.setContent('{bold}Password{/bold} {red-fg}- Invalid email or password!{/red-fg}');
@@ -523,6 +533,9 @@ export function linkStartScreen(connection: ServerConnection) {
         restoreStartScreen();
         // Continue to Main Screen
         goToMainScreen();
+        await updateUserChannelsUI(connection);
+        await updateChannelFilesUI(connection, false);
+        await updateCurrentChannelParticipants(connection);
       } else if (resp.status === 'failed' && resp.pretty_error === 'Email already registered') {
         L_signupLabel_email.setContent(
           '{bold}Email{/bold} {red-fg}- This email address is already registered!{/red-fg}',
