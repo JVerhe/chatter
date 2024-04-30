@@ -1661,7 +1661,7 @@ export class ServerState {
     await this.resetDatabase();
 
     const senderId = await this.addUser('JensDeTank', 'jensdegrave@gmail.com', new Uint8Array(1), new Uint8Array(1), 0);
-    const channelID = await this.addChannel('FanClubVanJens');
+    const channelID = await this.addChannel('FanClubVanJens', ChannelType.public);
     let queryValue = 0n;
 
     for (let i = 1; i <= n; i += 1) {
