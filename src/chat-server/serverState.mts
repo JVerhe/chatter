@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { CronJob } from 'cron';
 import nodemailer from 'nodemailer';
-import { generateSnowflake, Snowflake } from '../protocol/common.mjs';
+import { flakeFromDate, generateSnowflake, Snowflake } from '../protocol/common.mjs';
 import { EntityUser } from '../database/entity-user.mjs';
 import { RelationUserInChannel } from '../database/relation-user-in-channel.mjs';
 import { RelationJoinRequest } from '../database/relation-join-request.mjs';
@@ -1327,7 +1327,7 @@ export class ServerState {
       if (!EntityChannel.existsChannel(this.#database, channel_id)) return Promise.resolve(new Array<Snowflake>());
       if (amount <= 0) return Promise.resolve(new Array<Snowflake>());
 
-      const channelMessagesNewToOld = await this.getChannelMessages(channel_id);
+      const channelMessagesNewToOld = await this.getChannelMessages(channel_id, undefined, false); // Database is al opnieuw geload, moest dit nodig zijn
       if (channelMessagesNewToOld === undefined) return undefined;
       const channelMessagesOldToNew = channelMessagesNewToOld.reverse();
 
@@ -1643,6 +1643,48 @@ export class ServerState {
       let channelname = 'User';
       channelname += i;
       channelArray[i] = await this.addChannel(channelname, ChannelType.public);
+    }
+  }
+
+  async createBenchDatabaseMessageLookup(n: number): Promise<[bigint, bigint, bigint]> {
+    await this.resetDatabase();
+
+    const senderId = await this.addUser('JensDeTank', 'jensdegrave@gmail.com', new Uint8Array(1), new Uint8Array(1), 0);
+    const channelID = await this.addChannel('FanClubVanJens');
+    let queryValue = 0n;
+
+    for (let i = 1; i <= n; i += 1) {
+      if (i === Math.floor(n / 2)) {
+        const time = new Date();
+        queryValue = flakeFromDate(time.getTime());
+      }
+      await this.sendTextMessage(senderId!, channelID!, 'Ik hou ' + i + '% van Jens');
+      //await ss.sendFileMessage(senderId, channelID, new Uint8Array(), 1, new Array<[string, number]>(), 'file' + i); // FileMessages write additionally to save file so we ingore it for now
+    }
+    return [senderId!, channelID!, queryValue];
+  }
+
+  async sendManyRandomMessagesAtOnce(senderID: Snowflake, channelID: Snowflake, n: number, commitAndLoad = true) {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      if (!EntityUser.existsUser(this.#database, senderID)) return undefined;
+      if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
+      for (let i = 0; i < n; i++) {
+        const messageID = generateSnowflake();
+        if (!EntityTextMessage.addMessage(this.#database, messageID, i.toString(), new Date())) return undefined;
+        if (!RelationMessageSentBy.addMessageSentBy(this.#database, messageID, senderID)) return undefined;
+        if (!RelationMessageSentIn.addMessageIn(this.#database, channelID, messageID)) return undefined;
+      }
+      if (commitAndLoad) {
+        await this.#database.commit();
+      }
+      console.log(RelationMessageSentIn.getMessagesIn(this.#database, channelID).size);
+    } catch (error) {
+      console.error(error);
+      await this.#database.rollback();
+      return undefined;
     }
   }
 }

@@ -1,6 +1,6 @@
 import { performance } from 'perf_hooks';
 import { Database } from '../database/database.mjs';
-import { unlink, existsSync, writeFileSync } from 'fs';
+import { unlink, existsSync } from 'fs';
 import { EntityUser } from '../database/entity-user.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 // Script to measure the average time to look up a user in function of the number of users in total in database
@@ -8,7 +8,7 @@ import { writeToNewFile } from '../file-tools/write-file.mjs';
 const numberOfIterations = 100; // Amount of times it'll try the same load so we can calculate average (in case of rare outliers)
 const n = 2000; // Maximum amount of users.
 const output: [number, number][] = new Array<[number, number]>();
-const filePath = './assets/measuredatabase/database.cbor';
+const filePath = './assets/measuredatabase/database-get-user.cbor';
 
 for (let numberOfUsers = 10; numberOfUsers <= n; numberOfUsers++) {
   console.log(numberOfUsers);
@@ -56,12 +56,12 @@ for (let numberOfUsers = 10; numberOfUsers <= n; numberOfUsers++) {
   value = value / numberOfIterations; // We behouden nu de gemiddelde tijd over alle iteraties
   output.push([numberOfUsers, value]);
 }
-if (existsSync('./assets/measuredatabase/output.txt')) {
-  unlink('./assets/measuredatabase/output.txt', (err) => {
+if (existsSync('./assets/measuredatabase/get-user-times.txt')) {
+  unlink('./assets/measuredatabase/get-user-times.txt', (err) => {
     // Delete the database of the previous iteration
     if (err) {
       console.error('Error deleting the file:', err);
     }
   });
 }
-writeToNewFile('./assets/measuredatabase/', 'output.txt', JSON.stringify(output));
+writeToNewFile('./assets/measuredatabase/', 'get-user-times.txt', JSON.stringify(output));
