@@ -20,11 +20,13 @@ import {
   createByteStreamAlt1,
   createByteStreamAlt2,
   createByteStreamAlt3,
-  createMessageAlt4,
+  createMessageAlt2,
   oldsortTable,
   oldMakeFrequencyTable,
   oldMakeNodeTable,
   createMessageAlt3,
+  oldAssignBits,
+  createMessageAlt2Break,
 } from './Huffcompression-functions.mjs';
 import { Node } from './node.mjs';
 import { NodeAlt1 } from './nodeAlt1.mjs';
@@ -322,6 +324,98 @@ describe('InsertNode', () => {
   it('sorts the array correctly for startindex = start', () => {
     expect(insertNode([node4, node3, node2, node1], node5, 0)).toEqual([node5, node4, node2, node1]);
     expect(insertNode([node3, node3, node2, node2], node5, 0)).toEqual([node5, node3, node2, node2]);
+  });
+});
+
+/**
+ * Testen oldAssignBits
+ */
+describe('oldAssignbits', () => {
+  it('gives error for input nothing', () => {
+    const valueToBitRepresentation = new Map<string, number[]>();
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('')));
+    expect(() => oldAssignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0]).toThrowError();
+  });
+  it("gives error for input 'aaa'", () => {
+    const a = new Node('a', 3, 1);
+    a.setBitRepresentation([1]);
+    const valueToBitRepresentation = new Map<string, number[]>();
+    valueToBitRepresentation.set(a.getValue(), a.getBitRepresentation());
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaa')));
+    expect(oldAssignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0]).not.toEqual(a);
+  });
+  it("gives the desired result for input 'aaabbcd'", () => {
+    const a = new Node('a', 3, 1);
+    const b = new Node('b', 2, 2);
+    const c = new Node('c', 1, 3);
+    const d = new Node('d', 1, 4);
+    a.setBitRepresentation([1]);
+    b.setBitRepresentation([0, 0]);
+    c.setBitRepresentation([0, 1, 0]);
+    d.setBitRepresentation([0, 1, 1]);
+    const valueToBitRepresentation = new Map<string, number[]>();
+    valueToBitRepresentation.set(a.getValue(), a.getBitRepresentation());
+    valueToBitRepresentation.set(b.getValue(), b.getBitRepresentation());
+    valueToBitRepresentation.set(c.getValue(), c.getBitRepresentation());
+    valueToBitRepresentation.set(d.getValue(), d.getBitRepresentation());
+
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('aaabbcd')));
+    expect(oldAssignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0]).toEqual(valueToBitRepresentation);
+  });
+  it("gives the desired result for input 'so much words wow many compression'", () => {
+    const o = new Node('o', 5, 1);
+    const spatie = new Node(' ', 5, 2);
+    const s = new Node('s', 4, 3);
+    const m = new Node('m', 3, 4);
+    const w = new Node('w', 3, 5);
+    const c = new Node('c', 2, 6);
+    const r = new Node('r', 2, 7);
+    const n = new Node('n', 2, 8);
+    const u = new Node('u', 1, 9);
+    const h = new Node('h', 1, 10);
+    const d = new Node('d', 1, 11);
+    const a = new Node('a', 1, 12);
+    const y = new Node('y', 1, 13);
+    const p = new Node('p', 1, 14);
+    const e = new Node('e', 1, 15);
+    const i = new Node('i', 1, 16);
+
+    o.setBitRepresentation([0, 0, 0]);
+    spatie.setBitRepresentation([0, 0, 1]);
+    s.setBitRepresentation([0, 1, 1]);
+    m.setBitRepresentation([1, 1, 1]);
+    w.setBitRepresentation([0, 1, 0, 0]);
+    c.setBitRepresentation([0, 1, 0, 1]);
+    r.setBitRepresentation([1, 1, 0, 0]);
+    n.setBitRepresentation([1, 1, 0, 1]);
+    u.setBitRepresentation([1, 0, 0, 1, 0]);
+    h.setBitRepresentation([1, 0, 0, 1, 1]);
+    d.setBitRepresentation([1, 0, 0, 0, 0]);
+    a.setBitRepresentation([1, 0, 0, 0, 1]);
+    y.setBitRepresentation([1, 0, 1, 1, 0]);
+    p.setBitRepresentation([1, 0, 1, 1, 1]);
+    e.setBitRepresentation([1, 0, 1, 0, 0]);
+    i.setBitRepresentation([1, 0, 1, 0, 1]);
+    const valueToBitRepresentation = new Map<string, number[]>();
+    valueToBitRepresentation.set(o.getValue(), o.getBitRepresentation());
+    valueToBitRepresentation.set(spatie.getValue(), spatie.getBitRepresentation());
+    valueToBitRepresentation.set(s.getValue(), s.getBitRepresentation());
+    valueToBitRepresentation.set(m.getValue(), m.getBitRepresentation());
+    valueToBitRepresentation.set(w.getValue(), w.getBitRepresentation());
+    valueToBitRepresentation.set(c.getValue(), c.getBitRepresentation());
+    valueToBitRepresentation.set(r.getValue(), r.getBitRepresentation());
+    valueToBitRepresentation.set(n.getValue(), n.getBitRepresentation());
+    valueToBitRepresentation.set(u.getValue(), u.getBitRepresentation());
+    valueToBitRepresentation.set(h.getValue(), h.getBitRepresentation());
+    valueToBitRepresentation.set(d.getValue(), d.getBitRepresentation());
+    valueToBitRepresentation.set(a.getValue(), a.getBitRepresentation());
+    valueToBitRepresentation.set(y.getValue(), y.getBitRepresentation());
+    valueToBitRepresentation.set(p.getValue(), p.getBitRepresentation());
+    valueToBitRepresentation.set(e.getValue(), e.getBitRepresentation());
+    valueToBitRepresentation.set(i.getValue(), i.getBitRepresentation());
+
+    const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('so much words wow many compression')));
+    expect(oldAssignBits(startNode, new Map<'', []>(), new Map<[], ''>())[0]).toEqual(valueToBitRepresentation);
   });
 });
 
@@ -798,6 +892,138 @@ describe('createMessageAlt1', () => {
 /**
  * Testen Alt createMessage
  */
+
+describe('createMessageAlt2', () => {
+  it('translates a byte stream back to the original message, given input nothing', () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('');
+  });
+  it("translates a byte stream back to the original message, given input 'aaa'", () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('aaa')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('aaa', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaa');
+  });
+  it("translates a byte stream back to the original message, given input 'aaabbcd'", () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('aaabbcd')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('aaabbcd', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaabbcd');
+  });
+  it("translates a byte stream back to the original message, given input 'so much words wow many compression'", () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('so much words wow many compression')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('so much words wow many compression', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
+      'so much words wow many compression',
+    );
+  });
+  it("translates a byte stream back to the original message, given input 'Woohoow deze feature is volledig afgewerkt! :))'", () => {
+    const startNode = MakeTreeAlt1(
+      MakeNodeTableAlt1(MakeFrequencyTable('Woohoow deze feature is volledig afgewerkt! :))')),
+    );
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1(
+      'Woohoow deze feature is volledig afgewerkt! :))',
+      valueToBitRepresentation,
+    );
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
+      'Woohoow deze feature is volledig afgewerkt! :))',
+    );
+  });
+});
+
+/**
+ * Testen Alt createMessage
+ */
+
+describe('createMessageAlt2Break', () => {
+  it('translates a byte stream back to the original message, given input nothing', () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2Break(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('');
+  });
+  it("translates a byte stream back to the original message, given input 'aaa'", () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('aaa')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('aaa', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2Break(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaa');
+  });
+  it("translates a byte stream back to the original message, given input 'aaabbcd'", () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('aaabbcd')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('aaabbcd', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2Break(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaabbcd');
+  });
+  it("translates a byte stream back to the original message, given input 'so much words wow many compression'", () => {
+    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('so much words wow many compression')));
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1('so much words wow many compression', valueToBitRepresentation);
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2Break(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
+      'so much words wow many compression',
+    );
+  });
+  it("translates a byte stream back to the original message, given input 'Woohoow deze feature is volledig afgewerkt! :))'", () => {
+    const startNode = MakeTreeAlt1(
+      MakeNodeTableAlt1(MakeFrequencyTable('Woohoow deze feature is volledig afgewerkt! :))')),
+    );
+    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
+    const valueToBitRepresentation = dicts[0];
+    const bitrepresentationToValue = dicts[1];
+    const byteStreamInformation = createByteStreamAlt1(
+      'Woohoow deze feature is volledig afgewerkt! :))',
+      valueToBitRepresentation,
+    );
+    const byteStream = byteStreamInformation[0];
+    const bitStreamLength = byteStreamInformation[1];
+    expect(createMessageAlt2Break(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
+      'Woohoow deze feature is volledig afgewerkt! :))',
+    );
+  });
+});
+
+/**
+ * Testen Alt createMessage
+ */
 describe('createMessageAlt3', () => {
   it('translates a byte stream back to the original message, given input nothing', () => {
     const startNode = MakeTree(MakeNodeTable(MakeFrequencyTable('')));
@@ -857,72 +1083,6 @@ describe('createMessageAlt3', () => {
 
     const bitStreamLength = byteStreamInformation[1];
     expect(createMessageAlt3(byteStream, startNode, bitStreamLength)).toEqual(
-      'Woohoow deze feature is volledig afgewerkt! :))',
-    );
-  });
-});
-
-/**
- * Testen Alt createMessage
- */
-
-describe('createMessageAlt4', () => {
-  it('translates a byte stream back to the original message, given input nothing', () => {
-    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('')));
-    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
-    const valueToBitRepresentation = dicts[0];
-    const bitrepresentationToValue = dicts[1];
-    const byteStreamInformation = createByteStreamAlt1('', valueToBitRepresentation);
-    const byteStream = byteStreamInformation[0];
-    const bitStreamLength = byteStreamInformation[1];
-    expect(createMessageAlt4(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('');
-  });
-  it("translates a byte stream back to the original message, given input 'aaa'", () => {
-    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('aaa')));
-    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
-    const valueToBitRepresentation = dicts[0];
-    const bitrepresentationToValue = dicts[1];
-    const byteStreamInformation = createByteStreamAlt1('aaa', valueToBitRepresentation);
-    const byteStream = byteStreamInformation[0];
-    const bitStreamLength = byteStreamInformation[1];
-    expect(createMessageAlt4(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaa');
-  });
-  it("translates a byte stream back to the original message, given input 'aaabbcd'", () => {
-    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('aaabbcd')));
-    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
-    const valueToBitRepresentation = dicts[0];
-    const bitrepresentationToValue = dicts[1];
-    const byteStreamInformation = createByteStreamAlt1('aaabbcd', valueToBitRepresentation);
-    const byteStream = byteStreamInformation[0];
-    const bitStreamLength = byteStreamInformation[1];
-    expect(createMessageAlt4(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual('aaabbcd');
-  });
-  it("translates a byte stream back to the original message, given input 'so much words wow many compression'", () => {
-    const startNode = MakeTreeAlt1(MakeNodeTableAlt1(MakeFrequencyTable('so much words wow many compression')));
-    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
-    const valueToBitRepresentation = dicts[0];
-    const bitrepresentationToValue = dicts[1];
-    const byteStreamInformation = createByteStreamAlt1('so much words wow many compression', valueToBitRepresentation);
-    const byteStream = byteStreamInformation[0];
-    const bitStreamLength = byteStreamInformation[1];
-    expect(createMessageAlt4(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
-      'so much words wow many compression',
-    );
-  });
-  it("translates a byte stream back to the original message, given input 'Woohoow deze feature is volledig afgewerkt! :))'", () => {
-    const startNode = MakeTreeAlt1(
-      MakeNodeTableAlt1(MakeFrequencyTable('Woohoow deze feature is volledig afgewerkt! :))')),
-    );
-    const dicts = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>());
-    const valueToBitRepresentation = dicts[0];
-    const bitrepresentationToValue = dicts[1];
-    const byteStreamInformation = createByteStreamAlt1(
-      'Woohoow deze feature is volledig afgewerkt! :))',
-      valueToBitRepresentation,
-    );
-    const byteStream = byteStreamInformation[0];
-    const bitStreamLength = byteStreamInformation[1];
-    expect(createMessageAlt4(byteStream, bitrepresentationToValue, bitStreamLength)).toEqual(
       'Woohoow deze feature is volledig afgewerkt! :))',
     );
   });
