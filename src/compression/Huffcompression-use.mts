@@ -29,7 +29,8 @@ import {
   createMessageAlt1,
   createByteStreamAlt3,
   createMessageAlt3,
-  createMessageAlt4,
+  createMessageAlt2,
+  createMessageAlt2Break,
 } from './Huffcompression-functions.mjs';
 
 /**
@@ -152,6 +153,44 @@ export function doDecompressionAlt1(
 /**
  * This function translates a bitstream back to the corresponding message using Huffman coding. It expects the bitstream as an Uint8Array.
  * It returns the original sent message together with the obtained compression rate.
+ * @difference bits are represented as strings and not arrays
+ * @difference instead of taking bit by bit from the message and comparing that to the dictionary, we compare the things in the dictionary to the things in the message
+ */
+export function doDecompressionAlt2(
+  byteStream: Uint8Array,
+  bitStreamLength: number,
+  frequencyTable: [string, number][],
+): string {
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const bitRepresentationToValue = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[1];
+
+  const message = createMessageAlt2(byteStream, bitRepresentationToValue, bitStreamLength);
+  return message;
+}
+
+/**
+ * This function translates a bitstream back to the corresponding message using Huffman coding. It expects the bitstream as an Uint8Array.
+ * It returns the original sent message together with the obtained compression rate.
+ * @difference bits are represented as strings and not arrays
+ * @difference instead of taking bit by bit from the message and comparing that to the dictionary, we compare the things in the dictionary to the things in the message
+ */
+export function doDecompressionAlt2Break(
+  byteStream: Uint8Array,
+  bitStreamLength: number,
+  frequencyTable: [string, number][],
+): string {
+  const nodeTable = MakeNodeTableAlt1(frequencyTable);
+  const startNode = MakeTreeAlt1(nodeTable);
+  const bitRepresentationToValue = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[1];
+
+  const message = createMessageAlt2Break(byteStream, bitRepresentationToValue, bitStreamLength);
+  return message;
+}
+
+/**
+ * This function translates a bitstream back to the corresponding message using Huffman coding. It expects the bitstream as an Uint8Array.
+ * It returns the original sent message together with the obtained compression rate.
  * @difference uses the tree structure inherent to Huffman to find the right word in O(sqrt(x))
  */
 export function doDecompressionAlt3(
@@ -166,23 +205,4 @@ export function doDecompressionAlt3(
   const totalBytes = byteStream.length + 9 * frequencyTable.length + 8; // for frequency table: 1 byte for the character + 8 bytes for the count, 8 bytes for the length-parameter
   const compressionRate = message.length / totalBytes;
   return [message, compressionRate];
-}
-
-/**
- * This function translates a bitstream back to the corresponding message using Huffman coding. It expects the bitstream as an Uint8Array.
- * It returns the original sent message together with the obtained compression rate.
- * @difference bits are represented as strings and not arrays
- * @difference instead of taking bit by bit from the message and comparing that to the dictionary, we compare the things in the dictionary to the things in the message
- */
-export function doDecompressionAlt4(
-  byteStream: Uint8Array,
-  bitStreamLength: number,
-  frequencyTable: [string, number][],
-): string {
-  const nodeTable = MakeNodeTableAlt1(frequencyTable);
-  const startNode = MakeTreeAlt1(nodeTable);
-  const bitRepresentationToValue = assignBitsAlt1(startNode, new Map<'', ''>(), new Map<'', ''>())[1];
-
-  const message = createMessageAlt4(byteStream, bitRepresentationToValue, bitStreamLength);
-  return message;
 }

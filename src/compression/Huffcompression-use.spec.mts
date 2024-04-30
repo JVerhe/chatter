@@ -10,7 +10,8 @@ import {
   doDecompression,
   doDecompressionAlt1,
   doDecompressionAlt3,
-  doDecompressionAlt4,
+  doDecompressionAlt2,
+  doDecompressionAlt2Break,
 } from './Huffcompression-use.mjs';
 import { MakeFrequencyTable } from './Huffcompression-functions.mjs';
 
@@ -140,7 +141,7 @@ describe('testAltVersion', () => {
   });
 
   it('creates the right byteStream for input empty', () => {
-    //need to investigate further
+    //need to investigate further //Investigation has concluded
     expect(doCompression('')[0]).toEqual(new Uint8Array([]));
     expect(doCompressionAlt1('')[0]).toEqual(new Uint8Array([]));
     expect(doCompressionAlt2('')[0]).toEqual(new Uint8Array([]));
@@ -155,10 +156,13 @@ describe('testAltVersion', () => {
     expect(doDecompressionAlt1(compressed[0], compressed[1], compressed[2])).toEqual(
       'so much words wow many compression',
     );
-    expect(doDecompressionAlt3(compressed[0], compressed[1], compressed[2])[0]).toEqual(
+    expect(doDecompressionAlt2(compressed[0], compressed[1], compressed[2])).toEqual(
       'so much words wow many compression',
     );
-    expect(doDecompressionAlt4(compressed[0], compressed[1], compressed[2])).toEqual(
+    expect(doDecompressionAlt2Break(compressed[0], compressed[1], compressed[2])).toEqual(
+      'so much words wow many compression',
+    );
+    expect(doDecompressionAlt3(compressed[0], compressed[1], compressed[2])[0]).toEqual(
       'so much words wow many compression',
     );
   });
@@ -167,15 +171,17 @@ describe('testAltVersion', () => {
     const compressed = doCompression('a');
     expect(doDecompression(compressed[0], compressed[1], compressed[2])[0]).toEqual('a');
     expect(doDecompressionAlt1(compressed[0], compressed[1], compressed[2])).toEqual('a');
+    expect(doDecompressionAlt2(compressed[0], compressed[1], compressed[2])).toEqual('a');
+    expect(doDecompressionAlt2Break(compressed[0], compressed[1], compressed[2])).toEqual('a');
     expect(doDecompressionAlt3(compressed[0], compressed[1], compressed[2])[0]).toEqual('a');
-    expect(doDecompressionAlt4(compressed[0], compressed[1], compressed[2])).toEqual('a');
   });
 
   it('can decompress empty', () => {
     const compressed = doCompression('');
     expect(doDecompression(compressed[0], compressed[1], compressed[2])[0]).toEqual('');
     expect(doDecompressionAlt1(compressed[0], compressed[1], compressed[2])).toEqual('');
+    expect(doDecompressionAlt2(compressed[0], compressed[1], compressed[2])).toEqual('');
+    expect(doDecompressionAlt2Break(compressed[0], compressed[1], compressed[2])).toEqual('');
     expect(doDecompressionAlt3(compressed[0], compressed[1], compressed[2])[0]).toEqual('');
-    expect(doDecompressionAlt4(compressed[0], compressed[1], compressed[2])).toEqual('');
   });
 });

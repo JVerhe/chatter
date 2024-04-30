@@ -61,6 +61,32 @@ export function oldsortTable(dict: Map<string, number>): [string, number][] {
 }
 
 /**
+ * This function recursively asigns a bit representation to all lead nodes.
+ * The recursive algorithm gives every left branch of a given tree the value '1' and every right branch the value '0'.
+ * In that way, every leaf node will have a bit representation that consists of ones and zeros. (for example: '101101')
+ * The result of this function gives to maps, the first for value -> bit representation and the second for the other direction.
+ * @returns 2 maps containing the translation from value -> bitrepresentation and bitrepresentation -> value
+ * @bug faulty values if parent bits are not configured good
+ */
+
+export function oldAssignBits(
+  parentNode: Node,
+  valueToBitRepresentation: Map<string, number[]>,
+  bitrepresentationToValue: Map<number[], string>,
+): [Map<string, number[]>, Map<number[], string>] {
+  if (parentNode.getValue() !== '') {
+    valueToBitRepresentation.set(parentNode.getValue(), parentNode.getBitRepresentation());
+    bitrepresentationToValue.set(parentNode.getBitRepresentation(), parentNode.getValue());
+  } else {
+    parentNode.getLeft().setBitRepresentation([...parentNode.getBitRepresentation(), ...[1]]);
+    parentNode.getRight().setBitRepresentation([...parentNode.getBitRepresentation(), ...[0]]);
+    assignBits(parentNode.getLeft(), valueToBitRepresentation, bitrepresentationToValue);
+    assignBits(parentNode.getRight(), valueToBitRepresentation, bitrepresentationToValue);
+  }
+  return [valueToBitRepresentation, bitrepresentationToValue];
+}
+
+/**
  * This function creates an array of tuples.
  * Each tuple contains a value of the gives string and the number of occurences of that value in a given string.
  * The array is sorted, based on the count of each value. The lowest value is at the end of the array.
@@ -138,6 +164,8 @@ export function insertNode(nodeTable: Node[], newNode: Node, startIndex: number)
  * In that way, every leaf node will have a bit representation that consists of ones and zeros. (for example: '101101')
  * The result of this function gives to maps, the first for value -> bit representation and the second for the other direction.
  * @returns 2 maps containing the translation from value -> bitrepresentation and bitrepresentation -> value
+ * @bugfix
+ * @alternative change nodetree to contain dummy values
  */
 
 export function assignBits(
@@ -466,6 +494,67 @@ export function createMessageAlt1(
  * This function translates a given byte stream back to the original message.
  * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
  * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
+ * @difference bits are represented as strings and not arrays
+ * @difference instead of taking bit by bit from the message and comparing that to the dictionary, we compare the things in the dictionary to the things in the message
+ */
+export function createMessageAlt2(
+  byteStream: Uint8Array,
+  bitrepresentationToValue: Map<string, string>,
+  bitStreamLength: number,
+): string {
+  const byteLength = 8;
+  let message = '';
+  const bitStream = readBytesAsString(bitStreamLength, byteStream);
+
+  let startAt = 0;
+
+  while (startAt < bitStream.length) {
+    for (const key of bitrepresentationToValue.keys()) {
+      if (bitStream.startsWith(key, startAt)) {
+        const value = bitrepresentationToValue.get(key);
+        message += value;
+        startAt += key.length || 1; //something strang happens here, an empty key has a value if it is the only node could have a value,
+      }
+    }
+  }
+  return message;
+}
+
+/**
+ * This function translates a given byte stream back to the original message.
+ * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
+ * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
+ * @difference bits are represented as strings and not arrays
+ * @difference instead of taking bit by bit from the message and comparing that to the dictionary, we compare the things in the dictionary to the things in the message
+ */
+export function createMessageAlt2Break(
+  byteStream: Uint8Array,
+  bitrepresentationToValue: Map<string, string>,
+  bitStreamLength: number,
+): string {
+  const byteLength = 8;
+  let message = '';
+  const bitStream = readBytesAsString(bitStreamLength, byteStream);
+  bitrepresentationToValue = new Map([...bitrepresentationToValue.entries()].sort((a, b) => a[0].length - b[0].length));
+  let startAt = 0;
+
+  while (startAt < bitStream.length) {
+    for (const key of bitrepresentationToValue.keys()) {
+      if (bitStream.startsWith(key, startAt)) {
+        const value = bitrepresentationToValue.get(key);
+        message += value;
+        startAt += key.length || 1; //something strang happens here, an empty key has a value if it is the only node could have a value,
+        break;
+      }
+    }
+  }
+  return message;
+}
+
+/**
+ * This function translates a given byte stream back to the original message.
+ * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
+ * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
  * @difference uses the tree structure inherent to Huffman to find the right word in O(sqrt(x)), this algoritm works directly from the tree structure and does not build the table
  */
 export function createMessageAlt3(byteStream: Uint8Array, tree: Node, bitStreamLength: number): string {
@@ -481,37 +570,6 @@ export function createMessageAlt3(byteStream: Uint8Array, tree: Node, bitStreamL
     if (node.getValue() !== '') {
       message += node.getValue();
       node = tree;
-    }
-  }
-  return message;
-}
-
-/**
- * This function translates a given byte stream back to the original message.
- * It expects a byte stream, the length of the bit stream and a map in which every bit representation points to a character as input.
- * After iterating over the bit stream and checking if a bit representation is the representation of a character, it returns the original message.
- * @difference bits are represented as strings and not arrays
- * @difference instead of taking bit by bit from the message and comparing that to the dictionary, we compare the things in the dictionary to the things in the message
- */
-export function createMessageAlt4(
-  byteStream: Uint8Array,
-  bitrepresentationToValue: Map<string, string>,
-  bitStreamLength: number,
-): string {
-  const byteLength = 8;
-  let message = '';
-  const bitStream = readBytesAsString(bitStreamLength, byteStream);
-
-  let startAt = 0;
-
-  while (startAt < bitStream.length) {
-    bitrepresentationToValue.keys();
-    for (const key of bitrepresentationToValue.keys()) {
-      if (bitStream.startsWith(key, startAt)) {
-        const value = bitrepresentationToValue.get(key);
-        message += value;
-        startAt += key.length || 1; //something strang happens here, an empty key has a value if it is the only node could have a value,
-      }
     }
   }
   return message;

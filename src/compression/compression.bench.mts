@@ -32,9 +32,10 @@ import { decode, encode } from 'cborg';
 const enableCompressionRate = false;
 
 describe.each([
-  { text: await fileToString('assets/txtfiles/BENCHMARKaaa.txt') },
-  { text: await fileToString('assets/txtfiles/BENCHMARKlogo.txt') },
+  //{ text: await fileToString('assets/txtfiles/BENCHMARKaaa.txt') },
+  //{ text: await fileToString('assets/txtfiles/BENCHMARKlogo.txt') },
   { text: await fileToString('assets/txtfiles/BENCHMARKsample.txt') },
+  //{ text: await fileToString('assets/txtfiles/bible.txt') },
 ])('compression', ({ text }) => {
   bench('Huffman', () => {
     HuffCompression(text);
@@ -61,6 +62,8 @@ describe.each([
     LZWAltTCompression(text, prepareBigDictionary());
   });
 
+  //console.log(text.length);
+  //console.log(HuffCompression(text)[0].length * 8);
   if (enableCompressionRate) {
     console.log('=================================================================');
     console.log('original message length', Buffer.byteLength(encode(text)));
