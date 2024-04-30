@@ -106,6 +106,7 @@ export class Database {
       const values = new Map<FileMessageField, ValueType>();
 
       values.set('messageID', i.messageID);
+      values.set('filename', i.filename);
       values.set('path', i.path);
       values.set('timestamp', i.timestamp);
 

@@ -960,7 +960,10 @@ export class ServerState {
     }
   }
 
-  async getChannelFileMessages(id: Snowflake, commitAndLoad = true): Promise<Snowflake[] | undefined> {
+  /**
+   * This function returns the file messages of a channel and its corresponding file name
+   */
+  async getChannelFileMessages(id: Snowflake, commitAndLoad = true): Promise<[Snowflake[], string[]] | undefined> {
     try {
       if (commitAndLoad) {
         await this.#database.load();
@@ -986,7 +989,14 @@ export class ServerState {
       }
       this.quickSortInPlaceOnDate(filemessageIDs, messageDates); // [0] is most recent message
 
-      return filemessageIDs;
+      const fileNames = new Array<string>(filemessageIDs.length);
+
+      // Get names for every filemessage
+      for (let i = 0; i < filemessageIDs.length; i++) {
+        fileNames[i] = EntityFileMessage.getFileName(this.#database, filemessageIDs[i]!);
+      }
+
+      return [filemessageIDs, fileNames];
     } catch (error) {
       console.error(error);
       return undefined;
@@ -1224,6 +1234,7 @@ export class ServerState {
         EntityFileMessage.deleteMessage(
           this.#database,
           messageID,
+          EntityFileMessage.getFileName(this.#database, messageID),
           EntityFileMessage.getFilepath(this.#database, messageID),
           EntityFileMessage.getTimestamp(this.#database, messageID),
         );
@@ -1289,7 +1300,7 @@ export class ServerState {
       const attachment_path = join(this.#folderPath, 'attachments');
       await mkdir(attachment_path, { recursive: true });
       const savePath = join(attachment_path, `${messageID}.json`);
-      if (!EntityFileMessage.addMessage(this.#database, messageID, savePath, new Date())) return undefined;
+      if (!EntityFileMessage.addMessage(this.#database, messageID, fileName, savePath, new Date())) return undefined;
       if (!RelationMessageSentBy.addMessageSentBy(this.#database, messageID, senderID)) return undefined;
       if (!RelationMessageSentIn.addMessageIn(this.#database, channelID, messageID)) return undefined;
       await writeFile(

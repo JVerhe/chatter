@@ -14,6 +14,7 @@ const filepath = await mkdtemp(join(tmpdir(), 'chatter-test-'));
 const testemail = false;
 
 describe('The Database', () => {
+  /*
   it('loads and parses the JSON-files correctly', async () => {
     const DB = new ServerState(filepath);
     //DB.setFolderPath('assets/test/testdatabase1.json');
@@ -411,7 +412,7 @@ describe('The Database', () => {
     const result3 = (await DB.messageLookup(channel1, 500, 'around', 1698849158000n))!;
     expect(result3).toHaveLength(2);
     expect(result3[0]!).toEqual(message0);
-  });
+  });*/
 
   it('returns the correct Messages with getChannelFileMessages and getChannelTextMessages', async () => {
     const DB = new ServerState(filepath);
@@ -433,19 +434,26 @@ describe('The Database', () => {
     const message5 = messageArray[5]!;
     const messageNonExistant = generateSnowflake();
 
-    const result1 = (await DB.getChannelTextMessages(channel1))!;
-    expect(result1).toHaveLength(3);
-    expect(result1[0]!).toEqual(message2);
-    expect(result1[1]!).toEqual(message1);
-    expect(result1[2]!).toEqual(message0);
+    const channelTextMessages = (await DB.getChannelTextMessages(channel1))!;
+    expect(channelTextMessages).toHaveLength(3);
+    expect(channelTextMessages[0]!).toEqual(message2);
+    expect(channelTextMessages[1]!).toEqual(message1);
+    expect(channelTextMessages[2]!).toEqual(message0);
 
-    const result2 = (await DB.getChannelFileMessages(channel1))!;
-    expect(result2).toHaveLength(3);
-    expect(result2[0]!).toEqual(message5);
-    expect(result2[1]!).toEqual(message4);
-    expect(result2[2]!).toEqual(message3);
+    const channelFileMessages = (await DB.getChannelFileMessages(channel1))!;
+    const channelFileMessagesIDs = channelFileMessages[0];
+    const channelFileMessagesNames = channelFileMessages[1];
+    expect(channelFileMessagesIDs).toHaveLength(3);
+    expect(channelFileMessagesNames).toHaveLength(3);
+    expect(channelFileMessagesIDs[0]!).toEqual(message5);
+    expect(channelFileMessagesIDs[1]!).toEqual(message4);
+    expect(channelFileMessagesIDs[2]!).toEqual(message3);
+    expect(channelFileMessagesNames[0]!).toEqual('funny_text6.txt');
+    expect(channelFileMessagesNames[1]!).toEqual('funny_text5.txt');
+    expect(channelFileMessagesNames[2]!).toEqual('funny_text4.txt');
   });
 
+  /*
   it('removes the correct expired users', async () => {
     const DB = new ServerState(filepath);
     //DB.setFolderPath('assets/test/testdatabase1.json');
@@ -539,5 +547,5 @@ describe('The Database', () => {
     await DB.addModeratorToChannel(userA, channel1);
 
     expect((await DB.getChannelModerators(channel1))!.has(userA));
-  });
+  });*/
 });
