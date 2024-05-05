@@ -4,8 +4,8 @@
 import { Entry } from './entry.mjs';
 import type { KeyType, TableField, EntryFields, ReversableTableField } from './database-proto.mjs';
 
-export class Table<T extends EntryFields> {
-  #entries = new Map<KeyType, Set<Entry<T>>>();
+export class Table<EntryField extends EntryFields> {
+  #entries = new Map<KeyType, Array<Entry<EntryField>>>();
 
   #tableName: TableField | ReversableTableField;
   #path: string;
@@ -37,40 +37,41 @@ export class Table<T extends EntryFields> {
   /**
    * Get Entry Corresponding With Key From Table
    */
-  get(key: KeyType): Set<Entry<T>> | undefined {
+  get(key: KeyType): Array<Entry<EntryField>> | undefined {
     return this.#entries.get(key);
   }
 
   /**
    * Delete Entry Corresponding With Key And Key From Table
    */
-  delete(key: KeyType, entry: Entry<T>): void {
+  delete(key: KeyType, entry: Entry<EntryField>): void {
     const entries = this.get(key);
     if (entries === undefined) return;
-    for (const presentEntry of entries) {
+    for (let i = 0; i < entries.length; i++) {
+      const presentEntry = entries[i]!;
       if (entry.equals(presentEntry)) {
-        entries.delete(presentEntry);
+        entries.splice(i, 1);
       }
     }
-    if (entries.size === 0) this.#entries.delete(key);
+    if (entries.length === 0) this.#entries.delete(key);
     else this.#entries.set(key, entries);
   }
 
   /**
    * Insert Entry Corresponding With Key From Table
    */
-  insert(key: KeyType, entry: Entry<T>): void {
+  insert(key: KeyType, entry: Entry<EntryField>): void {
     const entries = this.get(key);
 
     if (entries === undefined) {
-      const entrySet = new Set<Entry<T>>();
-      entrySet.add(entry);
-      this.#entries.set(key, entrySet);
+      const entryArray = new Array<Entry<EntryField>>();
+      entryArray.push(entry);
+      this.#entries.set(key, entryArray);
     } else {
       for (const presentEntry of entries) {
         if (entry.equals(presentEntry)) return;
       }
-      entries.add(entry);
+      entries.push(entry);
       this.#entries.set(key, entries);
     }
   }

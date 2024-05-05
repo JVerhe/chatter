@@ -45,7 +45,7 @@ export class EntityFileMessage {
     if (entriesForKey === undefined) {
       throw Error("File message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('File message is not unique');
     }
     for (const entry of entriesForKey) {
@@ -70,7 +70,7 @@ export class EntityFileMessage {
     if (entriesForKey === undefined) {
       throw Error("File message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('File message is not unique');
     }
     for (const entry of entriesForKey) {
@@ -95,7 +95,7 @@ export class EntityFileMessage {
     if (entriesForKey === undefined) {
       throw Error("File message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('File message is not unique');
     }
     for (const entry of entriesForKey) {
@@ -117,7 +117,7 @@ export class EntityFileMessage {
     if (entriesForKey === undefined) {
       throw Error("File message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('File message is not unique');
     }
     for (const entry of entriesForKey) {

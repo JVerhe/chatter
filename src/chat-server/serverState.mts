@@ -20,6 +20,7 @@ import { RelationUserIDToEmail } from '../database/relation-userIDToEmail.mjs';
 import { join } from 'node:path';
 import { USER_WARNING } from './constants.mjs';
 import assert from 'node:assert';
+import type { Data } from 'ws';
 
 export class ServerState {
   #cronjob: CronJob;
@@ -180,7 +181,7 @@ export class ServerState {
       }
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       if (!RelationMessageSentIn.existsChannel(this.#database, channelID)) return 0;
-      return RelationMessageSentIn.getMessagesIn(this.#database, channelID).size;
+      return RelationMessageSentIn.getMessagesIn(this.#database, channelID).length;
     } catch (error) {
       console.error(error);
       return undefined;
@@ -931,29 +932,17 @@ export class ServerState {
         await this.#database.load();
       }
       // If Channel does not exist or K is negative
-      if (!(await this.channelExists(id))) return undefined;
+      if (!EntityChannel.existsChannel(this.#database, id)) return undefined;
       if (k !== undefined && k <= 0) return undefined;
 
       // Return at most min(k, #messages) messages
-      const messageIDs = Array.from(RelationMessageSentIn.getMessagesIn(this.#database, id));
-      const messageDates = Array<number>(messageIDs.length);
-      for (let i = 0; i < messageDates.length; i++) {
-        if (EntityTextMessage.existsTextMessage(this.#database, messageIDs[i]!)) {
-          messageDates[i] = EntityTextMessage.getTimestamp(this.#database, messageIDs[i]!).valueOf();
-        } else if (EntityFileMessage.existsFileMessage(this.#database, messageIDs[i]!)) {
-          messageDates[i] = EntityFileMessage.getTimestamp(this.#database, messageIDs[i]!).valueOf();
-        } else {
-          return undefined;
-        }
-      }
-      this.quickSortInPlaceOnDate(messageIDs, messageDates); // [0] is most recent message
-      let max_iteration: number = messageIDs.length;
-      if (k !== undefined && k < max_iteration) max_iteration = k;
+      let messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id); // [0] is most recent message
+      messageIDs = messageIDs.reverse();
 
-      // Iterate over messageIDs, and push the message to result-array
-      const result = messageIDs.slice(0, max_iteration);
+      if (k === undefined) return messageIDs;
 
-      return result;
+      if (k < messageIDs.length) return messageIDs.slice(0, k);
+      else return messageIDs;
     } catch (error) {
       console.error(error);
       return undefined;
@@ -973,21 +962,11 @@ export class ServerState {
 
       // Give only the file messages
       const messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id);
-      const filemessageIDsSet = new Set<Snowflake>();
+      let filemessageIDs = new Array<Snowflake>();
       for (const messageID of messageIDs) {
-        if (EntityFileMessage.existsFileMessage(this.#database, messageID)) filemessageIDsSet.add(messageID);
+        if (EntityFileMessage.existsFileMessage(this.#database, messageID)) filemessageIDs.push(messageID);
       }
-      const filemessageIDs = Array.from(filemessageIDsSet);
-
-      const messageDates = Array<number>(filemessageIDs.length);
-      for (let i = 0; i < messageDates.length; i++) {
-        if (EntityFileMessage.existsFileMessage(this.#database, filemessageIDs[i]!)) {
-          messageDates[i] = EntityFileMessage.getTimestamp(this.#database, filemessageIDs[i]!).valueOf();
-        } else {
-          return undefined;
-        }
-      }
-      this.quickSortInPlaceOnDate(filemessageIDs, messageDates); // [0] is most recent message
+      filemessageIDs = filemessageIDs.reverse(); // [0] is most recent message
 
       // const fileNames = new Array<string>(filemessageIDs.length);
       const fileNameIDArray = new Array<[Snowflake, string]>(filemessageIDs.length);
@@ -1016,21 +995,12 @@ export class ServerState {
 
       // Give only the file messages
       const messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id);
-      const textmessageIDsSet = new Set<Snowflake>();
+      let textmessageIDs = new Array<Snowflake>();
       for (const messageID of messageIDs) {
-        if (EntityTextMessage.existsTextMessage(this.#database, messageID)) textmessageIDsSet.add(messageID);
+        if (EntityTextMessage.existsTextMessage(this.#database, messageID)) textmessageIDs.push(messageID);
       }
-      const textmessageIDs = Array.from(textmessageIDsSet);
 
-      const messageDates = Array<number>(textmessageIDs.length);
-      for (let i = 0; i < messageDates.length; i++) {
-        if (EntityTextMessage.existsTextMessage(this.#database, textmessageIDs[i]!)) {
-          messageDates[i] = EntityTextMessage.getTimestamp(this.#database, textmessageIDs[i]!).valueOf();
-        } else {
-          return undefined;
-        }
-      }
-      this.quickSortInPlaceOnDate(textmessageIDs, messageDates); // [0] is most recent message
+      textmessageIDs = textmessageIDs.reverse(); // [0] is most recent message
 
       return textmessageIDs;
     } catch (error) {
@@ -1327,6 +1297,11 @@ export class ServerState {
     }
   }
 
+  /**
+   * Search a number of messages in a certain channel, the most recent.
+   * If a search type and search id are given, it will search as wanted around the message.
+   * The returned array gives the last sent message at index [0]
+   */
   async messageLookup(
     channel_id: Snowflake,
     amount: number,
@@ -1338,60 +1313,23 @@ export class ServerState {
       if (commitAndLoad) {
         await this.#database.load();
       }
-      if (!EntityChannel.existsChannel(this.#database, channel_id)) return Promise.resolve(new Array<Snowflake>());
-      if (amount <= 0) return Promise.resolve(new Array<Snowflake>());
-
-      const channelMessagesNewToOld = await this.getChannelMessages(channel_id, undefined, false); // Database is al opnieuw geload, moest dit nodig zijn
-      if (channelMessagesNewToOld === undefined) return undefined;
-      const channelMessagesOldToNew = channelMessagesNewToOld.reverse();
-
-      if (amount > channelMessagesOldToNew.length) {
-        amount = channelMessagesOldToNew.length;
-      }
+      if (!EntityChannel.existsChannel(this.#database, channel_id)) return new Array<Snowflake>();
+      if (amount <= 0) return new Array<Snowflake>();
 
       if (search_type === undefined || search_id === undefined) {
-        return channelMessagesOldToNew.slice(channelMessagesOldToNew.length - amount - 1);
+        return RelationMessageSentIn.getMessagesIn(this.#database, channel_id, amount);
       }
 
-      const queryValue = search_id;
-
-      let MIN: number = 0;
-      let MAX: number = channelMessagesOldToNew.length - 1;
-      let MID: number | undefined = undefined;
-      while (MIN <= MAX) {
-        MID = Math.round((MIN + MAX) / 2);
-        const messageValue = channelMessagesOldToNew[MID]!;
-        if (queryValue === messageValue) break;
-        else if (queryValue < messageValue) {
-          MAX = MID - 1;
-        } else {
-          MIN = MID + 1;
-        }
-      }
-
-      if (MID === undefined) return Promise.resolve(new Array<Snowflake>());
       let messageSlice;
       switch (search_type) {
         case 'before':
-          messageSlice = channelMessagesOldToNew.slice(Math.min(0, MID - amount), MID);
+          messageSlice = RelationMessageSentIn.getMessagesIn_Before(this.#database, channel_id, search_id, amount);
           break;
         case 'after':
-          messageSlice = channelMessagesOldToNew.slice(MID, Math.max(MID + amount, channelMessagesOldToNew.length));
+          messageSlice = RelationMessageSentIn.getMessagesIn_After(this.#database, channel_id, search_id, amount);
           break;
         case 'around': {
-          let start = MID - Math.ceil(amount / 2);
-          let end = MID + Math.floor(amount / 2);
-          if (start < 0) {
-            end += Math.abs(start);
-            start = 0;
-          } else if (end > channelMessagesOldToNew.length) {
-            start -= end - channelMessagesOldToNew.length;
-            end = channelMessagesOldToNew.length;
-          }
-          messageSlice = channelMessagesOldToNew.slice(
-            Math.max(0, start),
-            Math.min(end, channelMessagesOldToNew.length),
-          );
+          messageSlice = RelationMessageSentIn.getMessagesIn_Around(this.#database, channel_id, search_id, amount);
         }
       }
       return messageSlice;
@@ -1634,6 +1572,48 @@ export class ServerState {
   */
   }
 
+  async createTestDatabaseLookup(): Promise<[Snowflake[], Snowflake[], Snowflake[], Snowflake]> {
+    await this.resetDatabase();
+
+    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 5000);
+    assert(userA);
+    const userArray = [userA];
+
+    const channel1 = (await this.addChannel('main', ChannelType.requestOnly)) as Snowflake;
+    const channelArray = [channel1];
+
+    await this.addUserToChannel(userA, channel1);
+
+    const messageID1 = (await this.sendTextMessage(userA, channel1, 'Message1')) as Snowflake;
+    const messageID2 = (await this.sendTextMessage(userA, channel1, 'Message2')) as Snowflake;
+    const messageID3 = (await this.sendTextMessage(userA, channel1, 'Message3')) as Snowflake;
+    const messageID4 = (await this.sendTextMessage(userA, channel1, 'Message4')) as Snowflake;
+    const messageID5 = (await this.sendTextMessage(userA, channel1, 'Message5')) as Snowflake;
+
+    const time = new Date();
+    const queryValue = flakeFromDate(time.getTime());
+
+    const messageID6 = (await this.sendTextMessage(userA, channel1, 'Message6')) as Snowflake;
+    const messageID7 = (await this.sendTextMessage(userA, channel1, 'Message7')) as Snowflake;
+    const messageID8 = (await this.sendTextMessage(userA, channel1, 'Message8')) as Snowflake;
+    const messageID9 = (await this.sendTextMessage(userA, channel1, 'Message9')) as Snowflake;
+    const messageID10 = (await this.sendTextMessage(userA, channel1, 'Message10')) as Snowflake;
+    const messageArray = [
+      messageID1,
+      messageID2,
+      messageID3,
+      messageID4,
+      messageID5,
+      messageID6,
+      messageID7,
+      messageID8,
+      messageID9,
+      messageID10,
+    ];
+
+    return [userArray, channelArray, messageArray, queryValue];
+  }
+
   async createBenchDatabaseGetUser(n: number) {
     await this.resetDatabase();
 
@@ -1694,7 +1674,7 @@ export class ServerState {
       if (commitAndLoad) {
         await this.#database.commit();
       }
-      console.log(RelationMessageSentIn.getMessagesIn(this.#database, channelID).size);
+      console.log(RelationMessageSentIn.getMessagesIn(this.#database, channelID).length);
     } catch (error) {
       console.error(error);
       await this.#database.rollback();

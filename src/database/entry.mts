@@ -4,24 +4,24 @@
 import { bigint } from 'zod';
 import type { ValueType } from './database-proto.mjs';
 
-export class Entry<T> {
-  #values: Map<T, ValueType> = new Map<T, ValueType>();
+export class Entry<EntryField> {
+  #values: Map<EntryField, ValueType> = new Map<EntryField, ValueType>();
 
-  constructor(values: Map<T, ValueType>) {
+  constructor(values: Map<EntryField, ValueType>) {
     this.#values = values;
   }
 
   /**
    * Get the value of a field with name T
    */
-  get(key: T): ValueType | undefined {
+  get(key: EntryField): ValueType | undefined {
     return this.#values.get(key);
   }
 
   /**
    * Update the value of a field with name T
    */
-  update(key: T, value: ValueType) {
+  update(key: EntryField, value: ValueType) {
     this.#values.set(key, value);
   }
 
@@ -35,7 +35,7 @@ export class Entry<T> {
   /**
    * Checks if another entry has the same fields
    */
-  equals(other: Entry<T>): boolean {
+  equals(other: Entry<EntryField>): boolean {
     for (const valueName of this.#values.keys()) {
       const thisValue = this.#values.get(valueName);
       const otherValue = other.#values.get(valueName);

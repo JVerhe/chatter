@@ -62,7 +62,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -87,7 +87,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -106,11 +106,10 @@ export class EntityUser {
       throw Error('No table of users');
     }
     const entriesForKey = table.get(userID);
-    console.log(entriesForKey);
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -129,7 +128,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -151,7 +150,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -173,7 +172,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -264,7 +263,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -285,7 +284,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -310,7 +309,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -328,7 +327,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -346,7 +345,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {
@@ -367,7 +366,7 @@ export class EntityUser {
     if (entriesForKey === undefined) {
       throw Error("User doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('User is not unique');
     }
     for (const entry of entriesForKey) {

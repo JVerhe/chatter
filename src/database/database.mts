@@ -338,6 +338,11 @@ export class Database {
     await this.load();
   }
 
+  toString(): string {
+    const object = Object.fromEntries(this.#tables.entries());
+    return JSON.stringify(object, (key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value));
+  }
+
   /**
    * Convert to string
    */

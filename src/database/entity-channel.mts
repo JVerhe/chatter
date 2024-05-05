@@ -58,7 +58,7 @@ export class EntityChannel {
     if (entriesForKey === undefined) {
       throw Error("Channel doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Channel is not unique');
     }
     for (const entry of entriesForKey) {
@@ -84,7 +84,7 @@ export class EntityChannel {
     if (entriesForKey === undefined) {
       throw Error("Channel doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Channel is not unique');
     }
     for (const entry of entriesForKey) {
@@ -112,7 +112,7 @@ export class EntityChannel {
     if (entriesForKey === undefined) {
       return false;
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Channel is not unique');
     }
     for (const entry of entriesForKey) {
