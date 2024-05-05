@@ -39,7 +39,7 @@ export class RelationMessageSentBy {
     if (entriesForKey === undefined) {
       throw Error("Messsage doesn't exist in relation");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Message is not unique in relation');
     }
     for (const entry of entriesForKey) {
@@ -61,7 +61,7 @@ export class RelationMessageSentBy {
     if (entriesForKey === undefined) {
       throw Error("Messsage doesn't exist in relation");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Message is not unique in relation');
     }
     for (const entry of entriesForKey) {

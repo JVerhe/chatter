@@ -5,7 +5,6 @@ import type { Snowflake } from '../protocol/common.mjs';
 import type { TextMessageField, ValueType } from './database-proto.mjs';
 import { Database } from './database.mjs';
 import { Entry } from './entry.mjs';
-import { assert } from 'console';
 
 export class EntityTextMessage {
   /**
@@ -46,7 +45,7 @@ export class EntityTextMessage {
     if (entriesForKey === undefined) {
       throw Error("Text message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Text message is not unique');
     }
     for (const entry of entriesForKey) {
@@ -71,7 +70,7 @@ export class EntityTextMessage {
     if (entriesForKey === undefined) {
       throw Error("Text message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Text message is not unique');
     }
     for (const entry of entriesForKey) {
@@ -93,7 +92,7 @@ export class EntityTextMessage {
     if (entriesForKey === undefined) {
       throw Error("Text message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Text message is not unique');
     }
     for (const entry of entriesForKey) {
@@ -114,7 +113,7 @@ export class EntityTextMessage {
     if (entriesForKey === undefined) {
       throw Error("Text message doesn't exist");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('Text message is not unique');
     }
     for (const entry of entriesForKey) {

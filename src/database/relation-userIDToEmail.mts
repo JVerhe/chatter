@@ -20,7 +20,7 @@ export class RelationUserIDToEmail {
     if (entriesForKey === undefined) {
       return false;
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('UserID is not unique in relation');
     }
     return true;
@@ -38,7 +38,7 @@ export class RelationUserIDToEmail {
     if (entriesForKey === undefined) {
       throw Error("User ID to email doesn't exist in relation");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('UserID is not unique in relation');
     }
     for (const entry of entriesForKey) {
@@ -63,7 +63,7 @@ export class RelationUserIDToEmail {
     if (entriesForKey === undefined) {
       throw Error("User ID to email doesn't exist in relation");
     }
-    if (entriesForKey.size !== 1) {
+    if (entriesForKey.length !== 1) {
       throw Error('UserID is not unique in relation');
     }
     for (const entry of entriesForKey) {

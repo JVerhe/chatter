@@ -14,7 +14,6 @@ const filepath = await mkdtemp(join(tmpdir(), 'chatter-test-'));
 const testemail = false;
 
 describe('The Database', () => {
-  /*
   it('loads and parses the JSON-files correctly', async () => {
     const DB = new ServerState(filepath);
     //DB.setFolderPath('assets/test/testdatabase1.json');
@@ -115,6 +114,7 @@ describe('The Database', () => {
     const DB = new ServerState(filepath);
     //DB.setFolderPath('assets/test/testdatabase1.json');
     const result = await DB.createTestDatabase();
+
     const userArray = result[0]!;
     const channelArray = result[1]!;
     const messageArray = result[2]!;
@@ -412,7 +412,99 @@ describe('The Database', () => {
     const result3 = (await DB.messageLookup(channel1, 500, 'around', 1698849158000n))!;
     expect(result3).toHaveLength(2);
     expect(result3[0]!).toEqual(message0);
-  });*/
+  });
+
+  it('returns the correct Messages with MessageLookup - other database', async () => {
+    const DB = new ServerState(filepath);
+    //DB.setFolderPath('assets/test/testdatabase1.json');
+    const result = await DB.createTestDatabaseLookup();
+    const userArray = result[0]!;
+    const channelArray = result[1]!;
+    const messageArray = result[2]!;
+    const queryValue = result[3]!;
+    const userA = userArray[0]!;
+    const userNonExistant = generateSnowflake();
+    const userB = userArray[1]!;
+    const channel1 = channelArray[0]!;
+    const channelNonExistant = generateSnowflake();
+    const message1 = messageArray[0]!;
+    const message2 = messageArray[1]!;
+    const message3 = messageArray[2]!;
+    const message4 = messageArray[3]!;
+    const message5 = messageArray[4]!;
+    const message6 = messageArray[5]!;
+    const message7 = messageArray[6]!;
+    const message8 = messageArray[7]!;
+    const message9 = messageArray[8]!;
+    const message10 = messageArray[9]!;
+    const messageNonExistant = generateSnowflake();
+
+    let result1 = (await DB.messageLookup(channel1, 1, 'before', message1))!;
+    expect(result1).toHaveLength(0);
+
+    result1 = (await DB.messageLookup(channel1, 1, 'before', message2))!;
+    expect(result1).toHaveLength(1);
+    expect(result1[0]!).toEqual(message1);
+
+    result1 = (await DB.messageLookup(channel1, 3, 'before', message5))!;
+    expect(result1).toHaveLength(3);
+    expect(result1[0]!).toEqual(message2);
+    expect(result1[1]!).toEqual(message3);
+    expect(result1[2]!).toEqual(message4);
+
+    let result2 = (await DB.messageLookup(channel1, 1, 'after', message10))!;
+    expect(result2).toHaveLength(0);
+
+    result2 = (await DB.messageLookup(channel1, 1, 'after', message9))!;
+    expect(result2).toHaveLength(1);
+    expect(result2[0]!).toEqual(message10);
+
+    result2 = (await DB.messageLookup(channel1, 3, 'after', message5))!;
+    expect(result2).toHaveLength(3);
+    expect(result2[0]!).toEqual(message6);
+    expect(result2[1]!).toEqual(message7);
+    expect(result2[2]!).toEqual(message8);
+
+    let result3 = (await DB.messageLookup(channel1, 1, 'around', message5))!;
+    expect(result3).toHaveLength(1);
+    expect(result3[0]!).toEqual(message5);
+
+    result3 = (await DB.messageLookup(channel1, 2, 'around', message5))!;
+    expect(result3).toHaveLength(2);
+    expect(result3[0]!).toEqual(message4);
+    expect(result3[1]!).toEqual(message5);
+
+    result3 = (await DB.messageLookup(channel1, 4, 'around', message5))!;
+    expect(result3).toHaveLength(4);
+    expect(result3[0]!).toEqual(message3);
+    expect(result3[1]!).toEqual(message4);
+    expect(result3[2]!).toEqual(message5);
+    expect(result3[3]!).toEqual(message6);
+
+    result3 = (await DB.messageLookup(channel1, 3, 'around', message5))!;
+    expect(result3).toHaveLength(3);
+    expect(result3[0]!).toEqual(message4);
+    expect(result3[1]!).toEqual(message5);
+    expect(result3[2]!).toEqual(message6);
+
+    let result4 = (await DB.messageLookup(channel1, 3, 'before', queryValue))!;
+    expect(result4).toHaveLength(3);
+    expect(result4[0]!).toEqual(message3);
+    expect(result4[1]!).toEqual(message4);
+    expect(result4[2]!).toEqual(message5);
+
+    result4 = (await DB.messageLookup(channel1, 3, 'after', queryValue))!;
+    expect(result4).toHaveLength(3);
+    expect(result4[0]!).toEqual(message6);
+    expect(result4[1]!).toEqual(message7);
+    expect(result4[2]!).toEqual(message8);
+
+    result4 = (await DB.messageLookup(channel1, 3, 'around', queryValue))!;
+    expect(result4).toHaveLength(3);
+    expect(result4[0]!).toEqual(message4);
+    expect(result4[1]!).toEqual(message5);
+    expect(result4[2]!).toEqual(message6);
+  });
 
   it('returns the correct Messages with getChannelFileMessages and getChannelTextMessages', async () => {
     const DB = new ServerState(filepath);
@@ -450,7 +542,6 @@ describe('The Database', () => {
     expect(channelFileMessages[2]![1]).toEqual('funny_text4.txt');
   });
 
-  /*
   it('removes the correct expired users', async () => {
     const DB = new ServerState(filepath);
     //DB.setFolderPath('assets/test/testdatabase1.json');
@@ -544,5 +635,5 @@ describe('The Database', () => {
     await DB.addModeratorToChannel(userA, channel1);
 
     expect((await DB.getChannelModerators(channel1))!.has(userA));
-  });*/
+  });
 });
