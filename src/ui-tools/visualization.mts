@@ -2,17 +2,16 @@
 // 2023-11-27
 
 import { getPrintInColorStyleFormat } from './print-color.mjs';
-import type { Snowflake } from '../protocol/common.mjs';
-import { dialogBox } from './main-screen.mjs';
+import { extractTimestamp, type Snowflake } from '../protocol/common.mjs';
+import { uiManager } from '../chat-client/chat-client.mjs';
+import type { MessageData } from '../protocol/proto.mjs';
 
 /**
  * Replaces console.log(text)
  * Prints to the mainScreen dialogBox
  */
 export function printServerResponse(text: string) {
-  dialogBox.log('{red-fg} Server: {/red-fg}');
-  dialogBox.log(text);
-  dialogBox.log('');
+  uiManager.print('{red-fg} Server: {/red-fg}\n' + text + '\n');
 }
 
 /**
@@ -27,7 +26,7 @@ export function createChannelsOverview(
 ): void {
   // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
 
-  dialogBox.log('You are currently a member of these channels:');
+  uiManager.print('You are currently a member of these channels:');
   for (const channel of channelData) {
     const channelName = channel[0]!;
     const channelID = channel[1]!;
@@ -52,9 +51,9 @@ export function createChannelsOverview(
     if (fancy) {
       suffix = ': ' + numberofUsers + '㋡ and ' + numberOfMessageChannel + '🖂';
     }
-    dialogBox.log(prefix + getPrintInColorStyleFormat(channelName, color, 'bold') + suffix);
+    uiManager.print(prefix + getPrintInColorStyleFormat(channelName, color, 'bold') + suffix);
   }
-  dialogBox.log('');
+  uiManager.print('');
 }
 
 /**
@@ -72,7 +71,7 @@ export function createParticipantsOverview(
   showBanned: boolean = false,
 ) {
   const possibleColors = ['magenta', 'red', 'blue', 'green'];
-  dialogBox.log('These users are currently in ' + getPrintInColorStyleFormat(channelName, 'cyan', 'bold') + ':');
+  uiManager.print('These users are currently in ' + getPrintInColorStyleFormat(channelName, 'cyan', 'bold') + ':');
   for (let i = 0; i < userData.length; i++) {
     const user = userData[i]!;
     const color = possibleColors[i % possibleColors.length]!;
@@ -95,10 +94,10 @@ export function createParticipantsOverview(
       : suffix + getPrintInColorStyleFormat(' (' + user[1].toString() + ')', color, 'fontSizeSmall');
     if (showBanned || !user[3]) {
       // If only the not-banned Users should be printed, they need to be not-banned
-      dialogBox.log(prefix + getPrintInColorStyleFormat(user[0], color, 'bold') + suffix);
+      uiManager.print(prefix + getPrintInColorStyleFormat(user[0], color, 'bold') + suffix);
     }
   }
-  dialogBox.log('');
+  uiManager.print('');
 }
 
 export function printMakeModerator(
@@ -237,7 +236,7 @@ export function printActiveChannel(name: string, id: Snowflake) {
     getPrintInColorStyleFormat(name, color, 'bold') +
     ' ' +
     getPrintInColorStyleFormat('(' + id.toString() + ')', color, 'fontSizeSmall');
-  dialogBox.log(string);
+  uiManager.print(string);
 }
 
 export function printReceivedJoinRequest(
@@ -264,7 +263,7 @@ export function printReceivedJoin(
   channelName: string,
   channelID: Snowflake,
   joiningName: string,
-  joiningID: Snowflake,
+  _joiningID: Snowflake,
 ): string {
   const color = channelColor(channelID);
   return (
@@ -314,9 +313,9 @@ export function printReceivedTextMessage(
   }
   const string =
     hours + ':' + minutes + ' ' + getPrintInColorStyleFormat(messageAuthor, userColor(messageAuthor), 'bold');
-  dialogBox.log(string);
-  dialogBox.log(messageContent);
-  dialogBox.log(' ');
+  uiManager.print(string);
+  uiManager.print(messageContent);
+  uiManager.print(' ');
 
   // const color = channelColor(channelID);
   // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
@@ -350,13 +349,52 @@ export function printReceivedFileMessage(
     getPrintInColorStyleFormat(messageAuthor, userColor(messageAuthor), 'bold') +
     '\n' +
     'New file sent with fileID: ' +
-    // getPrintInColorStyleFormat(channelName, color) +
-    // ' ' +
-    // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
-    // ' < ' +
-    getPrintInColorStyleFormat(fileIndex.toString(), 'magenta') +
-    '\n';
-  dialogBox.log(string);
+    getPrintInColorStyleFormat(fileIndex.toString(), 'magenta');
+  uiManager.print(string);
+}
+
+export function printLastMessagesOnSwitch(messageData: Array<MessageData>, myID: Snowflake | null) {
+  for (const message of messageData) {
+    const timestamp = new Date(extractTimestamp(message.id));
+    const hours = timestamp.getHours().toLocaleString('en-US', {
+      minimumIntegerDigits: 2,
+      useGrouping: false,
+    });
+    const minutes = timestamp.getMinutes().toLocaleString('en-US', {
+      minimumIntegerDigits: 2,
+      useGrouping: false,
+    });
+    let printString = hours + ':' + minutes + ' ';
+    if (message.type === 'file') {
+      printString =
+        printString +
+        getPrintInColorStyleFormat(message.author, userColor(message.author), 'bold') +
+        '\n' +
+        'New file sent with fileID: ' +
+        getPrintInColorStyleFormat(message.id.toString(), 'magenta') +
+        '\n';
+    } else {
+      if (myID === message.authorID) {
+        printString =
+          '{right}' +
+          printString +
+          '{bold}{green-fg}You {/green-fg}{/bold}{/right}' +
+          '\n' +
+          '{right}' +
+          message.message +
+          '{/right}' +
+          '\n';
+      } else {
+        printString =
+          printString +
+          getPrintInColorStyleFormat(message.author, userColor(message.author), 'bold') +
+          '\n' +
+          message.message +
+          '\n';
+      }
+    }
+    uiManager.print(printString);
+  }
 }
 
 /**

@@ -53,6 +53,7 @@ import {
   ShowChannelFilesRequest,
   ShowChannelFilesResponse,
   ChannelAskToJoinResponse,
+  type MessageData,
 } from '../protocol/proto.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
 import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
@@ -720,55 +721,49 @@ export class ClientConnection {
     }
     return success(undefined);
   }
+
   /**
-   * Helperfunction that sends the last messages
+   * Helperfunction that returns the last messages
+   * Returns an array of messageData for the switchCommand
    */
-  private async sendLastMessages(channelID: Snowflake): Promise<void> {
-    const messages: Snowflake[] | undefined = await this.server.db.getChannelMessages(channelID, 10);
+  private async returnLastMessages(channelID: Snowflake): Promise<Array<MessageData>> {
+    const K = 10;
+    const messages: Snowflake[] | undefined = await this.server.db.getChannelMessages(channelID, K);
     if (messages === undefined) {
       debug('Failed to get messages from channel with ID %d', channelID);
-      return;
+      return new Array<MessageData>();
     }
 
-    const channelname = (await this.server.db.getChannelDisplay(channelID)) || 'Unknown';
+    const messageArray = new Array<MessageData>();
     for (const i of messages.reverse()) {
+      // Text Message
       if (await this.server.db.isTextMessage(i)) {
-        // Text Message
         const sender = await this.server.db.getSender(i);
         if (sender === undefined) {
           debug('Fetching of sender failed');
-          return;
+          return new Array<MessageData>();
         }
         const content = await this.server.db.getContent(i);
         if (content === undefined) {
           debug('Fetching of content failed');
-          return;
+          return new Array<MessageData>();
         }
-        this.sendNotification('newMessage', {
-          author: (await this.server.db.getUsername(sender)) || 'deleted',
-          // deleted should not be selected, as the getUsername now returns Deleted User
-          author_id: Number(this.currentUserID),
-          channel_name: channelname,
-          channel_id: channelID,
-          contents: content,
-        });
-      } else if (await this.server.db.isFileMessage(i)) {
+        const author: string = (await this.server.db.getUsername(sender)) || 'deleted';
+        const messageData: MessageData = { id: i, type: 'text', author: author, authorID: sender, message: content };
+        messageArray.push(messageData);
         // File Message
+      } else if (await this.server.db.isFileMessage(i)) {
         const sender = await this.server.db.getSender(i);
         if (sender === undefined) {
           debug('Fetching of sender failed');
-          return;
+          return new Array<MessageData>();
         }
-        this.sendNotification('newFileMessage', {
-          author: (await this.server.db.getUsername(sender)) || 'deleted',
-          // deleted should not be selected, as the getUsername now returns Deleted User
-          author_id: Number(this.currentUserID),
-          channel_id: channelID,
-          channel_name: channelname,
-          file_id: i,
-        });
+        const author: string = (await this.server.db.getUsername(sender)) || 'deleted';
+        const messageData: MessageData = { id: i, type: 'file', author: author, authorID: sender };
+        messageArray.push(messageData);
       } else debug('Invalid message type!');
     }
+    return messageArray;
   }
 
   /**
@@ -824,8 +819,8 @@ export class ClientConnection {
 
     const channelName: string = (await this.server.db.getChannelDisplay(channel_id))!;
 
-    await this.sendLastMessages(channel_id);
-    return success({ channel_id: channel_id, channel_name: channelName });
+    const messageData = await this.returnLastMessages(channel_id);
+    return success({ channel_id: channel_id, channel_name: channelName, last_messages: messageData });
   }
 
   /**

@@ -33,17 +33,12 @@ import Debug from 'debug';
 import { z } from 'zod';
 import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
-import type { EventEmitter } from 'node:stream';
 import { getRandomValues } from 'node:crypto';
 import { hash } from 'argon2';
 import * as ed25519 from '@noble/ed25519';
 import { ChannelType } from '../database/database-proto.mjs';
-import {
-  dialogBox,
-  updateChannelFilesUI,
-  updateCurrentChannelParticipants,
-  updateUserChannelsUI,
-} from '../ui-tools/main-screen.mjs';
+import { uiManager } from './chat-client.mjs';
+import { printLastMessagesOnSwitch } from '../ui-tools/visualization.mjs';
 
 const debug = Debug('ServerConnection');
 
@@ -193,6 +188,7 @@ export class ServerConnection {
       this.currentUserID = null;
       this.activeChannel = null;
       this.activeChannelDisplay = null;
+      uiManager.returnToStart();
     }
     return rc;
   }
@@ -204,6 +200,9 @@ export class ServerConnection {
     const resp = await this.sendRequest('logout', req);
     if (resp.status === 'success') {
       this.currentUserID = null;
+      this.activeChannel = null;
+      this.activeChannelDisplay = null;
+      uiManager.returnToStart();
     }
     return resp;
   }
@@ -238,9 +237,7 @@ export class ServerConnection {
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
       this.activeChannelDisplay = displayname;
-      await updateUserChannelsUI(this);
-      await updateCurrentChannelParticipants(this);
-      await updateChannelFilesUI(this, true);
+      await uiManager.update();
     }
     return resp;
   }
@@ -251,7 +248,7 @@ export class ServerConnection {
     };
     const resp = await this.sendRequest('channelJoin', req);
     if (resp.status === 'success') {
-      await updateUserChannelsUI(this);
+      await uiManager.update();
     }
     return resp;
   }
@@ -296,23 +293,23 @@ export class ServerConnection {
     return resp;
   }
 
-  async channelLeave(): Promise<ServerResponse> {
-    if (this.activeChannel) {
-      const req = {
-        channel_id: this.activeChannel,
-      };
-      const resp = await this.sendRequest('channelLeave', req);
-      if (resp.status === 'success') {
-        this.activeChannel = null;
-        this.activeChannelDisplay = null;
-        await updateUserChannelsUI(this);
-        await updateCurrentChannelParticipants(this);
-        await updateChannelFilesUI(this, true);
-      }
-      return resp;
+  async channelLeave(channelID?: Snowflake): Promise<ServerResponse> {
+    let req = { channel_id: 0n };
+    if (channelID !== undefined) {
+      req = { channel_id: channelID };
+    } else if (this.activeChannel !== null) {
+      req = { channel_id: this.activeChannel };
     } else {
       return { status: 'failed', pretty_error: 'No active channel' };
     }
+    const resp = await this.sendRequest('channelLeave', req);
+    if (resp.status === 'success') {
+      this.activeChannel = null;
+      this.activeChannelDisplay = null;
+      uiManager.clearDialog();
+      await uiManager.update();
+    }
+    return resp;
   }
 
   async channelSwitch(channel_id: ChannelIdentifier): Promise<Response<ChannelSwitchResponse>> {
@@ -324,9 +321,10 @@ export class ServerConnection {
     if (resp.status === 'success') {
       this.activeChannel = resp.response.channel_id;
       this.activeChannelDisplay = resp.response.channel_name;
-      await updateCurrentChannelParticipants(this);
-      await updateChannelFilesUI(this, false);
-      await updateUserChannelsUI(this);
+      const messageData = resp.response.last_messages;
+      uiManager.clearDialog();
+      await uiManager.update();
+      printLastMessagesOnSwitch(messageData, this.currentUserID);
     }
     return resp;
   }
@@ -346,7 +344,7 @@ export class ServerConnection {
         channel_id: this.activeChannel,
       };
       const resp = await this.sendRequest('sendFile', req);
-      await updateChannelFilesUI(this, false);
+      await uiManager.update();
       return resp;
     } else {
       return { status: 'failed', pretty_error: 'No active channel' };
