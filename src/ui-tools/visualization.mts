@@ -334,27 +334,28 @@ export function printReceivedFileMessage(
   fileIndex: Snowflake,
 ) {
   const timestamp = new Date();
-  let hours = String(timestamp.getHours());
-  if (hours.length === 1) {
-    hours = '0' + hours;
-  }
-  let minutes = String(timestamp.getMinutes());
-  if (minutes.length === 1) {
-    minutes = '0' + minutes;
-  }
+  const hours = timestamp.getHours().toLocaleString('en-US', {
+    minimumIntegerDigits: 2,
+    useGrouping: false,
+  });
+  const minutes = timestamp.getMinutes().toLocaleString('en-US', {
+    minimumIntegerDigits: 2,
+    useGrouping: false,
+  });
   const string =
     hours +
     ':' +
     minutes +
-    ' \n' +
-    'New file from ' +
+    ' ' +
+    getPrintInColorStyleFormat(messageAuthor, userColor(messageAuthor), 'bold') +
+    '\n' +
+    'New file sent with fileID: ' +
     // getPrintInColorStyleFormat(channelName, color) +
     // ' ' +
     // getPrintInColorStyleFormat('(' + channelID.toString() + ')', color, 'fontSizeSmall') +
     // ' < ' +
-    getPrintInColorStyleFormat(messageAuthor, userColor(messageAuthor), 'bold') +
-    ': Download the file with /askfile and ID ' +
-    getPrintInColorStyleFormat(fileIndex.toString(), 'magenta');
+    getPrintInColorStyleFormat(fileIndex.toString(), 'magenta') +
+    '\n';
   dialogBox.log(string);
 }
 

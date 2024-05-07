@@ -22,6 +22,7 @@ import {
   updateCurrentChannelParticipants,
   updateChannelFilesUI,
   updateUserChannelsUI,
+  clearDialogBox,
 } from '../ui-tools/main-screen.mjs';
 
 //const mutedChannels: Set<bigint> = new Set<bigint>();
@@ -340,6 +341,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
       case '/switch': {
         // The User requests to change to the requested Channel
         // Try for Channel Name or Channel Snowflake using ChannelIdentifier
+        clearDialogBox();
         if (user_input.length !== 2) {
           printServerResponse('> Failed to switch channels. Please refer to a channel');
         } else {

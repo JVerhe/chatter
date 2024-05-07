@@ -265,6 +265,11 @@ function updateChannelParticipantsUI(
   rootScreen.render();
 }
 
+export function clearDialogBox(): void {
+  dialogBox.setContent('');
+  return;
+}
+
 export async function updateChannelFilesUI(conn: ServerConnection, reset: boolean): Promise<void> {
   const currChannel = conn.activeChannel;
   if (reset) {
@@ -396,22 +401,28 @@ export async function updateUserChannelsUI(conn: ServerConnection) {
         },
       });
       vertOffset += 3;
-      const switchButton = blessed.box({
-        parent: channelBox,
-        mouse: true,
-        left: '80%',
-        top: 'center',
-        width: '20%',
-        height: 3,
-        align: 'center',
-        valign: 'middle',
-        content: 'Switch',
-        style: {
-          hover: {
-            bg: 'blue',
+      if (ch.id !== conn.activeChannel) {
+        const switchButton = blessed.box({
+          parent: channelBox,
+          mouse: true,
+          left: '80%',
+          top: 'center',
+          width: '20%',
+          height: 3,
+          align: 'center',
+          valign: 'middle',
+          content: 'Switch',
+          style: {
+            hover: {
+              bg: 'blue',
+            },
           },
-        },
-      });
+        });
+        switchButton.on('click', () => {
+          clearDialogBox();
+          void conn.channelSwitch(ch.id);
+        });
+      }
       const leaveButton = blessed.box({
         parent: channelBox,
         mouse: true,
@@ -428,12 +439,19 @@ export async function updateUserChannelsUI(conn: ServerConnection) {
           },
         },
       });
-      switchButton.on('click', () => void conn.channelSwitch(ch.id));
-      leaveButton.on('click', () => void conn.channelLeave());
+
+      leaveButton.on('click', () => {
+        void switchAndLeave(ch.id, conn);
+      });
       channelList.pushItem(channelBox);
     }
     rootScreen.render();
   }
+}
+
+async function switchAndLeave(channelID: bigint, conn: ServerConnection) {
+  await conn.channelSwitch(channelID);
+  await conn.channelLeave();
 }
 
 const joinedChannelsBox = blessed.box({
@@ -462,10 +480,17 @@ const channelDisplay = blessed.box({
 
 const channelFilesBox = blessed.box({
   parent: channelInfoBox,
+  mouse: true,
+  scrollable: true,
+  alwaysScroll: true,
+  scrollbar: {
+    style: {
+      bg: 'white',
+    },
+  },
   left: '0',
   top: '50%',
-  height: '50%',
-  scrollable: true,
+  height: '49%',
   label: 'Channel Files',
   border: {
     type: 'line',

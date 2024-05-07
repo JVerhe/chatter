@@ -39,6 +39,7 @@ import { hash } from 'argon2';
 import * as ed25519 from '@noble/ed25519';
 import { ChannelType } from '../database/database-proto.mjs';
 import {
+  dialogBox,
   updateChannelFilesUI,
   updateCurrentChannelParticipants,
   updateUserChannelsUI,
@@ -248,7 +249,11 @@ export class ServerConnection {
     const req = {
       channel_id,
     };
-    return await this.sendRequest('channelJoin', req);
+    const resp = await this.sendRequest('channelJoin', req);
+    if (resp.status === 'success') {
+      await updateUserChannelsUI(this);
+    }
+    return resp;
   }
 
   async channelRejectRequest(user_id: UserIdentifier, channel_id?: ChannelIdentifier): Promise<ServerResponse> {
