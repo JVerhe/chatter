@@ -20,12 +20,6 @@ import {
   printServerResponse,
 } from '../ui-tools/visualization.mjs';
 import { UIManager } from '../ui-tools/ui-manager.mjs';
-import { Snowflake } from '../protocol/common.mjs';
-import {
-  updateChannelFilesUI,
-  updateCurrentChannelParticipants,
-  updateUserChannelsUI,
-} from '../ui-tools/main-screen.mjs';
 export const debug = Debug('chatter:ChatClient');
 
 // At Start; Check if the User had given an URL, else connect to Localhost
@@ -55,7 +49,7 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
     case 'newFileMessage': // User response
       //if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
       printReceivedFileMessage(notif.channel_name, notif.channel_id, notif.author, notif.file_id);
-      await updateChannelFilesUI(conn, false);
+      await uiManager.update();
       //}
       break;
     case 'newJoinRequest': // Server response
@@ -68,16 +62,14 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       printServerResponse(
         printReceivedJoin(notif.channel_name, notif.channel_id, notif.joining_name, notif.joining_id),
       );
-      await updateUserChannelsUI(conn);
-      await updateCurrentChannelParticipants(conn);
+      await uiManager.update();
       break;
 
     case 'newJoinRequestAccepted': // Server response
-      await updateCurrentChannelParticipants(conn);
-      await updateUserChannelsUI(conn);
       printServerResponse(
         printJoinRequestAccepted(notif.channel_name, notif.channel_id, notif.joiningName, notif.acceptingName),
       );
+      await uiManager.update();
       break;
     case 'newJoinRequestRejected': // Server response
       printServerResponse(
@@ -89,17 +81,15 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       break;
     case 'newModerator': // Server response
       printServerResponse(printMakeModerator(notif.channel_name, notif.channel_id, notif.new_moderator, notif.author));
-      await updateCurrentChannelParticipants(conn);
+      await uiManager.update();
       break;
     case 'newBan': // Server response
       printServerResponse(printBan(notif.channel_name, notif.channel_id, notif.bannedName, notif.moderatorName));
-      await updateCurrentChannelParticipants(conn);
+      await uiManager.update();
       break;
     case 'newPersonalBan': // Server response
       printServerResponse(printPersonalBan(notif.channel_name, notif.channel_id));
-      await updateCurrentChannelParticipants(conn);
-      await updateChannelFilesUI(conn, true);
-      await updateUserChannelsUI(conn);
+      await uiManager.update();
       break;
     case 'newUnban': // Server response
       printServerResponse(printUnBan(notif.channel_name, notif.channel_id, notif.unbannedName, notif.moderatorName));
@@ -117,4 +107,4 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
 
 // Link the newly created ServerConnection to the UI Manager, so that
 // the UI can send Requests to the Server
-uiManager.linkServer(conn);
+await uiManager.linkServer(conn);

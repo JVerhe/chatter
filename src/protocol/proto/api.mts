@@ -95,6 +95,12 @@ export const ChannelLeaveRequest = z.object({
   channel_id: Snowflake,
 });
 
+const MessageData = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('text'), id: Snowflake, author: z.string(), authorID: Snowflake, message: z.string() }),
+  z.object({ type: z.literal('file'), id: Snowflake, author: z.string(), authorID: Snowflake }),
+]);
+export type MessageData = z.infer<typeof MessageData>;
+
 export const ChannelSwitchRequest = z.object({
   channel_id: ChannelIdentifier,
   current_channel: Snowflake.nullable(),
@@ -102,6 +108,7 @@ export const ChannelSwitchRequest = z.object({
 export const ChannelSwitchResponse = z.object({
   channel_id: Snowflake,
   channel_name: z.string(),
+  last_messages: z.array(MessageData),
 });
 
 // export const ChannelActiveRequest = z.object({

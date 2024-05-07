@@ -15,15 +15,7 @@ import {
   createParticipantsOverview,
 } from '../ui-tools/visualization.mjs';
 import type { ServerConnection } from './server-connection.mjs';
-import { returnFromMainToStart } from '../ui-tools/start-screen.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
-import {
-  dialogBox,
-  updateCurrentChannelParticipants,
-  updateChannelFilesUI,
-  updateUserChannelsUI,
-  clearDialogBox,
-} from '../ui-tools/main-screen.mjs';
 
 //const mutedChannels: Set<bigint> = new Set<bigint>();
 //const mutedUsers: Set<number> = new Set<number>();
@@ -77,7 +69,6 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
         const resp = await conn.logout();
         if (resp.status === 'success') {
           printServerResponse('> Logged out succesfully');
-          returnFromMainToStart();
         } else {
           printServerResponse('> Logout failed');
         }
@@ -114,7 +105,6 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
         const resp = await conn.deleteUser();
         if (resp.status === 'success') {
           printServerResponse('> Account deleted');
-          returnFromMainToStart();
         } else {
           printServerResponse('> Failed to delete account');
         }
@@ -341,7 +331,6 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
       case '/switch': {
         // The User requests to change to the requested Channel
         // Try for Channel Name or Channel Snowflake using ChannelIdentifier
-        clearDialogBox();
         if (user_input.length !== 2) {
           printServerResponse('> Failed to switch channels. Please refer to a channel');
         } else {
