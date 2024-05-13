@@ -121,8 +121,8 @@ export class RelationUserInChannel {
     for (const entry of entriesForKey) {
       if (entry.get('channelID') === channelID) {
         entry.update('moderator', moderator);
+        return true;
       }
-      return true;
     }
     throw Error('No isModerator boolean');
   }
