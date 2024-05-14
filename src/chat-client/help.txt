@@ -1,16 +1,20 @@
 
             List of Possible Commands:
 
+/acceptInvite <channel>                     Accept invite to channel.
 /acceptRequest <user> <?channel>            Accept the join request of this user in your active channel
 /active                                     View your current active channel
 /alive <channelID/Name>                     Check if there are still users in a channel
 /askfile <fileID>                           Download a file from the current active channel with given ID
 /ban <user> <?channel>                      Removes user from the channel (only moderators)
 /create <channelName> <channelType>         Create a new channel with given type and name
+/createDM <email>                           Create a direct channel with the given user
 /deleteuser                                 Delete this account
 /help                                       View the list of commands
 /help <command>                             Request extra information on a certain command
 /join <channel>                             Join the chat channel with the given channelID
+/joinDM <email>                             Join the direct channel with the given user
+/invite <email | userID>                    Invite user to your current active channel (only moderators)
 /leave                                      Leave your current active channel
 /login <email> <password>                   Login to the server
 /logout                                     Logout from the server
@@ -22,6 +26,7 @@
 /removeMessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
 /sendfile <filepath>                        Send an encoded file in your current active channel
 /showChannels                               Show all your channels
+/showInvites                                Show your pending invites
 /showParticipants <?channel>                Show all participants and their role in the channel
 /signup <email> <nickname> <password>       Create an account with the given credentials
 /switch <channel>                           Switch your current active channel

@@ -31,7 +31,7 @@ import { join } from 'path';
 import { tmpdir } from 'os';
 import { Snowflake, generateSnowflake } from '../protocol/common.mjs';
 import { AssertionError } from 'assert';
-import * as ed25519 from '@noble/ed25519';
+import { ed25519 } from '@noble/curves/ed25519';
 import { getRandomValues } from 'crypto';
 import { arrayEqual } from '../lib/utils.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
@@ -72,6 +72,8 @@ describe('Signup', () => {
       salt: new Uint8Array(1),
       publicKey: new Uint8Array(1),
       nickname: 'fakeuser',
+      privateKey: new Uint8Array(1),
+      encryptionPublicKey: new Uint8Array(1),
     };
 
     const response = await testconnection.onClientSignUpRequest(ws, signup);
@@ -90,6 +92,8 @@ describe('Signup', () => {
       salt: new Uint8Array(1),
       publicKey: new Uint8Array(1),
       nickname: 'fakeuser',
+      privateKey: new Uint8Array(1),
+      encryptionPublicKey: new Uint8Array(1),
     };
 
     const user_id = await chatServer.db.addUser(
@@ -97,6 +101,7 @@ describe('Signup', () => {
       'fakeuser@email.com',
       new Uint8Array(1),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id !== undefined);
@@ -110,6 +115,8 @@ describe('Signup', () => {
       salt: new Uint8Array(1),
       publicKey: new Uint8Array(1),
       nickname: 'fakeuser',
+      privateKey: new Uint8Array(1),
+      encryptionPublicKey: new Uint8Array(1),
     };
 
     assert((await testconnection.onClientSignUpRequest(ws, signup2)).status === 'failed');
@@ -123,6 +130,7 @@ describe('DeleteUser', () => {
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
+      new Uint8Array(1),
       new Uint8Array(1),
       new Uint8Array(1),
       10000,
@@ -167,6 +175,7 @@ describe('DeleteUser', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(current_id !== undefined);
@@ -176,6 +185,7 @@ describe('DeleteUser', () => {
       'otherfakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(other_id !== undefined);
@@ -198,6 +208,7 @@ describe('DeleteUser', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id !== undefined);
@@ -222,6 +233,7 @@ describe('createChannel', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -277,6 +289,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -286,6 +299,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
       'moderator@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(moderator_id);
@@ -324,6 +338,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -382,6 +397,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -390,6 +406,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
       'joininguser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(joining_id);
@@ -432,6 +449,7 @@ describe('channelLeave', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -470,6 +488,7 @@ describe('channelAlive', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -510,8 +529,9 @@ describe('Login', () => {
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
-      await ed25519.getPublicKeyAsync(privateKey),
+      ed25519.getPublicKey(privateKey),
       stored_salt,
+      new Uint8Array(1),
       30,
     );
     assert(user_id);
@@ -524,11 +544,11 @@ describe('Login', () => {
 
     assert(arrayEqual(salt, stored_salt));
 
-    const signature = await ed25519.signAsync(nonce, privateKey);
+    const signature = ed25519.sign(nonce, privateKey);
 
     const login: LoginRequest = {
       email: 'fakeuser@email.com',
-      signature,
+      signature: signature,
     };
 
     const { id } = assertSuccess(await testconnection.onClientLoginRequest(ws, login));
@@ -567,6 +587,7 @@ describe('Login', () => {
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
+      new Uint8Array(1),
       new Uint8Array(1),
       new Uint8Array(1),
       30,
@@ -622,6 +643,7 @@ describe('Sending a file', () => {
       'fakeuser@email.com',
       new Uint8Array(1),
       new Uint8Array(1),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -671,6 +693,7 @@ describe('Asking a file', () => {
       'fakeuser@email.com',
       new Uint8Array(1),
       new Uint8Array(1),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -693,6 +716,7 @@ describe('Asking a file', () => {
     const user_id = await chatServer.db.addUser(
       'fakeuser',
       'fakeuser@email.com',
+      new Uint8Array(1),
       new Uint8Array(1),
       new Uint8Array(1),
       10000,
@@ -720,6 +744,7 @@ describe('Client make moderator', () => {
       'fakeuser@email.com',
       new Uint8Array(1),
       new Uint8Array(1),
+      new Uint8Array(1),
       10000,
     );
     assert(channel_id);
@@ -733,6 +758,7 @@ describe('Client make moderator', () => {
     const new_moderator_id = await chatServer.db.addUser(
       'mod',
       'mod@email.com',
+      new Uint8Array(1),
       new Uint8Array(1),
       new Uint8Array(1),
       10000,
@@ -760,6 +786,7 @@ describe('Client make moderator', () => {
       'fakeuser@email.com',
       new Uint8Array(1),
       new Uint8Array(1),
+      new Uint8Array(1),
       10000,
     );
     assert(channel_id);
@@ -773,6 +800,7 @@ describe('Client make moderator', () => {
     const user_to_ban = await chatServer.db.addUser(
       'mod',
       'mod@email.com',
+      new Uint8Array(1),
       new Uint8Array(1),
       new Uint8Array(1),
       10000,
@@ -799,6 +827,7 @@ describe('Client make moderator', () => {
       'fakeuser@email.com',
       new Uint8Array(1),
       new Uint8Array(1),
+      new Uint8Array(1),
       10000,
     );
     assert(user_id);
@@ -812,6 +841,7 @@ describe('Client make moderator', () => {
     const user_to_unban = await chatServer.db.addUser(
       'mod',
       'mod@email.com',
+      new Uint8Array(1),
       new Uint8Array(1),
       new Uint8Array(1),
       10000,
@@ -839,6 +869,7 @@ describe('Client make moderator', () => {
       'fakeuser@email.com',
       new Uint8Array(),
       new Uint8Array(),
+      new Uint8Array(1),
       10000,
     );
     assert(moderator_id);
@@ -849,7 +880,14 @@ describe('Client make moderator', () => {
 
     testconnection.currentUserID = moderator_id;
 
-    const user_id = await chatServer.db.addUser('mod', 'mod@email.com', new Uint8Array(), new Uint8Array(), 10000);
+    const user_id = await chatServer.db.addUser(
+      'mod',
+      'mod@email.com',
+      new Uint8Array(),
+      new Uint8Array(),
+      new Uint8Array(1),
+      10000,
+    );
     assert(user_id);
 
     await chatServer.db.sendTextMessage(moderator_id, channel_id, 'This will be deleted');

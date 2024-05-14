@@ -88,7 +88,7 @@ describe('The Database', () => {
     const publicKey = getRandomValues(new Uint8Array(16));
     const salt = getRandomValues(new Uint8Array(16));
 
-    const userC = await DB.addUser('userC', 'userC', publicKey, salt, 0);
+    const userC = await DB.addUser('userC', 'userC', publicKey, salt, new Uint8Array(0), 0);
     assert(userC);
     //expect(await DB.addUser('DezelfdeUserC', 'userC', 'hashedPassC', 2)).toThrow(new Error());
     //expect(await DB.addUser('NieuweUserMetNegatieveExpiration', 'userD', 'hashedPassD', -2)).toEqual(false);
@@ -144,7 +144,7 @@ describe('The Database', () => {
     expect(await DB.getChannelParticipants(channel1)).toEqual(new Set([userB]));
     expect(await DB.getChannelMessages(channel1)).toHaveLength(2);
 
-    const userC = await DB.addUser('userC', 'userC', new Uint8Array(0), new Uint8Array(0), 2500);
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(0), new Uint8Array(0), new Uint8Array(0), 2500);
     assert(userC);
     await DB.addUserToJoinRequests(userC, channel1);
     expect(await DB.getChannelJoinRequests(channel1)).toEqual(new Set([userC]));
@@ -294,7 +294,7 @@ describe('The Database', () => {
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
 
-    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), 2500);
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), new Uint8Array(1), 2500);
     assert(userC);
 
     await DB.addUserToJoinRequests(userC, channel2);
@@ -560,7 +560,7 @@ describe('The Database', () => {
     const message2 = messageArray[2]!;
     const messageNonExistant = generateSnowflake();
 
-    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), 2);
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), new Uint8Array(1), 2);
     assert(userC);
     expect(await DB.userExists(userC)).toEqual(true);
 
@@ -590,7 +590,7 @@ describe('The Database', () => {
     const message1 = messageArray[1]!;
     const message2 = messageArray[2]!;
     const messageNonExistant = generateSnowflake();
-    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), 2);
+    const userC = await DB.addUser('userC', 'userC', new Uint8Array(1), new Uint8Array(1), new Uint8Array(1), 2);
     assert(userC);
     expect(await DB.userExists(userC)).toEqual(true);
 

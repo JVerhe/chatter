@@ -25,7 +25,7 @@ for (let numberOfUsers = n; numberOfUsers >= 10; numberOfUsers--) {
   const db = new Database(filePath); // We make a new database
 
   for (let j = 0; j < numberOfUsers; j++) {
-    // Adding i users to the database
+    // Adding i users to the databases
     EntityUser.addUser(
       db,
       BigInt(j),
@@ -36,6 +36,7 @@ for (let numberOfUsers = n; numberOfUsers >= 10; numberOfUsers--) {
       new Uint8Array(),
       new Date('April 16, 2034 17:03:00'),
       false,
+      new Uint8Array(),
     );
   }
   await db.commit();

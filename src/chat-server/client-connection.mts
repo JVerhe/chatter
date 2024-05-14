@@ -22,6 +22,7 @@ import {
   ServerNotificationObject,
   type FileMessage as ProtoFileMessage,
   type TextMessage as ProtoTextMessage,
+  type DirectMessage as ProtoDirectMessage,
   LookupMessageResult,
   MakeModeratorRequest,
   BanUserRequest,
@@ -33,7 +34,6 @@ import {
   ServerError,
   LoginResponse,
   SendMessageRequest,
-  // ChannelActiveRequest,
   ChannelAliveRequest,
   ChannelAskToJoinRequest,
   ChannelAcceptRequest,
@@ -53,18 +53,35 @@ import {
   ShowChannelFilesRequest,
   ShowChannelFilesResponse,
   ChannelAskToJoinResponse,
+  SendDirectMessageRequest,
+  SendDirectMessageResult,
+  GetPublicKeyResult,
+  GetPublicKeyRequest,
+  CreateDirectChannelRequest,
+  CreateDirectChannelResponse,
+  JoinDirectChannelRequest,
+  JoinDirectChannelResponse,
   type MessageData,
+  InviteRequest,
+  AcceptInviteRequest,
+  AcceptInviteResponse,
+  ShowInvitesRequest,
+  ShowInvitesResponse,
+  isDirectChannelRequest,
+  isDirectChannelResponse,
 } from '../protocol/proto.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
-import { hashPassword, verifyPassword } from '../password-hashing/hashing.mjs';
 
 import Debug from 'debug';
 //import { getChannelInformationOfUser } from './user-channel-information.mjs';
 import { type Snowflake } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
 
-import * as ed25519 from '@noble/ed25519';
+import { ed25519 } from '@noble/curves/ed25519';
 import { getRandomValues } from 'node:crypto';
+import { fail } from 'node:assert';
+import { Channel } from 'node:diagnostics_channel';
+import { join } from 'node:path';
 const debug = Debug('chatter:ClientConnection');
 
 export type Response<T> = { status: 'success'; response: T } | { status: 'failed'; pretty_error: string };
@@ -144,6 +161,19 @@ export class ClientConnection {
           this.sendResponse(id, resp);
           break;
         }
+        case 'invite': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onClientInviteRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+        case 'acceptInvite': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onClientAcceptInviteRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+
         case 'channelJoin': {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onClientChannelAskToJoinRequest(ws, req);
@@ -234,9 +264,46 @@ export class ClientConnection {
           this.sendResponse(id, resp);
           break;
         }
+        case 'showInvites': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onClientShowInvites(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
         case 'showChannelFiles': {
           const req = respMap[method][0].parse(request);
           const resp: Response<IServerResponses[typeof method]> = await this.onShowChannelFiles(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+        case 'createDirectChannel': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onCreateDirectChannelRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+        case 'joinDirectChannel': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onJoinDirectChannelRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+
+        case 'sendDirectMessage': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onSendDirectMessageRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+        case 'getPublicKey': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onGetPublicKeyRequest(ws, req);
+          this.sendResponse(id, resp);
+          break;
+        }
+        case 'isDirectChannel': {
+          const req = respMap[method][0].parse(request);
+          const resp: Response<IServerResponses[typeof method]> = await this.onIsDirectChannel(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -265,6 +332,10 @@ export class ClientConnection {
       return failure('Insufficient permission to Channel');
     }
 
+    const channel_type = await this.server.db.getChannelType(req.channel_id);
+    if (channel_type === ChannelType.DM) {
+      return failure('This is a direct channel');
+    }
     const msg_id = await this.server.db.sendTextMessage(this.currentUserID, req.channel_id, req.message);
 
     if (typeof msg_id === 'undefined') {
@@ -347,8 +418,13 @@ export class ClientConnection {
       return failure('Authentication failure');
     }
 
-    if (!(await ed25519.verifyAsync(req.signature, this.storedNonce, publicKey))) {
+    if (!ed25519.verify(req.signature, this.storedNonce, publicKey)) {
       return failure('Authentication failure');
+    }
+
+    const privateKey = await this.server.db.getUserPrivateKey(user_id);
+    if (!privateKey) {
+      return failure('This really should not happen');
     }
 
     this.storedEmail = null;
@@ -357,7 +433,7 @@ export class ClientConnection {
     await this.server.db.setTerminationDate(user_id, 30); //terminationdate wotdt verlengd
     await this.server.db.setNotification(user_id, false); //resets the warning of the user
     this.server.connectedClients.add(this);
-    return success({ id: user_id });
+    return success({ id: user_id, privateKey });
   }
 
   async onClientLogoutRequest(_ws: IWebSocket, _req: LogoutRequest): Promise<Response<void>> {
@@ -452,6 +528,34 @@ export class ClientConnection {
   }
 
   /**
+   * Return an array of invite Data of all the sent invites to this user
+   * The data contains the displayname, the channel ID, the user ID and the user email
+   */
+  async onClientShowInvites(_ws: IWebSocket, _req: ShowInvitesRequest): Promise<Response<ShowInvitesResponse>> {
+    debug('Received ShowInvites Request: %o', _req);
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+    const data_array = [];
+    if (await this.server.db.userExists(this.currentUserID)) {
+      const invites = (await this.server.db.getReceivedInvitesFrom(this.currentUserID))!;
+      const channels = invites[1];
+      const inviting_userIDs = invites[0];
+      for (let i = 0; i < channels.length; i++) {
+        const invite_data = {
+          channel_name: (await this.server.db.getChannelDisplay(channels[i]!))!,
+          channel_id: channels[i]!,
+          inviting_username: (await this.server.db.getUsername(inviting_userIDs[i]!))!,
+          inviting_email: (await this.server.db.getEmailOfUser(inviting_userIDs[i]!))!,
+          inviting_userID: inviting_userIDs[i]!,
+        };
+        data_array.push(invite_data);
+      }
+    }
+    return success({ invites: data_array });
+  }
+
+  /**
    * Make a new channel with a given ID and name. Also make it the user's new active channel
    */
   async onClientCreateChannelRequest(
@@ -517,6 +621,8 @@ export class ClientConnection {
       return failure('You are banned');
     }
 
+    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+
     if (channelType === ChannelType.public) {
       await this.server.db.addUserToChannel(this.currentUserID, channel_id);
 
@@ -524,7 +630,6 @@ export class ClientConnection {
 
       if (channelParticipants === undefined) return failure('UNEXPECTED');
 
-      const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
       const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
 
       for (const client of Array.from(this.server.connectedClients)) {
@@ -543,7 +648,7 @@ export class ClientConnection {
           });
         }
       }
-    } else if (channelType === ChannelType.requestOnly || channelType === ChannelType.inviteRequest) {
+    } else if (channelType === ChannelType.requestOnly) {
       // Email is already in join requests
       if (await this.server.db.hasJoinRequest(this.currentUserID, channel_id)) {
         return failure('Already sent a join request');
@@ -555,7 +660,6 @@ export class ClientConnection {
 
       if (channelParticipants === undefined) return failure('UNEXPECTED');
 
-      const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
       const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
 
       for (const client of Array.from(this.server.connectedClients)) {
@@ -578,7 +682,7 @@ export class ClientConnection {
       return failure('This server can only be joined by being invited');
     }
 
-    return success({ channelType: channelType });
+    return success({ channelType: channelType, channel_id: channel_id, display: channelName });
   }
 
   /**
@@ -722,6 +826,128 @@ export class ClientConnection {
     return success(undefined);
   }
 
+  async onClientInviteRequest(_ws: IWebSocket, req: InviteRequest): Promise<Response<void>> {
+    debug('Received invite request: %o', req);
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+
+    // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
+    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channelID);
+    if (channel_ids.size === 0) {
+      return failure('Invalid channel id');
+    } else if (channel_ids.size >= 2) {
+      return failure('Multiple channels selected');
+    }
+    const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
+
+    if (!(await this.server.db.channelExists(channel_id))) return failure('Channel does not exist.');
+
+    // Get Receiver ID
+    const userIDs = await this.SnowflakeFromUserIdentifier(req.joining_userID);
+
+    if (userIDs.size !== 1) return failure('Unable to identify receiver');
+
+    const joining_userID = Array.from(userIDs)[0]!;
+
+    if (await this.server.db.existsInvite(this.currentUserID, joining_userID)) return failure('Invite already sent.');
+
+    if ((await this.server.db.getChannelParticipants(channel_id))!.has(joining_userID))
+      return failure('User already in channel!');
+
+    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID))
+      return failure('Sender is not a moderator!');
+
+    /*if ((await this.server.db.getChannelType(req.channelID))! === ChannelType.public)
+      return failure('Public channels do not support invites!');
+
+    if ((await this.server.db.getChannelType(req.channelID))! === ChannelType.requestOnly)
+      return failure('Request-only channels do not support invites!');*/
+
+    if ((await this.server.db.getChannelType(channel_id))! === ChannelType.DM)
+      return failure('Direct channels do not support invites!');
+
+    if (!(await this.server.db.addInvite(this.currentUserID, joining_userID, channel_id)))
+      return failure('Failed to send invite!');
+
+    for (const client of this.server.connectedClients) {
+      if (client.currentUserID === joining_userID) {
+        client.sendNotification('newInvite', {
+          channel_id: channel_id,
+          channel_name: (await this.server.db.getChannelDisplay(channel_id))!,
+          senderName: (await this.server.db.getUsername(this.currentUserID))!,
+        });
+      }
+    }
+    return success(undefined);
+  }
+
+  async onClientAcceptInviteRequest(
+    _ws: IWebSocket,
+    req: AcceptInviteRequest,
+  ): Promise<Response<AcceptInviteResponse>> {
+    debug('Received accept invite request: %o', req);
+
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+
+    // Get Channel ID
+    const channelIDs = await this.SnowflakeFromChannelIdentifier(req.channelID, true);
+
+    if (channelIDs.size !== 1) return failure('Unable to identify channel');
+
+    const channelID = Array.from(channelIDs)[0]!;
+
+    if (!(await this.server.db.channelExists(channelID))) return failure('Channel does not exist.');
+
+    const invites = (await this.server.db.getInvitesIn(channelID))!;
+    let invite_in_channel = false;
+    const inviting_IDs = new Set<Snowflake>();
+    for (const invite of invites) {
+      if (invite[1] === this.currentUserID) invite_in_channel = true;
+      inviting_IDs.add(invite[0]);
+    }
+
+    if (!invite_in_channel) return failure('Invite does not exist');
+
+    if (!(await this.server.db.addUserToChannel(this.currentUserID, channelID)))
+      return failure('failed to join channel');
+
+    for (const inviting_ID of inviting_IDs) {
+      if (!(await this.server.db.deleteInvite(inviting_ID, this.currentUserID, channelID)))
+        return failure('Unable to remove invite');
+    }
+
+    const channelParticipants = await this.server.db.getChannelParticipants(channelID);
+
+    if (channelParticipants === undefined) return failure('UNEXPECTED');
+
+    const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+
+    const channelName = (await this.server.db.getChannelDisplay(channelID)) || 'Unknown';
+    const channelType = (await this.server.db.getChannelType(channelID))!;
+
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentUserID !== null &&
+        client.currentUserID !== this.currentUserID &&
+        channelParticipants.has(client.currentUserID) &&
+        (await this.server.db.getChannelModerators(channelID))!.has(client.currentUserID)
+      ) {
+        debug('Notified %o of new join request', client.currentUserID);
+        client.sendNotification('newJoin', {
+          channel_name: channelName,
+          channel_id: channelID,
+          joining_id: this.currentUserID,
+          joining_name: joiningName,
+        });
+      }
+    }
+
+    return success({ channelType: channelType, channel_id: channelID, display: channelName });
+  }
+
   /**
    * Helperfunction that returns the last messages
    * Returns an array of messageData for the switchCommand
@@ -780,9 +1006,45 @@ export class ClientConnection {
       return failure('Not in channel');
     }
 
-    await this.verifyLeaveAdminTransfer(req.channel_id);
-    await this.server.db.removeUserFromChannel(this.currentUserID, req.channel_id);
-    await this.server.db.removeModeratorFromChannel(this.currentUserID, req.channel_id);
+    const channel_type = await this.server.db.getChannelType(req.channel_id);
+    if (channel_type === undefined) {
+      return failure("Channel doesn't exist");
+    }
+
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (channelParticipants === undefined) {
+      return failure('Channel has no users');
+    }
+    const username = await this.server.db.getUsername(this.currentUserID);
+    if (username === undefined) {
+      return failure('No username');
+    }
+
+    const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+    if (channelname === undefined) {
+      return failure('No channelname');
+    }
+
+    for (const client of this.server.connectedClients) {
+      if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
+        client.sendNotification('newLeave', {
+          username: username,
+          channel_id: req.channel_id,
+          channel_name: channelname,
+        });
+      }
+    }
+
+    if (channel_type !== ChannelType.DM) {
+      await this.verifyLeaveAdminTransfer(req.channel_id);
+      await this.server.db.removeUserFromChannel(this.currentUserID, req.channel_id);
+      await this.server.db.removeModeratorFromChannel(this.currentUserID, req.channel_id);
+    } else {
+      for (const partcipant of channelParticipants) {
+        await this.server.db.removeUserFromChannel(partcipant, req.channel_id);
+        await this.server.db.removeModeratorFromChannel(partcipant, req.channel_id);
+      }
+    }
 
     // const UserChannelInformation: (string[] | number[])[] = await getChannelInformationOfUser(
     // this.server,
@@ -1136,9 +1398,12 @@ export class ClientConnection {
       search_type = 'around';
       search_id = req.around;
     }
+    // Get the desired messages
     const messages = await this.server.db.messageLookup(req.channel_id, req.amount, search_type, search_id);
+
     if (messages === undefined) return failure('fetching of messages failed');
     const looked_up_message: LookupMessageResult = [];
+    // Get information of each message
     for (const msg of messages) {
       const sender = await this.server.db.getSender(msg);
       if (sender === undefined) return failure('Fetching of sender failed');
@@ -1149,11 +1414,15 @@ export class ClientConnection {
 
       const channelID = await this.server.db.getChannelOfMessage(msg);
       if (channelID === undefined) return failure('Fetching of channel failed');
+
       const date = await this.server.db.getTimestamp(msg);
       if (date === undefined) return failure('Fetching of date failed');
+
+      // For text messages
       if (await this.server.db.isTextMessage(msg)) {
         const text = await this.server.db.getContent(msg);
         if (text === undefined) return failure('Fetching of content failed');
+
         const pmsg: ProtoTextMessage = {
           channelID: channelID,
           id: msg,
@@ -1164,9 +1433,12 @@ export class ClientConnection {
           senderNick: nick,
         };
         looked_up_message.push(pmsg);
-      } else if (await this.server.db.isFileMessage(msg)) {
+      }
+      // For file messages
+      else if (await this.server.db.isFileMessage(msg)) {
         const path = await this.server.db.getFilepath(msg);
         if (path === undefined) return failure('Fetching of path failed');
+
         const pmsg: ProtoFileMessage = {
           channelID: channelID,
           id: msg,
@@ -1177,8 +1449,42 @@ export class ClientConnection {
           senderNick: nick,
         };
         looked_up_message.push(pmsg);
-      } else {
-        throw 'this should not happen!';
+      }
+      // For direct messages
+      else if (await this.server.db.isDirectMessage(msg)) {
+        const salt = await this.server.db.getSaltOfDirectMessage(msg);
+        if (salt === undefined) return failure('Fetching of salt failed');
+        const ciphertext = await this.server.db.getCipherTextOfDirectMessage(msg);
+        if (ciphertext === undefined) return failure('Fetching of cipher text failed');
+        const nonce = await this.server.db.getNonceOfDirectMessage(msg);
+        if (nonce === undefined) return failure('Fetching of nonce failed');
+        const content = { salt, ciphertext, nonce };
+
+        const channel_participants = await this.server.db.getChannelParticipants(channelID);
+        if (channel_participants === undefined) {
+          return failure('Fetching of channel participants failed');
+        }
+        let user_id = 0n;
+        for (const channel_participant of channel_participants) {
+          if (channel_participant !== this.currentUserID) {
+            user_id = channel_participant;
+          }
+        }
+
+        const public_key = await this.server.db.getEncryptionPublicKey(user_id);
+        if (public_key === undefined) return failure('Fetching of public key failed');
+
+        const pmsg: ProtoDirectMessage = {
+          channelID: channelID,
+          id: msg,
+          message_type: 'DirectMessage',
+          public_key: public_key,
+          sendAtUtcTimestamp: date.getTime(),
+          senderID: sender,
+          message: content,
+          senderNick: nick,
+        };
+        looked_up_message.push(pmsg);
       }
     }
     return success(looked_up_message);
@@ -1205,7 +1511,16 @@ export class ClientConnection {
       // return failure('Email already registered');
     }
     const nickname = req.nickname;
-    const newID = await this.server.db.addUser(nickname, req.email, req.publicKey, req.salt, 30);
+    const newID = await this.server.db.addUser(
+      nickname,
+      req.email,
+      req.publicKey,
+      req.salt,
+      req.privateKey,
+      30,
+      true,
+      req.encryptionPublicKey,
+    );
     if (newID === undefined) {
       return failure('Email already registered');
     }
@@ -1352,6 +1667,134 @@ export class ClientConnection {
         });
     }
     return success({ files });
+  }
+
+  /**
+   * Create a direct channel
+   */
+  async onCreateDirectChannelRequest(
+    _ws: IWebSocket,
+    req: CreateDirectChannelRequest,
+  ): Promise<Response<CreateDirectChannelResponse>> {
+    debug('Received CreateDirectChannel Request: %o', req);
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+
+    const joining_ids = await this.SnowflakeFromUserIdentifier(req.joining_id);
+    if (joining_ids.size !== 1) {
+      return failure('Invalid joining ID');
+    }
+    const joining_id = Array.from(joining_ids.values())![0]!;
+    const joining_username = await this.server.db.getUsername(joining_id);
+
+    const inviting_ids = await this.SnowflakeFromUserIdentifier(req.inviting_id);
+    if (inviting_ids.size !== 1) {
+      return failure('Invalid inviting ID');
+    }
+    const inviting_id = Array.from(inviting_ids.values())![0]!;
+    const inviting_username = await this.server.db.getUsername(inviting_id);
+    const inviting_email = (await this.server.db.getEmailOfUser(inviting_id))!;
+
+    if (inviting_id === joining_id) {
+      return failure('Cannot create a DM with yourself');
+    }
+
+    if (await this.server.db.existsDirectChannel(inviting_id, joining_id)) {
+      return failure('Email already in DM');
+    }
+
+    if (await this.server.db.existsDMInvite(inviting_id, joining_id)) {
+      return failure('Invite to DM already exists');
+    }
+    if (inviting_username === undefined || joining_username === undefined) {
+      return failure('No username');
+    }
+
+    const displayname = 'DM: ' + inviting_username + ' - ' + joining_username;
+
+    const channel_id = await this.server.db.addChannel(displayname, ChannelType.DM);
+
+    if (channel_id === undefined) return failure('Adding of channel failed');
+    await this.server.db.addUserToChannel(this.currentUserID, channel_id);
+    await this.server.db.addModeratorToChannel(this.currentUserID, channel_id); //the creator of a channel is always a moderator
+    await this.server.db.addInvite(inviting_id, joining_id, channel_id);
+
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (client.currentUserID === joining_id) {
+        debug('Notified %o of DM request', client.currentUserID);
+        client.sendNotification('newDMRequest', {
+          inviting_username: inviting_username,
+          channel_id: channel_id,
+          channel_display: displayname,
+          email: inviting_email,
+        });
+      }
+    }
+
+    return success({ channel_id: channel_id, displayname: displayname });
+  }
+
+  /**
+   * Join a direct channel
+   */
+  async onJoinDirectChannelRequest(
+    _ws: IWebSocket,
+    req: JoinDirectChannelRequest,
+  ): Promise<Response<JoinDirectChannelResponse>> {
+    debug('Received CreateChannel Request: %o', req);
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+
+    if (
+      req.inviting_id === this.currentUserID ||
+      req.inviting_id === (await this.server.db.getEmailOfUser(this.currentUserID))
+    ) {
+      return failure('Joining DM of yourself');
+    }
+
+    const inviting_userIDs = await this.SnowflakeFromUserIdentifier(
+      req.inviting_id,
+      new Set((await this.server.db.getReceivedInvitesFrom(this.currentUserID))![0]),
+    );
+    if (inviting_userIDs.size !== 1) {
+      return failure('Invalid user identifier');
+    }
+    const inviting_userID = Array.from(inviting_userIDs)[0]!;
+
+    if (inviting_userID === undefined) return failure('Fetching of user failed');
+
+    if (!(await this.server.db.existsDMInvite(inviting_userID, this.currentUserID))) {
+      return failure('No DM request to accept');
+    }
+    const channel_id = await this.server.db.getDirectChannelFromInvite(inviting_userID, this.currentUserID);
+    if (channel_id === undefined) return failure('Fetching of channel failed');
+
+    await this.server.db.deleteInvite(inviting_userID, this.currentUserID, channel_id);
+    await this.server.db.addUserToChannel(this.currentUserID, channel_id);
+    await this.server.db.addModeratorToChannel(this.currentUserID, channel_id); //Every member of a direct channel is a moderator
+    const displayname = await this.server.db.getChannelDisplay(channel_id);
+    if (displayname === undefined) {
+      return failure('No channel name');
+    }
+
+    const joining_username = (await this.server.db.getUsername(this.currentUserID))!;
+    const joining_email = (await this.server.db.getEmailOfUser(this.currentUserID))!;
+
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (client.currentUserID === inviting_userID) {
+        debug('Notified %o of DM request accepted', client.currentUserID);
+        client.sendNotification('newDMRequestAccepted', {
+          joining_username: joining_username,
+          channel_id: channel_id,
+          channel_display: displayname,
+          email: joining_email,
+        });
+      }
+    }
+
+    return success({ channel_id: channel_id, displayname: displayname });
   }
 
   sendResponse<T>(id: number, r: Response<T>) {
@@ -1523,6 +1966,134 @@ export class ClientConnection {
         }
       }
       return matchingUsers;
+    }
+  }
+
+  /**
+   * Send a direct message in the given channel
+   */
+  async onSendDirectMessageRequest(
+    _ws: IWebSocket,
+    req: SendDirectMessageRequest,
+  ): Promise<Response<SendDirectMessageResult>> {
+    debug('Received Direct Message Send Request %o', req);
+    if (this.currentUserID === null) {
+      debug('Client not logged in');
+      return failure('Client not logged in');
+    }
+
+    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+
+    if (channelParticipants === undefined) {
+      debug('Client sent invalid channel in message send request');
+      return failure('Invalid channel id');
+    }
+
+    if (!channelParticipants.has(this.currentUserID)) {
+      return failure('Insufficient permission to Channel');
+    }
+
+    const channel_type = await this.server.db.getChannelType(req.channel_id);
+    if (channel_type !== ChannelType.DM) {
+      return failure('This channel is not a direct channel');
+    }
+
+    if (channelParticipants.size !== 2) {
+      return failure('Direct channel can only contain 2 users');
+    }
+
+    const msg_information = req.message;
+    const msg_id = await this.server.db.sendDirectMessage(
+      this.currentUserID,
+      req.channel_id,
+      msg_information.salt,
+      msg_information.ciphertext,
+      msg_information.nonce,
+    );
+
+    if (typeof msg_id === 'undefined') {
+      debug('Client email or channel id is invalid somehow?');
+      return failure('Unknown user');
+    }
+
+    const channel_name = await this.server.db.getChannelDisplay(req.channel_id);
+    if (channel_name === undefined) {
+      return failure('No channel name');
+    }
+    const user_name = await this.server.db.getUsername(this.currentUserID);
+    if (user_name === undefined) {
+      return failure('No user name');
+    }
+
+    let other_userID = 0n;
+    for (const channel_participant of channelParticipants) {
+      if (channel_participant !== this.currentUserID) other_userID = channel_participant;
+    }
+
+    const public_key = await this.server.db.getEncryptionPublicKey(this.currentUserID);
+    if (public_key === undefined) {
+      return failure('Unknown user');
+    }
+
+    for (const client of Array.from(this.server.connectedClients)) {
+      if (
+        client.currentUserID !== null &&
+        client.currentUserID !== this.currentUserID &&
+        channelParticipants.has(client.currentUserID)
+      ) {
+        debug('Notified %o of new message', client.currentUserID);
+        client.sendNotification('newDirectMessage', {
+          channel_name: channel_name,
+          channel_id: req.channel_id,
+          author: user_name,
+          public_key: public_key,
+          message: req.message,
+        });
+      }
+    }
+
+    return success({ message_id: msg_id });
+  }
+
+  async onGetPublicKeyRequest(_ws: IWebSocket, req: GetPublicKeyRequest): Promise<Response<GetPublicKeyResult>> {
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+    const channel_participants = await this.server.db.getChannelParticipants(req.channel_id);
+    if (channel_participants === undefined) {
+      return failure("Channel doesn't exist");
+    }
+    if (channel_participants.size < 2) {
+      return failure('The invite for DM was not yet accepted');
+    }
+    if (channel_participants.size > 2) {
+      return failure('The channel contains more than 2 people');
+    }
+    let user_id = 0n;
+    for (const channel_participant of channel_participants) {
+      if (channel_participant !== this.currentUserID) {
+        user_id = channel_participant;
+      }
+    }
+
+    const key = await this.server.db.getEncryptionPublicKey(user_id);
+    if (key) {
+      return success({ key: key });
+    } else {
+      return failure('No such user');
+    }
+  }
+
+  async onIsDirectChannel(_ws: IWebSocket, req: isDirectChannelRequest): Promise<Response<isDirectChannelResponse>> {
+    if (this.currentUserID === null) {
+      return failure('Login required');
+    }
+    if ((await this.server.db.getChannelType(req.channel_id)) !== ChannelType.DM) {
+      const resp = { isDirectChannel: false };
+      return success(resp);
+    } else {
+      const resp = { isDirectChannel: true };
+      return success(resp);
     }
   }
 }

@@ -2,7 +2,19 @@
 // @date 2024-02-17
 
 import { z } from 'zod';
-import { Snowflake } from '../common.mjs';
+import { Snowflake, uint8array } from '../common.mjs';
+//import { DMRequestStatus, EncryptedMessage } from './api.mjs';
+
+const DMRequestStatus = z.enum(['accepted', 'pending', 'rejected']);
+type DMRequestStatus = z.infer<typeof DMRequestStatus>;
+
+const EncryptedMessage = z.object({
+  nonce: uint8array,
+  salt: uint8array,
+  ciphertext: uint8array,
+});
+
+type EncryptedMessage = z.infer<typeof EncryptedMessage>;
 
 export const NewMessageNotification = z.object({
   notification_kind: z.literal('newMessage'),
@@ -41,6 +53,14 @@ export const NewJoinNotification = z.object({
   joining_name: z.string(),
 });
 export type NewJoinNotification = z.infer<typeof NewJoinNotification>;
+
+export const NewLeaveNotification = z.object({
+  notification_kind: z.literal('newLeave'),
+  username: z.string(),
+  channel_id: Snowflake,
+  channel_name: z.string(),
+});
+export type NewLeaveNotification = z.infer<typeof NewLeaveNotification>;
 
 export const newJoinRequestAcceptedNotification = z.object({
   notification_kind: z.literal('newJoinRequestAccepted'),
@@ -118,6 +138,49 @@ export const newRemoveMessagesNotification = z.object({
 });
 export type newRemoveMessagesNotification = z.infer<typeof newRemoveMessagesNotification>;
 
+export const newDirectMessageNotification = z.object({
+  notification_kind: z.literal('newDirectMessage'),
+  channel_name: z.string(),
+  channel_id: Snowflake,
+  author: z.string(),
+  public_key: uint8array,
+  message: EncryptedMessage,
+});
+export type NewDirectMessageNotification = z.infer<typeof newDirectMessageNotification>;
+
+export const newDMRequestNotification = z.object({
+  notification_kind: z.literal('newDMRequest'),
+  inviting_username: z.string(),
+  channel_id: Snowflake,
+  channel_display: z.string(),
+  email: z.string(),
+});
+export type newDMRequestNotification = z.infer<typeof newDMRequestNotification>;
+
+export const newDMRequestAcceptedNotification = z.object({
+  notification_kind: z.literal('newDMRequestAccepted'),
+  joining_username: z.string(),
+  channel_id: Snowflake,
+  channel_display: z.string(),
+  email: z.string(),
+});
+export type newDMRequestAcceptedNotification = z.infer<typeof newDMRequestAcceptedNotification>;
+
+export const newInviteNotification = z.object({
+  notification_kind: z.literal('newInvite'),
+  channel_id: Snowflake,
+  channel_name: z.string(),
+  senderName: z.string(),
+});
+
+export type newInviteNotification = z.infer<typeof newInviteNotification>;
+
+export const DMRequestStatusChangeNotification = z.object({
+  notification_kind: z.literal('DMRequestStatusChange'),
+  other: Snowflake,
+  status: DMRequestStatus,
+});
+
 export const ServerNotificationObject = z.discriminatedUnion('notification_kind', [
   NewMessageNotification,
   NewFileMessageNotification,
@@ -132,6 +195,12 @@ export const ServerNotificationObject = z.discriminatedUnion('notification_kind'
   newPersonalJoinRequestRejectedNotification,
   newPersonalBanNotification,
   newPersonalUnBanNotification,
+  NewLeaveNotification,
+  newDirectMessageNotification,
+  newDMRequestNotification,
+  newDMRequestAcceptedNotification,
+  newInviteNotification,
+  DMRequestStatusChangeNotification,
 ]);
 export type ServerNotificationObject = z.infer<typeof ServerNotificationObject>;
 

@@ -14,6 +14,8 @@ export const uint8array: z.ZodType<Uint8Array> = z.custom<Uint8Array>((data) => 
   return ArrayBuffer.isView(data);
 });
 
+export type uint8array = z.infer<typeof uint8array>;
+
 export const generateSnowflake: () => Snowflake = (() => {
   let lastTime: number = Date.now();
   let counter: bigint = 0n;

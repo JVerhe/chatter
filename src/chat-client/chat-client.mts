@@ -18,8 +18,15 @@ import {
   printPersonalBan,
   printPersonalUnBan,
   printServerResponse,
+  printDMRequest,
+  printReceivedLeave,
+  printDMRequestAccepted,
+  printReceivedInvite,
 } from '../ui-tools/visualization.mjs';
 import { UIManager } from '../ui-tools/ui-manager.mjs';
+import { Snowflake } from '../protocol/common.mjs';
+import { decryptMessage } from '../lib/encryption.mjs';
+
 export const debug = Debug('chatter:ChatClient');
 
 // At Start; Check if the User had given an URL, else connect to Localhost
@@ -42,9 +49,26 @@ export const uiManager: UIManager = new UIManager();
 const conn = await ServerConnection.connect(serverURL, async (notif) => {
   switch (notif.notification_kind) {
     case 'newMessage': // User response
-      //if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
-      printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.author, notif.contents); // Write message
+      if (conn.getActiveChannel() === notif.channel_id) {
+        printReceivedTextMessage(notif.channel_name, notif.channel_id, notif.author, notif.contents); // Write message
+      }
       //}
+      break;
+    case 'newDirectMessage':
+      if (conn.getActiveChannel() === notif.channel_id) {
+        try {
+          decryptMessage(conn.getPrivateKey() as Uint8Array, notif.public_key, notif.message);
+        } catch (e) {
+          printServerResponse('Decryption failed');
+        }
+      }
+
+      printReceivedTextMessage(
+        notif.channel_name,
+        notif.channel_id,
+        notif.author,
+        decryptMessage(conn.getPrivateKey() as Uint8Array, notif.public_key, notif.message),
+      ); // Write message
       break;
     case 'newFileMessage': // User response
       //if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
@@ -63,6 +87,11 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
         printReceivedJoin(notif.channel_name, notif.channel_id, notif.joining_name, notif.joining_id),
       );
       await uiManager.update();
+      break;
+
+    case 'newLeave':
+      printServerResponse(printReceivedLeave(notif.channel_name, notif.channel_id, notif.username));
+      //await uiManager.update();
       break;
 
     case 'newJoinRequestAccepted': // Server response
@@ -101,6 +130,19 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       printServerResponse(
         printRemoveMessages(notif.channel_name, notif.channel_id, notif.removedName, notif.moderatorName),
       );
+      break;
+    case 'newDMRequest':
+      printServerResponse(
+        printDMRequest(notif.channel_display, notif.channel_id, notif.inviting_username, notif.email),
+      );
+      break;
+    case 'newDMRequestAccepted':
+      printServerResponse(
+        printDMRequestAccepted(notif.channel_display, notif.channel_id, notif.joining_username, notif.email),
+      );
+      break;
+    case 'newInvite':
+      printServerResponse(printReceivedInvite(notif.channel_id, notif.channel_name, notif.senderName));
       break;
   }
 });

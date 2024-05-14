@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { CronJob } from 'cron';
 import nodemailer from 'nodemailer';
-import { flakeFromDate, generateSnowflake, Snowflake } from '../protocol/common.mjs';
+import { flakeFromDate, generateSnowflake, Snowflake, uint8array } from '../protocol/common.mjs';
 import { EntityUser } from '../database/entity-user.mjs';
 import { RelationUserInChannel } from '../database/relation-user-in-channel.mjs';
 import { RelationJoinRequest } from '../database/relation-join-request.mjs';
@@ -20,7 +20,9 @@ import { RelationUserIDToEmail } from '../database/relation-userIDToEmail.mjs';
 import { join } from 'node:path';
 import { USER_WARNING } from './constants.mjs';
 import assert from 'node:assert';
-import type { Data } from 'ws';
+import { EntityDirectMessage } from '../database/entity-directmessage.mjs';
+import { RelationInvite } from '../database/relation-invites.mjs';
+import { channel } from 'node:diagnostics_channel';
 
 export class ServerState {
   #cronjob: CronJob;
@@ -116,7 +118,9 @@ export class ServerState {
         await this.#database.load();
       }
       return (
-        EntityTextMessage.getTextMessageCount(this.#database) + EntityFileMessage.getFileMessageCount(this.#database)
+        EntityTextMessage.getTextMessageCount(this.#database) +
+        EntityFileMessage.getFileMessageCount(this.#database) +
+        EntityDirectMessage.getDirectMessageCount(this.#database)
       );
     } catch (error) {
       console.error(error);
@@ -205,13 +209,28 @@ export class ServerState {
     }
   }
 
+  async getEmailOfUser(userID: Snowflake, commitAndLoad = true): Promise<string | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      if (!RelationUserIDToEmail.existUserID(this.#database, userID)) return undefined;
+      return RelationUserIDToEmail.getEmail(this.#database, userID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
   async addUser(
     username: string,
     email: string,
     publicKey: Uint8Array,
     salt: Uint8Array,
+    privateKey: Uint8Array,
     expirationTime: number,
     commitAndLoad = true,
+    encryptionPublicKey = new Uint8Array(),
   ): Promise<Snowflake | undefined> {
     try {
       if (commitAndLoad) {
@@ -234,6 +253,8 @@ export class ServerState {
         salt,
         selfDestructAtUtcTimestamp,
         false,
+        privateKey,
+        encryptionPublicKey,
       );
       RelationUserIDToEmail.addUserIDToEmail(this.#database, userID, email);
 
@@ -294,9 +315,27 @@ export class ServerState {
       }
 
       // Remove bans of user
-      const bans = RelationJoinRequest.getJoinRequestsOfUser(this.#database, userID);
+      const bans = RelationBanned.getBansOfUser(this.#database, userID);
       for (const channel_id of bans) {
         RelationBanned.deleteBan(this.#database, userID, channel_id);
+      }
+
+      // Remove invites of user
+      const invites_to = RelationInvite.getSentInvitesTo(this.#database, userID);
+      const invites_to_userIDs = invites_to[0];
+      const invites_to_channelIDs = invites_to[1];
+      for (let i = 0; i < invites_to.length; i++) {
+        const joining_userID = invites_to_userIDs[i]!;
+        const channelID = invites_to_channelIDs[i]!;
+        RelationInvite.deleteInvite(this.#database, userID, joining_userID, channelID);
+      }
+      const invites_from = RelationInvite.getReceivedInvitesFrom(this.#database, userID);
+      const invites_from_userIDs = invites_from[0];
+      const invites_from_channelIDs = invites_from[1];
+      for (let i = 0; i < invites_to.length; i++) {
+        const inviting_userID = invites_from_userIDs[i]!;
+        const channelID = invites_from_channelIDs[i]!;
+        RelationInvite.deleteInvite(this.#database, userID, inviting_userID, channelID);
       }
 
       // Purge Option: The Messages of the User shall be deleted!
@@ -392,6 +431,26 @@ export class ServerState {
     return EntityUser.getPublicKey(this.#database, userID);
   }
 
+  async getEncryptionPublicKey(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityUser.existsUser(this.#database, userID)) {
+      return undefined;
+    }
+    return EntityUser.getEncryptionPublicKey(this.#database, userID);
+  }
+
+  async getUserPrivateKey(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityUser.existsUser(this.#database, userID)) {
+      return undefined;
+    }
+    return EntityUser.getPrivateKey(this.#database, userID);
+  }
+
   async getSalt(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
     if (commitAndLoad) {
       await this.#database.load();
@@ -400,6 +459,36 @@ export class ServerState {
       return undefined;
     }
     return EntityUser.getSalt(this.#database, userID);
+  }
+
+  async getSaltOfDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
+      return undefined;
+    }
+    return EntityDirectMessage.getSalt(this.#database, messageID);
+  }
+
+  async getCipherTextOfDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
+      return undefined;
+    }
+    return EntityDirectMessage.getCipherText(this.#database, messageID);
+  }
+
+  async getNonceOfDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
+    if (commitAndLoad) {
+      await this.#database.load();
+    }
+    if (!EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
+      return undefined;
+    }
+    return EntityDirectMessage.getNonce(this.#database, messageID);
   }
 
   async hasPermission(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
@@ -614,6 +703,9 @@ export class ServerState {
       }
       for (const userID of RelationBanned.getBansOfChannel(this.#database, channelID)) {
         RelationBanned.deleteBan(this.#database, userID, channelID);
+      }
+      for (const userID of RelationInvite.getInvitesIn(this.#database, channelID)) {
+        RelationInvite.deleteInvite(this.#database, userID[0], userID[1], channelID);
       }
 
       // Delete the Channel
@@ -1064,7 +1156,8 @@ export class ServerState {
       }
       if (
         !EntityTextMessage.existsTextMessage(this.#database, messageID) &&
-        !EntityFileMessage.existsFileMessage(this.#database, messageID)
+        !EntityFileMessage.existsFileMessage(this.#database, messageID) &&
+        !EntityDirectMessage.existsDirectMessage(this.#database, messageID)
       )
         return undefined;
       return RelationMessageSentBy.getSender(this.#database, messageID);
@@ -1079,11 +1172,7 @@ export class ServerState {
       if (commitAndLoad) {
         await this.#database.load();
       }
-      if (
-        !EntityTextMessage.existsTextMessage(this.#database, messageID) &&
-        !EntityFileMessage.existsFileMessage(this.#database, messageID)
-      )
-        return undefined;
+      if (!EntityTextMessage.existsTextMessage(this.#database, messageID)) return undefined;
       return EntityTextMessage.getContent(this.#database, messageID);
     } catch (error) {
       console.error(error);
@@ -1115,6 +1204,18 @@ export class ServerState {
     }
   }
 
+  async isDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      return EntityDirectMessage.existsDirectMessage(this.#database, messageID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
   async messageExists(messageID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
     try {
       if (commitAndLoad === true) {
@@ -1122,7 +1223,8 @@ export class ServerState {
       }
       return (
         EntityTextMessage.existsTextMessage(this.#database, messageID) ||
-        EntityFileMessage.existsFileMessage(this.#database, messageID)
+        EntityFileMessage.existsFileMessage(this.#database, messageID) ||
+        EntityDirectMessage.existsDirectMessage(this.#database, messageID)
       );
     } catch (error) {
       console.error(error);
@@ -1137,7 +1239,8 @@ export class ServerState {
       }
       if (
         !EntityTextMessage.existsTextMessage(this.#database, messageID) &&
-        !EntityFileMessage.existsFileMessage(this.#database, messageID)
+        !EntityFileMessage.existsFileMessage(this.#database, messageID) &&
+        !EntityDirectMessage.existsDirectMessage(this.#database, messageID)
       )
         return undefined;
       return RelationMessageSentIn.getChannelOf(this.#database, messageID);
@@ -1170,6 +1273,9 @@ export class ServerState {
       }
       if (EntityFileMessage.existsFileMessage(this.#database, messageID)) {
         return EntityFileMessage.getTimestamp(this.#database, messageID);
+      }
+      if (EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
+        return EntityDirectMessage.getTimestamp(this.#database, messageID);
       }
       return undefined;
     } catch (error) {
@@ -1210,6 +1316,15 @@ export class ServerState {
           EntityFileMessage.getFileName(this.#database, messageID),
           EntityFileMessage.getFilepath(this.#database, messageID),
           EntityFileMessage.getTimestamp(this.#database, messageID),
+        );
+      } else if (EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
+        EntityDirectMessage.deleteMessage(
+          this.#database,
+          messageID,
+          EntityDirectMessage.getSalt(this.#database, messageID),
+          EntityDirectMessage.getCipherText(this.#database, messageID),
+          EntityDirectMessage.getNonce(this.#database, messageID),
+          EntityDirectMessage.getTimestamp(this.#database, messageID),
         );
       }
       if (commitAndLoad === true) {
@@ -1285,6 +1400,37 @@ export class ServerState {
           data: Array.from(content.values()),
         }),
       );
+      if (commitAndLoad) {
+        await this.#database.commit();
+      }
+
+      return messageID;
+    } catch (error) {
+      console.error(error);
+      await this.#database.rollback();
+      return undefined;
+    }
+  }
+
+  async sendDirectMessage(
+    senderID: Snowflake,
+    channelID: Snowflake,
+    salt: Uint8Array,
+    ciphertext: Uint8Array,
+    nonce: Uint8Array,
+    commitAndLoad = true,
+  ) {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      if (!EntityUser.existsUser(this.#database, senderID)) return undefined;
+      if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
+      const messageID = generateSnowflake();
+      if (!EntityDirectMessage.addMessage(this.#database, messageID, salt, ciphertext, nonce, new Date()))
+        return undefined;
+      if (!RelationMessageSentBy.addMessageSentBy(this.#database, messageID, senderID)) return undefined;
+      if (!RelationMessageSentIn.addMessageIn(this.#database, channelID, messageID)) return undefined;
       if (commitAndLoad) {
         await this.#database.commit();
       }
@@ -1463,6 +1609,240 @@ export class ServerState {
     }
   }
 
+  async getAllDirectChannels(commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      const directChannels = new Set<Snowflake>();
+      const channels = EntityChannel.getAllChannels(this.#database);
+      for (const channel of channels) {
+        if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) {
+          directChannels.add(channel);
+        }
+      }
+      return directChannels;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async existsInvite(
+    inviting_userID: Snowflake,
+    joining_userID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<boolean | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      return RelationInvite.existsInvite(this.#database, inviting_userID, joining_userID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async existsDMInvite(
+    inviting_userID: Snowflake,
+    joining_userID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<boolean | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      const channels = RelationInvite.getChannelsInvite(this.#database, inviting_userID, joining_userID);
+      for (const channel of channels) {
+        if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) return true;
+      }
+      return false;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async getDirectChannelFromInvite(
+    inviting_userID: Snowflake,
+    joining_userID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<Snowflake | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      const channels = RelationInvite.getChannelsInvite(this.#database, inviting_userID, joining_userID);
+      for (const channel of channels) {
+        if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) return channel;
+      }
+      return undefined;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async addInvite(
+    inviting_userID: Snowflake,
+    joining_userID: Snowflake,
+    channelID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<boolean | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      if (!EntityUser.existsUser(this.#database, inviting_userID)) return false;
+      if (!EntityUser.existsUser(this.#database, joining_userID)) return false;
+      if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
+      if (!RelationUserInChannel.existsUserInChannel(this.#database, inviting_userID, channelID)) return false;
+      if (RelationUserInChannel.existsUserInChannel(this.#database, joining_userID, channelID)) return false;
+      if (RelationInvite.existsInviteInChannel(this.#database, inviting_userID, joining_userID, channelID))
+        return false;
+
+      RelationInvite.addInvite(this.#database, inviting_userID, joining_userID, channelID);
+      if (commitAndLoad) {
+        await this.#database.commit();
+      }
+      return true;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async deleteInvite(
+    inviting_userID: Snowflake,
+    joining_userID: Snowflake,
+    channelID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<boolean | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      if (!EntityUser.existsUser(this.#database, inviting_userID)) return false;
+      if (!EntityUser.existsUser(this.#database, joining_userID)) return false;
+      if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
+      if (!RelationInvite.existsInviteInChannel(this.#database, inviting_userID, joining_userID, channelID))
+        return false;
+      RelationInvite.deleteInvite(this.#database, inviting_userID, joining_userID, channelID);
+      if (commitAndLoad) {
+        await this.#database.commit();
+      }
+      return true;
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async getChannelsFromInvite(
+    inviting_userID: Snowflake,
+    joining_userID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<Set<Snowflake> | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      return RelationInvite.getChannelsInvite(this.#database, inviting_userID, joining_userID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async getReceivedInvitesIn(joining_userID: Snowflake, commitAndLoad = true) {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      return RelationInvite.getReceivedInvitesIn(this.#database, joining_userID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async getInvitesIn(channelID: Snowflake, commitAndLoad = true) {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      return RelationInvite.getInvitesIn(this.#database, channelID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  /**
+   * Shows the invites that a user received, returns the inviting ID and channel ID
+   */
+  async getReceivedInvitesFrom(
+    joining_userID: Snowflake,
+    commitAndLoad = true,
+  ): Promise<[Snowflake[], Snowflake[]] | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      return RelationInvite.getReceivedInvitesFrom(this.#database, joining_userID);
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
+  async existsDirectChannel(
+    userID1: Snowflake,
+    userID2: Snowflake,
+    commitAndLoad = true,
+  ): Promise<boolean | undefined> {
+    try {
+      if (commitAndLoad) {
+        await this.#database.load();
+      }
+      const directChannels_user1 = new Set<Snowflake>();
+      const channels_user1 = RelationUserInChannel.getChannelsOfUser(this.#database, userID1);
+      for (const channel of channels_user1) {
+        if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) {
+          directChannels_user1.add(channel);
+        }
+      }
+
+      const directChannels_user2 = new Set<Snowflake>();
+      const channels_user2 = RelationUserInChannel.getChannelsOfUser(this.#database, userID2);
+      for (const channel of channels_user2) {
+        if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) {
+          directChannels_user2.add(channel);
+        }
+      }
+
+      // Intersectie bepalen
+      const DM = new Set<Snowflake>();
+      for (const channel of directChannels_user1) {
+        if (directChannels_user2.has(channel)) {
+          DM.add(channel);
+        }
+      }
+
+      if (DM.size === 1) {
+        return true; //Array.from(DM)[0];
+      } else if (DM.size === 0) {
+        return false; // undefined;
+      } else {
+        throw Error('Multiple DMs with the same user exist');
+      }
+    } catch (error) {
+      console.error(error);
+      return undefined;
+    }
+  }
+
   async resetDatabase() {
     await this.#database.reset();
   }
@@ -1473,8 +1853,8 @@ export class ServerState {
   async createTestDatabase(): Promise<[Snowflake[], Snowflake[], Snowflake[]]> {
     await this.resetDatabase();
 
-    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 5000);
-    const userB = await this.addUser('userB', 'userB', new Uint8Array(1), new Uint8Array(1), 0);
+    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), new Uint8Array(0), 5000);
+    const userB = await this.addUser('userB', 'userB', new Uint8Array(1), new Uint8Array(1), new Uint8Array(0), 0);
     assert(userA);
     assert(userB);
     const userArray = [userA, userB];
@@ -1510,8 +1890,8 @@ export class ServerState {
   async createTestDatabase2(): Promise<[Snowflake[], Snowflake[], Snowflake[]]> {
     await this.resetDatabase();
 
-    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 5000);
-    const userB = await this.addUser('userB', 'userB', new Uint8Array(1), new Uint8Array(1), 0);
+    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), new Uint8Array(0), 5000);
+    const userB = await this.addUser('userB', 'userB', new Uint8Array(1), new Uint8Array(1), new Uint8Array(0), 0);
     assert(userA);
     assert(userB);
     const userArray = [userA, userB];
@@ -1575,7 +1955,7 @@ export class ServerState {
   async createTestDatabaseLookup(): Promise<[Snowflake[], Snowflake[], Snowflake[], Snowflake]> {
     await this.resetDatabase();
 
-    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 5000);
+    const userA = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), new Uint8Array(1), 5000);
     assert(userA);
     const userArray = [userA];
 
@@ -1592,6 +1972,11 @@ export class ServerState {
 
     const time = new Date();
     const queryValue = flakeFromDate(time.getTime());
+
+    let a = 0;
+    for (let i = 0; i < 1000; i++) {
+      a = i;
+    }
 
     const messageID6 = (await this.sendTextMessage(userA, channel1, 'Message6')) as Snowflake;
     const messageID7 = (await this.sendTextMessage(userA, channel1, 'Message7')) as Snowflake;
@@ -1624,7 +2009,7 @@ export class ServerState {
       let username = 'User';
       email += i;
       username += i;
-      userArray[i] = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), 0);
+      userArray[i] = await this.addUser('userA', 'userA', new Uint8Array(1), new Uint8Array(1), new Uint8Array(0), 0);
     }
   }
 
@@ -1643,7 +2028,14 @@ export class ServerState {
   async createBenchDatabaseMessageLookup(n: number): Promise<[bigint, bigint, bigint]> {
     await this.resetDatabase();
 
-    const senderId = await this.addUser('JensDeTank', 'jensdegrave@gmail.com', new Uint8Array(1), new Uint8Array(1), 0);
+    const senderId = await this.addUser(
+      'JensDeTank',
+      'jensdegrave@gmail.com',
+      new Uint8Array(1),
+      new Uint8Array(1),
+      new Uint8Array(1),
+      0,
+    );
     const channelID = await this.addChannel('FanClubVanJens', ChannelType.public);
     let queryValue = 0n;
 

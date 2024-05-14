@@ -56,6 +56,30 @@ export function createChannelsOverview(
   uiManager.print('');
 }
 
+export function createInvitesOverview(channelData: Array<[string, Snowflake, string, string, Snowflake]>): void {
+  // Giving a nested array ensures that the lengths of the arrays match, and thus does't crash when they aren't
+
+  uiManager.print('You currently received the following invites:');
+  for (const channel of channelData) {
+    const channelName = channel[0]!;
+    const channelID = channel[1]!;
+    const inviting_username = channel[2]!;
+    const inviting_email = channel[3]!;
+    const inviting_userID = channel[3]!;
+
+    const channel_color = channelColor(channelID);
+    const user_color = userColor(inviting_userID);
+
+    const prefix = ' • ';
+    const text =
+      getPrintInColorStyleFormat(inviting_username + ' (' + inviting_email + ')', user_color, 'bold') +
+      ' to the channel: ';
+    const suffix = getPrintInColorStyleFormat(channelName + ' (' + channelID.toString() + ')', channel_color, 'bold');
+    uiManager.print(prefix + text + suffix);
+  }
+  uiManager.print('');
+}
+
 /**
  * This function creates an overview of all users in a channel in the console.
  * It prints the Channel name, and for each User the name, the ID, and Member/Moderator/Banned-status
@@ -269,7 +293,17 @@ export function printReceivedJoin(
   return (
     'User ' +
     getPrintInColorStyleFormat(joiningName, userColor(joiningName), 'bold') +
-    ' joined in' +
+    ' joined in ' +
+    getPrintInColorStyleFormat(channelName, color)
+  );
+}
+
+export function printReceivedLeave(channelName: string, channelID: Snowflake, username: string): string {
+  const color = channelColor(channelID);
+  return (
+    'User ' +
+    getPrintInColorStyleFormat(username, userColor(username), 'bold') +
+    ' left ' +
     getPrintInColorStyleFormat(channelName, color)
   );
 }
@@ -395,6 +429,50 @@ export function printLastMessagesOnSwitch(messageData: Array<MessageData>, myID:
     }
     uiManager.print(printString);
   }
+}
+
+export function printDMRequest(
+  channelName: string,
+  channelID: Snowflake,
+  inviting_username: string,
+  email: string,
+): string {
+  const string1 =
+    getPrintInColorStyleFormat(inviting_username, userColor(inviting_username), 'bold') +
+    '(' +
+    getPrintInColorStyleFormat(email, userColor(inviting_username), 'bold') +
+    ')' +
+    ' invited you for a DM in ' +
+    getPrintInColorStyleFormat(channelName, channelColor(channelID), 'bold') +
+    '. ';
+  const string2 = 'Use /joinDM <email> to start chatting';
+  return string1 + string2;
+}
+
+export function printDMRequestAccepted(
+  channelName: string,
+  channelID: Snowflake,
+  joining_username: string,
+  email: string,
+): string {
+  const string =
+    getPrintInColorStyleFormat(joining_username, userColor(joining_username), 'bold') +
+    '(' +
+    getPrintInColorStyleFormat(email, userColor(joining_username), 'bold') +
+    ')' +
+    ' accepted your DM request in ' +
+    getPrintInColorStyleFormat(channelName, channelColor(channelID), 'bold');
+  return string;
+}
+
+export function printReceivedInvite(channelID: Snowflake, channelName: string, senderName: string) {
+  const string =
+    'Invite received from ' +
+    getPrintInColorStyleFormat(senderName, userColor(senderName), 'bold') +
+    ' for ' +
+    getPrintInColorStyleFormat(channelName, channelColor(channelID));
+
+  return string;
 }
 
 /**
