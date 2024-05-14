@@ -58,17 +58,17 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       if (conn.getActiveChannel() === notif.channel_id) {
         try {
           decryptMessage(conn.getPrivateKey() as Uint8Array, notif.public_key, notif.message);
+          // Decryption is possible -> Write message
+          printReceivedTextMessage(
+            notif.channel_name,
+            notif.channel_id,
+            notif.author,
+            decryptMessage(conn.getPrivateKey() as Uint8Array, notif.public_key, notif.message),
+          );
         } catch (e) {
           printServerResponse('Decryption failed');
         }
       }
-
-      printReceivedTextMessage(
-        notif.channel_name,
-        notif.channel_id,
-        notif.author,
-        decryptMessage(conn.getPrivateKey() as Uint8Array, notif.public_key, notif.message),
-      ); // Write message
       break;
     case 'newFileMessage': // User response
       //if (!mutedChannels.has(notif.channel_id) && !mutedUsers.has(notif.author_id)) {
@@ -118,6 +118,8 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       break;
     case 'newPersonalBan': // Server response
       printServerResponse(printPersonalBan(notif.channel_name, notif.channel_id));
+      conn.activeChannel = null;
+      conn.activeChannelDisplay = null;
       await uiManager.update();
       break;
     case 'newUnban': // Server response
@@ -146,6 +148,8 @@ const conn = await ServerConnection.connect(serverURL, async (notif) => {
       break;
   }
 });
+
+conn.ws.on('close', () => uiManager.showDisconnectedMessage());
 
 // Link the newly created ServerConnection to the UI Manager, so that
 // the UI can send Requests to the Server

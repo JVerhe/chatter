@@ -89,6 +89,8 @@ export class Database {
       userValues.set('publicKey', i.publicKey);
       userValues.set('salt', i.salt);
       userValues.set('notified', i.notified);
+      userValues.set('privateKey', i.privateKey);
+      userValues.set('encryptionPublicKey', i.encryptionPublicKey);
 
       table.insert(i.userID, new Entry<UserField>(userValues));
     }
