@@ -1,6 +1,7 @@
 // @author Borry Thomas
 // @date 2024-03-11
 
+import type { KeyType } from 'crypto';
 import type { Snowflake } from '../protocol/common.mjs';
 import type { ValueType, MessageSentByField } from './database-proto.mjs';
 import { Database } from './database.mjs';
@@ -53,19 +54,32 @@ export class RelationMessageSentBy {
    * Make the sender anonymous (SNOWFLAKE ID becomes 0n)
    */
   static anonymizeSender(database: Database, messageID: Snowflake): boolean {
-    const table = database.getTable<MessageSentByField>('messagesSentBy');
+    let table = database.getTable<MessageSentByField>('messagesSentBy');
     if (table === undefined) {
       throw Error('No table of messages sent by');
     }
-    const entriesForKey = table.get(messageID);
+    let entriesForKey = table.get(messageID);
     if (entriesForKey === undefined) {
       throw Error("Messsage doesn't exist in relation");
     }
     if (entriesForKey.length !== 1) {
       throw Error('Message is not unique in relation');
     }
+    const entry = Array.from(entriesForKey)[0]!;
+    const userID = entry.get('userID') as KeyType;
+    entry.update('userID', 0n);
+    table = database.getReversedTable<MessageSentByField>('reversedMessagesSentBy');
+    if (table === undefined) {
+      throw Error('No table of messages sent by');
+    }
+    entriesForKey = table.get(userID);
+    if (entriesForKey === undefined) {
+      throw Error("Messsage doesn't exist in relation");
+    }
     for (const entry of entriesForKey) {
-      entry.update('userID', 0n);
+      if (entry.get('messageID') === messageID) {
+        entry.update('userID', 0n);
+      }
     }
     return true;
   }
@@ -94,16 +108,26 @@ export class RelationMessageSentBy {
    * Adds a a message and its sender
    */
   static addMessageSentBy(database: Database, messageID: Snowflake, userID: Snowflake): boolean {
-    const table = database.getTable<MessageSentByField>('messagesSentBy');
+    let table = database.getTable<MessageSentByField>('messagesSentBy');
     if (table === undefined) {
       throw Error('No table of messages sent by');
     }
-    const values = new Map<MessageSentByField, ValueType>();
+    let values = new Map<MessageSentByField, ValueType>();
     values.set('messageID', messageID);
     values.set('userID', userID);
-    const entry = new Entry<MessageSentByField>(values);
+    let entry = new Entry<MessageSentByField>(values);
 
     table.insert(messageID, entry);
+    table = database.getReversedTable<MessageSentByField>('reversedMessagesSentBy');
+    if (table === undefined) {
+      throw Error('No table of messages sent by');
+    }
+    values = new Map<MessageSentByField, ValueType>();
+    values.set('messageID', messageID);
+    values.set('userID', userID);
+    entry = new Entry<MessageSentByField>(values);
+
+    table.insert(userID, entry);
     return true;
   }
 
@@ -111,17 +135,26 @@ export class RelationMessageSentBy {
    * Deletes a message and it sender
    */
   static deleteMessageSentBy(database: Database, messageID: Snowflake, userID: Snowflake): boolean {
-    const table = database.getTable<MessageSentByField>('messagesSentBy');
+    let table = database.getTable<MessageSentByField>('messagesSentBy');
     if (table === undefined) {
       throw Error('No table of messages sent by');
     }
-    const values = new Map<MessageSentByField, ValueType>();
+    let values = new Map<MessageSentByField, ValueType>();
     values.set('messageID', messageID);
     values.set('userID', userID);
-    const entry = new Entry<MessageSentByField>(values);
+    let entry = new Entry<MessageSentByField>(values);
+
+    table.delete(messageID, entry);
+    table = database.getReversedTable<MessageSentByField>('reversedMessagesSentBy');
+    if (table === undefined) {
+      throw Error('No table of messages sent by');
+    }
+    values = new Map<MessageSentByField, ValueType>();
+    values.set('messageID', messageID);
+    values.set('userID', userID);
+    entry = new Entry<MessageSentByField>(values);
 
     table.delete(userID, entry);
-
     return true;
   }
 }

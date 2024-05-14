@@ -85,16 +85,26 @@ export class RelationJoinRequest {
    * Adds a join request given the email and channel ID
    */
   static addJoinRequest(database: Database, userID: Snowflake, channelID: Snowflake): boolean {
-    const table = database.getTable<JoinRequestField>('joinRequests');
+    let table = database.getTable<JoinRequestField>('joinRequests');
     if (table === undefined) {
       throw Error('No table of join requests');
     }
-    const values = new Map<JoinRequestField, ValueType>();
+    let values = new Map<JoinRequestField, ValueType>();
     values.set('userID', userID);
     values.set('channelID', channelID);
-    const entry = new Entry<JoinRequestField>(values);
+    let entry = new Entry<JoinRequestField>(values);
 
     table.insert(userID, entry);
+    table = database.getReversedTable<JoinRequestField>('reversedJoinRequests');
+    if (table === undefined) {
+      throw Error('No table of join requests');
+    }
+    values = new Map<JoinRequestField, ValueType>();
+    values.set('userID', userID);
+    values.set('channelID', channelID);
+    entry = new Entry<JoinRequestField>(values);
+
+    table.insert(channelID, entry);
 
     return true;
   }
@@ -102,16 +112,26 @@ export class RelationJoinRequest {
    * Deletes a join request given the email and channel ID
    */
   static deleteJoinRequest(database: Database, userID: Snowflake, channelID: Snowflake): boolean {
-    const table = database.getTable<JoinRequestField>('joinRequests');
+    let table = database.getTable<JoinRequestField>('joinRequests');
     if (table === undefined) {
       throw Error('No table of join requests');
     }
-    const values = new Map<JoinRequestField, ValueType>();
+    let values = new Map<JoinRequestField, ValueType>();
     values.set('userID', userID);
     values.set('channelID', channelID);
-    const entry = new Entry<JoinRequestField>(values);
+    let entry = new Entry<JoinRequestField>(values);
 
     table.delete(userID, entry);
+    table = database.getReversedTable<JoinRequestField>('reversedJoinRequests');
+    if (table === undefined) {
+      throw Error('No table of join requests');
+    }
+    values = new Map<JoinRequestField, ValueType>();
+    values.set('userID', userID);
+    values.set('channelID', channelID);
+    entry = new Entry<JoinRequestField>(values);
+
+    table.delete(channelID, entry);
     return true;
   }
 }

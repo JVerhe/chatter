@@ -191,17 +191,39 @@ export class RelationInvite {
     joining_userID: Snowflake,
     channelID: Snowflake,
   ): boolean {
-    const table = database.getTable<InviteField>('invites');
+    let table = database.getTable<InviteField>('invites');
     if (table === undefined) {
       throw Error('No table of invites');
     }
-    const values = new Map<InviteField, ValueType>();
+    let values = new Map<InviteField, ValueType>();
     values.set('inviting_userID', inviting_userID);
     values.set('joining_userID', joining_userID);
     values.set('channelID', channelID);
-    const entry = new Entry<InviteField>(values);
+    let entry = new Entry<InviteField>(values);
 
     table.insert(inviting_userID, entry);
+    table = database.getReversedTable<InviteField>('reversedInvitesOnJoining');
+    if (table === undefined) {
+      throw Error('No table of invites');
+    }
+    values = new Map<InviteField, ValueType>();
+    values.set('inviting_userID', inviting_userID);
+    values.set('joining_userID', joining_userID);
+    values.set('channelID', channelID);
+    entry = new Entry<InviteField>(values);
+
+    table.insert(joining_userID, entry);
+    table = database.getReversedTable<InviteField>('reversedInvitesOnChannel');
+    if (table === undefined) {
+      throw Error('No table of invites');
+    }
+    values = new Map<InviteField, ValueType>();
+    values.set('inviting_userID', inviting_userID);
+    values.set('joining_userID', joining_userID);
+    values.set('channelID', channelID);
+    entry = new Entry<InviteField>(values);
+
+    table.insert(channelID, entry);
 
     return true;
   }
@@ -214,17 +236,39 @@ export class RelationInvite {
     joining_userID: Snowflake,
     channelID: Snowflake,
   ): boolean {
-    const table = database.getTable<InviteField>('invites');
+    let table = database.getTable<InviteField>('invites');
     if (table === undefined) {
       throw Error('No table of invites');
     }
-    const values = new Map<InviteField, ValueType>();
+    let values = new Map<InviteField, ValueType>();
     values.set('inviting_userID', inviting_userID);
     values.set('joining_userID', joining_userID);
     values.set('channelID', channelID);
-    const entry = new Entry<InviteField>(values);
+    let entry = new Entry<InviteField>(values);
 
     table.delete(inviting_userID, entry);
+    table = database.getReversedTable<InviteField>('reversedInvitesOnJoining');
+    if (table === undefined) {
+      throw Error('No table of invites');
+    }
+    values = new Map<InviteField, ValueType>();
+    values.set('inviting_userID', inviting_userID);
+    values.set('joining_userID', joining_userID);
+    values.set('channelID', channelID);
+    entry = new Entry<InviteField>(values);
+
+    table.delete(joining_userID, entry);
+    table = database.getReversedTable<InviteField>('reversedInvitesOnChannel');
+    if (table === undefined) {
+      throw Error('No table of invites');
+    }
+    values = new Map<InviteField, ValueType>();
+    values.set('inviting_userID', inviting_userID);
+    values.set('joining_userID', joining_userID);
+    values.set('channelID', channelID);
+    entry = new Entry<InviteField>(values);
+
+    table.delete(channelID, entry);
     return true;
   }
 }

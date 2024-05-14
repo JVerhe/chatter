@@ -72,16 +72,26 @@ export class RelationBanned {
    * Adds a ban given the email and channel ID
    */
   static addBan(database: Database, userID: Snowflake, channelID: Snowflake): boolean {
-    const table = database.getTable<BannedField>('bans');
+    let table = database.getTable<BannedField>('bans');
     if (table === undefined) {
       throw Error('No table of bans');
     }
-    const values = new Map<BannedField, ValueType>();
+    let values = new Map<BannedField, ValueType>();
     values.set('userID', userID);
     values.set('channelID', channelID);
-    const entry = new Entry<BannedField>(values);
+    let entry = new Entry<BannedField>(values);
 
     table.insert(userID, entry);
+    table = database.getReversedTable<BannedField>('reversedBans');
+    if (table === undefined) {
+      throw Error('No table of bans');
+    }
+    values = new Map<BannedField, ValueType>();
+    values.set('userID', userID);
+    values.set('channelID', channelID);
+    entry = new Entry<BannedField>(values);
+
+    table.insert(channelID, entry);
     return true;
   }
 
@@ -89,16 +99,26 @@ export class RelationBanned {
    * Deletes a ban given the email and channel ID
    */
   static deleteBan(database: Database, userID: Snowflake, channelID: Snowflake): boolean {
-    const table = database.getTable<BannedField>('bans');
+    let table = database.getTable<BannedField>('bans');
     if (table === undefined) {
       throw Error('No table of bans');
     }
-    const values = new Map<BannedField, ValueType>();
+    let values = new Map<BannedField, ValueType>();
     values.set('userID', userID);
     values.set('channelID', channelID);
-    const entry = new Entry<BannedField>(values);
+    let entry = new Entry<BannedField>(values);
 
     table.delete(userID, entry);
+    table = database.getReversedTable<BannedField>('reversedBans');
+    if (table === undefined) {
+      throw Error('No table of bans');
+    }
+    values = new Map<BannedField, ValueType>();
+    values.set('userID', userID);
+    values.set('channelID', channelID);
+    entry = new Entry<BannedField>(values);
+
+    table.delete(channelID, entry);
     return true;
   }
 }

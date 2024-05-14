@@ -321,16 +321,26 @@ export class RelationMessageSentIn {
    * Adds a message in a channel
    */
   static addMessageIn(database: Database, channelID: Snowflake, messageID: Snowflake): boolean {
-    const table = database.getTable<MessageSentInField>('messagesSentIn');
+    let table = database.getTable<MessageSentInField>('messagesSentIn');
     if (table === undefined) {
       throw Error('No table of messages sent in');
     }
-    const values = new Map<MessageSentInField, ValueType>();
+    let values = new Map<MessageSentInField, ValueType>();
     values.set('channelID', channelID);
     values.set('messageID', messageID);
-    const entry = new Entry<MessageSentInField>(values);
+    let entry = new Entry<MessageSentInField>(values);
 
     table.insert(channelID, entry);
+    table = database.getReversedTable<MessageSentInField>('reversedMessagesSentIn');
+    if (table === undefined) {
+      throw Error('No table of messages sent in');
+    }
+    values = new Map<MessageSentInField, ValueType>();
+    values.set('channelID', channelID);
+    values.set('messageID', messageID);
+    entry = new Entry<MessageSentInField>(values);
+
+    table.insert(messageID, entry);
     return true;
   }
 
@@ -338,16 +348,26 @@ export class RelationMessageSentIn {
    * Deletes a message in a channel
    */
   static deleteMessageInChannel(database: Database, channelID: Snowflake, messageID: Snowflake): boolean {
-    const table = database.getTable<MessageSentInField>('messagesSentIn');
+    let table = database.getTable<MessageSentInField>('messagesSentIn');
     if (table === undefined) {
       throw Error('No table of messages sent in');
     }
-    const values = new Map<MessageSentInField, ValueType>();
+    let values = new Map<MessageSentInField, ValueType>();
     values.set('channelID', channelID);
     values.set('messageID', messageID);
-    const entry = new Entry<MessageSentInField>(values);
+    let entry = new Entry<MessageSentInField>(values);
 
     table.delete(channelID, entry);
+    table = database.getReversedTable<MessageSentInField>('reversedMessagesSentIn');
+    if (table === undefined) {
+      throw Error('No table of messages sent in');
+    }
+    values = new Map<MessageSentInField, ValueType>();
+    values.set('channelID', channelID);
+    values.set('messageID', messageID);
+    entry = new Entry<MessageSentInField>(values);
+
+    table.delete(messageID, entry);
     return true;
   }
 }

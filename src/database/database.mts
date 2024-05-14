@@ -26,6 +26,7 @@ import { decode, encode } from 'cborg';
 
 import { Table } from './table.mjs';
 import { Entry } from './entry.mjs';
+import type { Data } from 'ws';
 
 export class Database {
   #tables = new Map<TableField, Table<EntryFields>>();

@@ -95,16 +95,26 @@ export class RelationUserIDToEmail {
    * Adds a user ID to email
    */
   static addUserIDToEmail(database: Database, userID: Snowflake, email: string): boolean {
-    const table = database.getTable<UserIDToEmailField>('userIDToEmail');
+    let table = database.getTable<UserIDToEmailField>('userIDToEmail');
     if (table === undefined) {
       throw Error('No table of userID to email');
     }
-    const values = new Map<UserIDToEmailField, ValueType>();
+    let values = new Map<UserIDToEmailField, ValueType>();
     values.set('userID', userID);
     values.set('email', email);
-    const entry = new Entry<UserIDToEmailField>(values);
+    let entry = new Entry<UserIDToEmailField>(values);
 
     table.insert(userID, entry);
+    table = database.getReversedTable<UserIDToEmailField>('reversedUserIDToEmail');
+    if (table === undefined) {
+      throw Error('No table of userID to email');
+    }
+    values = new Map<UserIDToEmailField, ValueType>();
+    values.set('userID', userID);
+    values.set('email', email);
+    entry = new Entry<UserIDToEmailField>(values);
+
+    table.insert(email, entry);
     return true;
   }
 
@@ -112,16 +122,26 @@ export class RelationUserIDToEmail {
    * Deletes a user ID to email
    */
   static deleteUserIDToEmail(database: Database, userID: Snowflake, email: string): boolean {
-    const table = database.getTable<UserIDToEmailField>('userIDToEmail');
+    let table = database.getTable<UserIDToEmailField>('userIDToEmail');
     if (table === undefined) {
       throw Error('No table of userID to email');
     }
-    const values = new Map<UserIDToEmailField, ValueType>();
+    let values = new Map<UserIDToEmailField, ValueType>();
     values.set('userID', userID);
     values.set('email', email);
-    const entry = new Entry<UserIDToEmailField>(values);
+    let entry = new Entry<UserIDToEmailField>(values);
 
     table.delete(userID, entry);
+    table = database.getReversedTable<UserIDToEmailField>('reversedUserIDToEmail');
+    if (table === undefined) {
+      throw Error('No table of userID to email');
+    }
+    values = new Map<UserIDToEmailField, ValueType>();
+    values.set('userID', userID);
+    values.set('email', email);
+    entry = new Entry<UserIDToEmailField>(values);
+
+    table.delete(email, entry);
     return true;
   }
 }

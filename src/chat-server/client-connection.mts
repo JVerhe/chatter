@@ -121,7 +121,7 @@ export class ClientConnection {
       switch (method) {
         case 'prelogin': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientPreLoginRequest(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientPreLoginRequest(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -188,13 +188,13 @@ export class ClientConnection {
         }
         case 'channelSwitch': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientChannelSwitchRequest(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientChannelSwitchRequest(ws, req);
           this.sendResponse(id, resp);
           break;
         }
         case 'channelAlive': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientChannelAliveRequest(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientChannelAliveRequest(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -224,7 +224,7 @@ export class ClientConnection {
         }
         case 'lookupMessage': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientLookupRequest(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientLookupRequest(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -254,25 +254,25 @@ export class ClientConnection {
         }
         case 'showParticipants': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientShowChannelParticipants(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientShowChannelParticipants(ws, req);
           this.sendResponse(id, resp);
           break;
         }
         case 'showChannels': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientShowChannels(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientShowChannels(ws, req);
           this.sendResponse(id, resp);
           break;
         }
         case 'showInvites': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onClientShowInvites(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onClientShowInvites(ws, req);
           this.sendResponse(id, resp);
           break;
         }
         case 'showChannelFiles': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onShowChannelFiles(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onShowChannelFiles(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -297,13 +297,13 @@ export class ClientConnection {
         }
         case 'getPublicKey': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onGetPublicKeyRequest(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onGetPublicKeyRequest(ws, req);
           this.sendResponse(id, resp);
           break;
         }
         case 'isDirectChannel': {
           const req = respMap[method][0].parse(request);
-          const resp: Response<IServerResponses[typeof method]> = await this.onIsDirectChannel(ws, req);
+          const resp: Response<IServerResponses[typeof method]> = this.onIsDirectChannel(ws, req);
           this.sendResponse(id, resp);
           break;
         }
@@ -321,7 +321,7 @@ export class ClientConnection {
       return failure('Client not logged in');
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(req.channel_id);
 
     if (channelParticipants === undefined) {
       debug('Client sent invalid channel in message send request');
@@ -332,7 +332,7 @@ export class ClientConnection {
       return failure('Insufficient permission to Channel');
     }
 
-    const channel_type = await this.server.db.getChannelType(req.channel_id);
+    const channel_type = this.server.db.getChannelType(req.channel_id);
     if (channel_type === ChannelType.DM) {
       return failure('This is a direct channel');
     }
@@ -343,7 +343,7 @@ export class ClientConnection {
       return failure('Unknown user');
     }
 
-    const channelname = (await this.server.db.getChannelDisplay(req.channel_id)) || 'Unknown';
+    const channelname = this.server.db.getChannelDisplay(req.channel_id) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentUserID !== null &&
@@ -352,7 +352,7 @@ export class ClientConnection {
       ) {
         debug('Notified %o of new message', client.currentUserID);
         client.sendNotification('newMessage', {
-          author: String(await this.server.db.getUsername(this.currentUserID)),
+          author: String(this.server.db.getUsername(this.currentUserID)),
           author_id: Number(this.currentUserID),
           channel_id: req.channel_id,
           channel_name: channelname,
@@ -363,13 +363,13 @@ export class ClientConnection {
     return success(undefined);
   }
 
-  async onClientPreLoginRequest(_ws: IWebSocket, req: PreLoginRequest): Promise<Response<PreLoginResponse>> {
+  onClientPreLoginRequest(_ws: IWebSocket, req: PreLoginRequest): Response<PreLoginResponse> {
     debug('Received pre login request');
     if (this.currentUserID !== null) {
       return failure('Already logged in.');
     }
 
-    const user_id = await this.server.db.getUserByEmail(req.email);
+    const user_id = this.server.db.getUserByEmail(req.email);
 
     if (user_id === undefined) {
       return success({
@@ -377,7 +377,7 @@ export class ClientConnection {
         nonce: getRandomValues(new Uint8Array(16)),
       });
     } else {
-      const salt = await this.server.db.getSalt(user_id);
+      const salt = this.server.db.getSalt(user_id);
       if (!salt) {
         throw 'this should not happen';
       }
@@ -404,12 +404,12 @@ export class ClientConnection {
     if (this.currentUserID !== null) {
       return failure('Already logged in.');
     }
-    const user_id = await this.server.db.getUserByEmail(req.email);
+    const user_id = this.server.db.getUserByEmail(req.email);
 
     if (user_id === undefined) {
       return failure('Unknown user');
     }
-    const publicKey = await this.server.db.getPublicKey(user_id);
+    const publicKey = this.server.db.getPublicKey(user_id);
     if (publicKey === undefined) {
       return failure('Unknown user');
     }
@@ -422,7 +422,7 @@ export class ClientConnection {
       return failure('Authentication failure');
     }
 
-    const privateKey = await this.server.db.getUserPrivateKey(user_id);
+    const privateKey = this.server.db.getUserPrivateKey(user_id);
     if (!privateKey) {
       return failure('This really should not happen');
     }
@@ -453,16 +453,13 @@ export class ClientConnection {
    * The client requests the Users in a certain Channel
    * @param req Request containing a ChannelIdentifier; ie a Possible Name or a Snowflake ID
    */
-  async onClientShowChannelParticipants(
-    _ws: IWebSocket,
-    req: ShowParticipantsRequest,
-  ): Promise<Response<ShowParticipantsResponse>> {
+  onClientShowChannelParticipants(_ws: IWebSocket, req: ShowParticipantsRequest): Response<ShowParticipantsResponse> {
     debug('Received ShowParticipants Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_ids: Set<Snowflake> = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids: Set<Snowflake> = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -470,21 +467,21 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
     // The target channel must exist. The user must also be in the channel
-    const participants = await this.server.db.getChannelParticipants(channel_id);
+    const participants = this.server.db.getChannelParticipants(channel_id);
     if (participants === undefined) {
       return failure('Invalid channel id');
     }
     if (!participants.has(this.currentUserID)) {
       return failure('Did not join channel');
     }
-    const channel_name = (await this.server.db.getChannelDisplay(channel_id))!;
-    const moderators = (await this.server.db.getChannelModerators(channel_id))!;
-    const banned_users = (await this.server.db.getChannelBannedUsers(channel_id))!;
+    const channel_name = this.server.db.getChannelDisplay(channel_id)!;
+    const moderators = this.server.db.getChannelModerators(channel_id)!;
+    const banned_users = this.server.db.getChannelBannedUsers(channel_id)!;
     const members = [];
     for (const id of participants) {
       members.push({
         user_id: id,
-        username: (await this.server.db.getUsername(id))!,
+        username: this.server.db.getUsername(id)!,
         is_moderator: moderators.has(id),
         is_banned: false,
       });
@@ -492,7 +489,7 @@ export class ClientConnection {
     for (const id of banned_users) {
       members.push({
         user_id: id,
-        username: (await this.server.db.getUsername(id))!,
+        username: this.server.db.getUsername(id)!,
         is_moderator: false,
         is_banned: true,
       });
@@ -504,21 +501,21 @@ export class ClientConnection {
    * Return an array of Channel Data of all the Channels the User is currently in
    * The data contains the displayname, the ID, and the amount of Users and Messages
    */
-  async onClientShowChannels(_ws: IWebSocket, _req: ShowChannelsRequest): Promise<Response<ShowChannelsResponse>> {
+  onClientShowChannels(_ws: IWebSocket, _req: ShowChannelsRequest): Response<ShowChannelsResponse> {
     debug('Received ShowChannels Request: %o', _req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
     const data_array = [];
-    if (await this.server.db.userExists(this.currentUserID)) {
-      const channel_ids = (await this.server.db.getPermissions(this.currentUserID))!;
+    if (this.server.db.userExists(this.currentUserID)) {
+      const channel_ids = this.server.db.getPermissions(this.currentUserID)!;
       for (const c_id of channel_ids) {
-        if (await this.server.db.channelExists(c_id)) {
+        if (this.server.db.channelExists(c_id)) {
           const c_data = {
-            name: (await this.server.db.getChannelDisplay(c_id))!,
+            name: this.server.db.getChannelDisplay(c_id)!,
             id: c_id,
-            user_count: (await this.server.db.getChannelUserCount(c_id))!,
-            message_count: (await this.server.db.getChannelMessageCount(c_id))!,
+            user_count: this.server.db.getChannelUserCount(c_id)!,
+            message_count: this.server.db.getChannelMessageCount(c_id)!,
           };
           data_array.push(c_data);
         }
@@ -531,22 +528,22 @@ export class ClientConnection {
    * Return an array of invite Data of all the sent invites to this user
    * The data contains the displayname, the channel ID, the user ID and the user email
    */
-  async onClientShowInvites(_ws: IWebSocket, _req: ShowInvitesRequest): Promise<Response<ShowInvitesResponse>> {
+  onClientShowInvites(_ws: IWebSocket, _req: ShowInvitesRequest): Response<ShowInvitesResponse> {
     debug('Received ShowInvites Request: %o', _req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
     const data_array = [];
-    if (await this.server.db.userExists(this.currentUserID)) {
-      const invites = (await this.server.db.getReceivedInvitesFrom(this.currentUserID))!;
+    if (this.server.db.userExists(this.currentUserID)) {
+      const invites = this.server.db.getReceivedInvitesFrom(this.currentUserID)!;
       const channels = invites[1];
       const inviting_userIDs = invites[0];
       for (let i = 0; i < channels.length; i++) {
         const invite_data = {
-          channel_name: (await this.server.db.getChannelDisplay(channels[i]!))!,
+          channel_name: this.server.db.getChannelDisplay(channels[i]!)!,
           channel_id: channels[i]!,
-          inviting_username: (await this.server.db.getUsername(inviting_userIDs[i]!))!,
-          inviting_email: (await this.server.db.getEmailOfUser(inviting_userIDs[i]!))!,
+          inviting_username: this.server.db.getUsername(inviting_userIDs[i]!)!,
+          inviting_email: this.server.db.getEmailOfUser(inviting_userIDs[i]!)!,
           inviting_userID: inviting_userIDs[i]!,
         };
         data_array.push(invite_data);
@@ -602,42 +599,42 @@ export class ClientConnection {
 
     // Translate the User Input to the corresponding Channel, or {} if no Channel matches
     // WARNING: The channel is not necessarily in their joinedChannels!
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id, true);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id, true);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
       return failure('Multiple channels selected');
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
-    const channelType: ChannelType = (await this.server.db.getChannelType(channel_id))!;
+    const channelType: ChannelType = this.server.db.getChannelType(channel_id)!;
 
     // Email is already in channel
-    if (await this.server.db.hasPermission(this.currentUserID, channel_id)) {
+    if (this.server.db.hasPermission(this.currentUserID, channel_id)) {
       return failure('Already in channel');
     }
 
     // Email is banned
-    if ((await this.server.db.getChannelBannedUsers(channel_id))?.has(this.currentUserID)) {
+    if (this.server.db.getChannelBannedUsers(channel_id)?.has(this.currentUserID)) {
       return failure('You are banned');
     }
 
-    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+    const channelName = this.server.db.getChannelDisplay(channel_id) || 'Unknown';
 
     if (channelType === ChannelType.public) {
       await this.server.db.addUserToChannel(this.currentUserID, channel_id);
 
-      const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+      const channelParticipants = this.server.db.getChannelParticipants(channel_id);
 
       if (channelParticipants === undefined) return failure('UNEXPECTED');
 
-      const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+      const joiningName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
 
       for (const client of Array.from(this.server.connectedClients)) {
         if (
           client.currentUserID !== null &&
           client.currentUserID !== this.currentUserID &&
           channelParticipants.has(client.currentUserID) &&
-          (await this.server.db.getChannelModerators(channel_id))!.has(client.currentUserID)
+          this.server.db.getChannelModerators(channel_id)!.has(client.currentUserID)
         ) {
           debug('Notified %o of new join request', client.currentUserID);
           client.sendNotification('newJoin', {
@@ -650,24 +647,24 @@ export class ClientConnection {
       }
     } else if (channelType === ChannelType.requestOnly) {
       // Email is already in join requests
-      if (await this.server.db.hasJoinRequest(this.currentUserID, channel_id)) {
+      if (this.server.db.hasJoinRequest(this.currentUserID, channel_id)) {
         return failure('Already sent a join request');
       }
       await this.server.db.addUserToJoinRequests(this.currentUserID, channel_id);
       // this.sendResponse(req.id, 'join_request_success', req.channel_id);
 
-      const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+      const channelParticipants = this.server.db.getChannelParticipants(channel_id);
 
       if (channelParticipants === undefined) return failure('UNEXPECTED');
 
-      const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+      const joiningName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
 
       for (const client of Array.from(this.server.connectedClients)) {
         if (
           client.currentUserID !== null &&
           client.currentUserID !== this.currentUserID &&
           channelParticipants.has(client.currentUserID) &&
-          (await this.server.db.getChannelModerators(channel_id))!.has(client.currentUserID)
+          this.server.db.getChannelModerators(channel_id)!.has(client.currentUserID)
         ) {
           debug('Notified %o of new join request', client.currentUserID);
           client.sendNotification('newJoinRequest', {
@@ -696,7 +693,7 @@ export class ClientConnection {
     }
 
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -705,9 +702,9 @@ export class ClientConnection {
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
     // Translate the User Input to the corresponging User
-    const user_ids = await this.SnowflakeFromUserIdentifier(
+    const user_ids = this.SnowflakeFromUserIdentifier(
       req.joining_id,
-      await this.server.db.getChannelJoinRequests(channel_id),
+      this.server.db.getChannelJoinRequests(channel_id),
     );
     if (user_ids.size === 0) {
       return failure('No join requested');
@@ -716,26 +713,26 @@ export class ClientConnection {
     }
     const joining_id: Snowflake = Array.from(user_ids.values())![0]!;
 
-    if (await this.server.db.hasPermission(joining_id, channel_id)) {
+    if (this.server.db.hasPermission(joining_id, channel_id)) {
       return failure('user already in channel');
-    } else if (!(await this.server.db.hasJoinRequest(joining_id, channel_id))) {
+    } else if (!this.server.db.hasJoinRequest(joining_id, channel_id)) {
       return failure('Invalid email');
-    } else if (!(await this.server.db.getChannelModerators(channel_id))!.has(this.currentUserID)) {
+    } else if (!this.server.db.getChannelModerators(channel_id)!.has(this.currentUserID)) {
       return failure('Moderator required');
     } else {
       // Add the user to the channel
       await this.server.db.addUserToChannel(joining_id, channel_id);
       // await this.server.db.setActiveChannel(req.joiningEmail, req.channel_id);
       // this.sendResponse(req.id, 'accept_success');
-      const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
-      const acceptingName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-      const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+      const channelname = this.server.db.getChannelDisplay(channel_id) || 'Unknown';
+      const acceptingName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
+      const channelParticipants = this.server.db.getChannelParticipants(channel_id);
       if (typeof channelParticipants === 'undefined') {
         return failure('Invalid channel id');
       }
 
       // Send response to the joining client and all other clients
-      const joiningName = (await this.server.db.getUsername(joining_id)) || 'Unknown';
+      const joiningName = this.server.db.getUsername(joining_id) || 'Unknown';
       for (const client of Array.from(this.server.connectedClients)) {
         if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
           client.sendNotification('newJoinRequestAccepted', {
@@ -765,7 +762,7 @@ export class ClientConnection {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -774,9 +771,9 @@ export class ClientConnection {
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
     // Translate the User Input to the corresponging User
-    const user_ids = await this.SnowflakeFromUserIdentifier(
+    const user_ids = this.SnowflakeFromUserIdentifier(
       req.joining_id,
-      await this.server.db.getChannelJoinRequests(channel_id),
+      this.server.db.getChannelJoinRequests(channel_id),
     );
     if (user_ids.size === 0) {
       return failure('No join requested');
@@ -785,12 +782,12 @@ export class ClientConnection {
     }
     const joining_id: Snowflake = Array.from(user_ids.values())![0]!;
 
-    if (!(await this.server.db.hasJoinRequest(joining_id, channel_id))) {
+    if (!this.server.db.hasJoinRequest(joining_id, channel_id)) {
       return failure('Invalid email');
-    } else if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
+    } else if (!this.server.db.getChannelModerators(channel_id)?.has(this.currentUserID)) {
       // You need Moderation-permissions to Accept and Reject joinRequests
       return failure('Moderator required');
-    } else if ((await this.server.db.getChannelParticipants(channel_id))?.has(joining_id)) {
+    } else if (this.server.db.getChannelParticipants(channel_id)?.has(joining_id)) {
       return failure('Already in channel');
     }
 
@@ -800,14 +797,14 @@ export class ClientConnection {
 
     // Succesvolle remove
     // this.sendResponse(req.id, 'reject_success');
-    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') {
       return failure('Invalid channel id');
     }
 
-    const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
-    const rejectingName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-    const joiningName = (await this.server.db.getUsername(joining_id)) || 'Unknown';
+    const channelname = this.server.db.getChannelDisplay(channel_id) || 'Unknown';
+    const rejectingName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
+    const joiningName = this.server.db.getUsername(joining_id) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
         client.sendNotification('newJoinRequestRejected', {
@@ -833,7 +830,7 @@ export class ClientConnection {
     }
 
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channelID);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channelID);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -841,21 +838,21 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if (!(await this.server.db.channelExists(channel_id))) return failure('Channel does not exist.');
+    if (!this.server.db.channelExists(channel_id)) return failure('Channel does not exist.');
 
     // Get Receiver ID
-    const userIDs = await this.SnowflakeFromUserIdentifier(req.joining_userID);
+    const userIDs = this.SnowflakeFromUserIdentifier(req.joining_userID);
 
     if (userIDs.size !== 1) return failure('Unable to identify receiver');
 
     const joining_userID = Array.from(userIDs)[0]!;
 
-    if (await this.server.db.existsInvite(this.currentUserID, joining_userID)) return failure('Invite already sent.');
+    if (this.server.db.existsInvite(this.currentUserID, joining_userID)) return failure('Invite already sent.');
 
-    if ((await this.server.db.getChannelParticipants(channel_id))!.has(joining_userID))
+    if (this.server.db.getChannelParticipants(channel_id)!.has(joining_userID))
       return failure('User already in channel!');
 
-    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID))
+    if (!this.server.db.getChannelModerators(channel_id)?.has(this.currentUserID))
       return failure('Sender is not a moderator!');
 
     /*if ((await this.server.db.getChannelType(req.channelID))! === ChannelType.public)
@@ -864,7 +861,7 @@ export class ClientConnection {
     if ((await this.server.db.getChannelType(req.channelID))! === ChannelType.requestOnly)
       return failure('Request-only channels do not support invites!');*/
 
-    if ((await this.server.db.getChannelType(channel_id))! === ChannelType.DM)
+    if (this.server.db.getChannelType(channel_id)! === ChannelType.DM)
       return failure('Direct channels do not support invites!');
 
     if (!(await this.server.db.addInvite(this.currentUserID, joining_userID, channel_id)))
@@ -874,8 +871,8 @@ export class ClientConnection {
       if (client.currentUserID === joining_userID) {
         client.sendNotification('newInvite', {
           channel_id: channel_id,
-          channel_name: (await this.server.db.getChannelDisplay(channel_id))!,
-          senderName: (await this.server.db.getUsername(this.currentUserID))!,
+          channel_name: this.server.db.getChannelDisplay(channel_id)!,
+          senderName: this.server.db.getUsername(this.currentUserID)!,
         });
       }
     }
@@ -893,15 +890,15 @@ export class ClientConnection {
     }
 
     // Get Channel ID
-    const channelIDs = await this.SnowflakeFromChannelIdentifier(req.channelID, true);
+    const channelIDs = this.SnowflakeFromChannelIdentifier(req.channelID, true);
 
     if (channelIDs.size !== 1) return failure('Unable to identify channel');
 
     const channelID = Array.from(channelIDs)[0]!;
 
-    if (!(await this.server.db.channelExists(channelID))) return failure('Channel does not exist.');
+    if (!this.server.db.channelExists(channelID)) return failure('Channel does not exist.');
 
-    const invites = (await this.server.db.getInvitesIn(channelID))!;
+    const invites = this.server.db.getInvitesIn(channelID)!;
     let invite_in_channel = false;
     const inviting_IDs = new Set<Snowflake>();
     for (const invite of invites) {
@@ -919,21 +916,21 @@ export class ClientConnection {
         return failure('Unable to remove invite');
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(channelID);
+    const channelParticipants = this.server.db.getChannelParticipants(channelID);
 
     if (channelParticipants === undefined) return failure('UNEXPECTED');
 
-    const joiningName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    const joiningName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
 
-    const channelName = (await this.server.db.getChannelDisplay(channelID)) || 'Unknown';
-    const channelType = (await this.server.db.getChannelType(channelID))!;
+    const channelName = this.server.db.getChannelDisplay(channelID) || 'Unknown';
+    const channelType = this.server.db.getChannelType(channelID)!;
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentUserID !== null &&
         client.currentUserID !== this.currentUserID &&
         channelParticipants.has(client.currentUserID) &&
-        (await this.server.db.getChannelModerators(channelID))!.has(client.currentUserID)
+        this.server.db.getChannelModerators(channelID)!.has(client.currentUserID)
       ) {
         debug('Notified %o of new join request', client.currentUserID);
         client.sendNotification('newJoin', {
@@ -952,9 +949,9 @@ export class ClientConnection {
    * Helperfunction that returns the last messages
    * Returns an array of messageData for the switchCommand
    */
-  private async returnLastMessages(channelID: Snowflake): Promise<Array<MessageData>> {
+  private returnLastMessages(channelID: Snowflake): Array<MessageData> {
     const K = 10;
-    const messages: Snowflake[] | undefined = await this.server.db.getChannelMessages(channelID, K);
+    const messages: Snowflake[] | undefined = this.server.db.getChannelMessages(channelID, K);
     if (messages === undefined) {
       debug('Failed to get messages from channel with ID %d', channelID);
       return new Array<MessageData>();
@@ -963,28 +960,28 @@ export class ClientConnection {
     const messageArray = new Array<MessageData>();
     for (const i of messages.reverse()) {
       // Text Message
-      if (await this.server.db.isTextMessage(i)) {
-        const sender = await this.server.db.getSender(i);
+      if (this.server.db.isTextMessage(i)) {
+        const sender = this.server.db.getSender(i);
         if (sender === undefined) {
           debug('Fetching of sender failed');
           return new Array<MessageData>();
         }
-        const content = await this.server.db.getContent(i);
+        const content = this.server.db.getContent(i);
         if (content === undefined) {
           debug('Fetching of content failed');
           return new Array<MessageData>();
         }
-        const author: string = (await this.server.db.getUsername(sender)) || 'deleted';
+        const author: string = this.server.db.getUsername(sender) || 'deleted';
         const messageData: MessageData = { id: i, type: 'text', author: author, authorID: sender, message: content };
         messageArray.push(messageData);
         // File Message
-      } else if (await this.server.db.isFileMessage(i)) {
-        const sender = await this.server.db.getSender(i);
+      } else if (this.server.db.isFileMessage(i)) {
+        const sender = this.server.db.getSender(i);
         if (sender === undefined) {
           debug('Fetching of sender failed');
           return new Array<MessageData>();
         }
-        const author: string = (await this.server.db.getUsername(sender)) || 'deleted';
+        const author: string = this.server.db.getUsername(sender) || 'deleted';
         const messageData: MessageData = { id: i, type: 'file', author: author, authorID: sender };
         messageArray.push(messageData);
       } else debug('Invalid message type!');
@@ -1002,25 +999,25 @@ export class ClientConnection {
       return failure('Login required');
     }
 
-    if (!(await this.server.db.hasPermission(this.currentUserID, req.channel_id))) {
+    if (!this.server.db.hasPermission(this.currentUserID, req.channel_id)) {
       return failure('Not in channel');
     }
 
-    const channel_type = await this.server.db.getChannelType(req.channel_id);
+    const channel_type = this.server.db.getChannelType(req.channel_id);
     if (channel_type === undefined) {
       return failure("Channel doesn't exist");
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(req.channel_id);
     if (channelParticipants === undefined) {
       return failure('Channel has no users');
     }
-    const username = await this.server.db.getUsername(this.currentUserID);
+    const username = this.server.db.getUsername(this.currentUserID);
     if (username === undefined) {
       return failure('No username');
     }
 
-    const channelname = await this.server.db.getChannelDisplay(req.channel_id);
+    const channelname = this.server.db.getChannelDisplay(req.channel_id);
     if (channelname === undefined) {
       return failure('No channelname');
     }
@@ -1056,16 +1053,13 @@ export class ClientConnection {
   /**
    * Switch to another active Channel
    */
-  async onClientChannelSwitchRequest(
-    _ws: IWebSocket,
-    req: ChannelSwitchRequest,
-  ): Promise<Response<ChannelSwitchResponse>> {
+  onClientChannelSwitchRequest(_ws: IWebSocket, req: ChannelSwitchRequest): Response<ChannelSwitchResponse> {
     debug('Received ChannelSwitch request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_ids: Set<Snowflake> = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids: Set<Snowflake> = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -1073,28 +1067,28 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if ((await this.server.db.getChannelBannedUsers(channel_id))?.has(this.currentUserID))
+    if (this.server.db.getChannelBannedUsers(channel_id)?.has(this.currentUserID))
       return failure('You are banned from this channel');
-    if (!(await this.server.db.getChannelParticipants(channel_id))?.has(this.currentUserID))
+    if (!this.server.db.getChannelParticipants(channel_id)?.has(this.currentUserID))
       return failure('You are not in this channel');
     if (channel_id === req.current_channel) return failure('Already in channel');
 
-    const channelName: string = (await this.server.db.getChannelDisplay(channel_id))!;
+    const channelName: string = this.server.db.getChannelDisplay(channel_id)!;
 
-    const messageData = await this.returnLastMessages(channel_id);
+    const messageData = this.returnLastMessages(channel_id);
     return success({ channel_id: channel_id, channel_name: channelName, last_messages: messageData });
   }
 
   /**
    * Check if a certain channel still has users in it
    */
-  async onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest): Promise<Response<void>> {
+  onClientChannelAliveRequest(_ws: IWebSocket, req: ChannelAliveRequest): Response<void> {
     debug('Received ChannelAlive Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
 
-    const result = await this.server.db.channelExists(req.channel_id);
+    const result = this.server.db.channelExists(req.channel_id);
     switch (result) {
       case true: {
         return success(undefined);
@@ -1126,7 +1120,7 @@ export class ClientConnection {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or 0n if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -1134,12 +1128,12 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if (!(await this.server.db.isModerator(this.currentUserID, channel_id))) {
+    if (!this.server.db.isModerator(this.currentUserID, channel_id)) {
       return failure('Not a moderator');
     }
-    const user_ids = await this.SnowflakeFromUserIdentifier(
+    const user_ids = this.SnowflakeFromUserIdentifier(
       req.new_moderator_id,
-      await this.server.db.getChannelParticipants(channel_id),
+      this.server.db.getChannelParticipants(channel_id),
     );
     if (user_ids.size === 0) {
       return failure('New moderator not in channel');
@@ -1148,22 +1142,22 @@ export class ClientConnection {
     }
     const new_moderator_id: Snowflake = Array.from(user_ids.values())![0]!;
 
-    if ((await this.server.db.getChannelModerators(channel_id))?.has(new_moderator_id)) {
+    if (this.server.db.getChannelModerators(channel_id)?.has(new_moderator_id)) {
       return failure('Already moderator');
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') {
       return failure('Invalid channel id');
     }
 
-    const username: string = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
+    const username: string = this.server.db.getUsername(this.currentUserID) || 'Unknown';
     if (username === 'Unknown') {
       console.error('ERROR - MakeModeratorRequest had ' + this.currentUserID.toString() + ' executor?!');
     }
 
-    const channelname = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
-    const newModeratorName = (await this.server.db.getUsername(new_moderator_id)) || 'Unknown';
+    const channelname = this.server.db.getChannelDisplay(channel_id) || 'Unknown';
+    const newModeratorName = this.server.db.getUsername(new_moderator_id) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
         client.sendNotification('newModerator', {
@@ -1192,7 +1186,7 @@ export class ClientConnection {
       return failure('Login required');
     }
     // Translate the User Input to the corresponding Channel, or {} if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -1200,13 +1194,13 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
+    if (!this.server.db.getChannelModerators(channel_id)?.has(this.currentUserID)) {
       return failure('Insufficient permission');
     }
 
-    const user_ids = await this.SnowflakeFromUserIdentifier(
+    const user_ids = this.SnowflakeFromUserIdentifier(
       req.user_to_ban,
-      await this.server.db.getChannelParticipants(channel_id),
+      this.server.db.getChannelParticipants(channel_id),
     );
     if (user_ids.size === 0) {
       return failure('user_to_ban not in channel');
@@ -1215,10 +1209,10 @@ export class ClientConnection {
     }
     const user_to_ban: Snowflake = Array.from(user_ids.values())![0]!;
 
-    if (!(await this.server.db.getChannelParticipants(channel_id))?.has(user_to_ban)) {
+    if (!this.server.db.getChannelParticipants(channel_id)?.has(user_to_ban)) {
       return failure('user_to_ban not in channel');
     }
-    if ((await this.server.db.getChannelModerators(channel_id))?.has(user_to_ban)) {
+    if (this.server.db.getChannelModerators(channel_id)?.has(user_to_ban)) {
       return failure('Cannot ban moderator');
     }
 
@@ -1226,12 +1220,12 @@ export class ClientConnection {
     await this.server.db.removeUserFromChannel(user_to_ban, channel_id);
     await this.server.db.addBannedUserToChannel(user_to_ban, channel_id);
 
-    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') return failure('UNEXPECTED');
 
-    const moderatorName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-    const bannedName = (await this.server.db.getUsername(user_to_ban)) || 'Unknown';
-    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
+    const moderatorName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
+    const bannedName = this.server.db.getUsername(user_to_ban) || 'Unknown';
+    const channelName = this.server.db.getChannelDisplay(channel_id) || 'Unknown';
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
@@ -1262,7 +1256,7 @@ export class ClientConnection {
     }
 
     // Translate the User Input to the corresponding Channel, or {} if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -1270,13 +1264,13 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
+    if (!this.server.db.getChannelModerators(channel_id)?.has(this.currentUserID)) {
       return failure('Insufficient permission');
     }
 
-    const user_ids = await this.SnowflakeFromUserIdentifier(
+    const user_ids = this.SnowflakeFromUserIdentifier(
       req.user_to_unban,
-      await this.server.db.getChannelBannedUsers(channel_id),
+      this.server.db.getChannelBannedUsers(channel_id),
     );
     if (user_ids.size === 0) {
       return failure('user_to_unban not in channel');
@@ -1285,18 +1279,18 @@ export class ClientConnection {
     }
     const user_to_unban: Snowflake = Array.from(user_ids.values())![0]!;
 
-    if (!(await this.server.db.getChannelBannedUsers(channel_id))?.has(user_to_unban)) {
+    if (!this.server.db.getChannelBannedUsers(channel_id)?.has(user_to_unban)) {
       return failure('User not banned');
     }
 
     await this.server.db.removeBannedUserFromChannel(user_to_unban, channel_id);
 
-    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') return failure('UNEXPECTED');
 
-    const moderatorName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unkown';
-    const unbannedName = (await this.server.db.getUsername(user_to_unban)) || 'Unkown';
+    const moderatorName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
+    const channelName = this.server.db.getChannelDisplay(channel_id) || 'Unkown';
+    const unbannedName = this.server.db.getUsername(user_to_unban) || 'Unkown';
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
@@ -1324,7 +1318,7 @@ export class ClientConnection {
     }
 
     // Translate the User Input to the corresponding Channel, or {} if no Channel matches
-    const channel_ids = await this.SnowflakeFromChannelIdentifier(req.channel_id);
+    const channel_ids = this.SnowflakeFromChannelIdentifier(req.channel_id);
     if (channel_ids.size === 0) {
       return failure('Invalid channel id');
     } else if (channel_ids.size >= 2) {
@@ -1332,11 +1326,11 @@ export class ClientConnection {
     }
     const channel_id: Snowflake = Array.from(channel_ids.values())![0]!;
 
-    if (!(await this.server.db.getChannelModerators(channel_id))?.has(this.currentUserID)) {
+    if (!this.server.db.getChannelModerators(channel_id)?.has(this.currentUserID)) {
       return failure('Insufficient permission');
     }
 
-    const user_ids = await this.SnowflakeFromUserIdentifier(req.user_id);
+    const user_ids = this.SnowflakeFromUserIdentifier(req.user_id);
     console.log('TODO: onClientRemoveMessagesRequest en SnowflakeFromUserIdentifier');
     // TODO: Een Set van UserIDs van alle gebruikers die ooit een bericht gestuurd hebben in dit kanaal
 
@@ -1347,21 +1341,21 @@ export class ClientConnection {
     }
     const user_id: Snowflake = Array.from(user_ids.values())![0]!;
 
-    if ((await this.server.db.getChannelModerators(channel_id))?.has(user_id)) {
+    if (this.server.db.getChannelModerators(channel_id)?.has(user_id)) {
       return failure('Cannot delete message from moderator');
     }
-    if (!(await this.server.db.userExists(user_id))) {
+    if (!this.server.db.userExists(user_id)) {
       return failure('Unknown user');
     }
 
     await this.server.db.removeMessagesOfUserInChannel(user_id, channel_id);
 
-    const channelParticipants = await this.server.db.getChannelParticipants(channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(channel_id);
     if (typeof channelParticipants === 'undefined') return failure('UNEXPECTED');
 
-    const moderatorName = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-    const channelName = (await this.server.db.getChannelDisplay(channel_id)) || 'Unknown';
-    const removedName = (await this.server.db.getUsername(user_id)) || 'Unknown';
+    const moderatorName = this.server.db.getUsername(this.currentUserID) || 'Unknown';
+    const channelName = this.server.db.getChannelDisplay(channel_id) || 'Unknown';
+    const removedName = this.server.db.getUsername(user_id) || 'Unknown';
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID !== null && channelParticipants.has(client.currentUserID)) {
@@ -1376,13 +1370,13 @@ export class ClientConnection {
     return success(undefined);
   }
 
-  async onClientLookupRequest(_ws: IWebSocket, req: LookupRequest): Promise<Response<LookupMessageResult>> {
+  onClientLookupRequest(_ws: IWebSocket, req: LookupRequest): Response<LookupMessageResult> {
     debug('Received Lookup Request: %o', req);
     if (this.currentUserID === null) {
       return failure('Login required');
     }
 
-    if (!(await this.server.db.hasPermission(this.currentUserID, req.channel_id))) {
+    if (!this.server.db.hasPermission(this.currentUserID, req.channel_id)) {
       return failure('Not in channel');
     }
 
@@ -1399,28 +1393,28 @@ export class ClientConnection {
       search_id = req.around;
     }
     // Get the desired messages
-    const messages = await this.server.db.messageLookup(req.channel_id, req.amount, search_type, search_id);
+    const messages = this.server.db.messageLookup(req.channel_id, req.amount, search_type, search_id);
 
     if (messages === undefined) return failure('fetching of messages failed');
     const looked_up_message: LookupMessageResult = [];
     // Get information of each message
     for (const msg of messages) {
-      const sender = await this.server.db.getSender(msg);
+      const sender = this.server.db.getSender(msg);
       if (sender === undefined) return failure('Fetching of sender failed');
-      const nick = await this.server.db.getUsername(sender);
+      const nick = this.server.db.getUsername(sender);
       if (typeof nick === 'undefined') {
         throw 'this should not happen!';
       }
 
-      const channelID = await this.server.db.getChannelOfMessage(msg);
+      const channelID = this.server.db.getChannelOfMessage(msg);
       if (channelID === undefined) return failure('Fetching of channel failed');
 
-      const date = await this.server.db.getTimestamp(msg);
+      const date = this.server.db.getTimestamp(msg);
       if (date === undefined) return failure('Fetching of date failed');
 
       // For text messages
-      if (await this.server.db.isTextMessage(msg)) {
-        const text = await this.server.db.getContent(msg);
+      if (this.server.db.isTextMessage(msg)) {
+        const text = this.server.db.getContent(msg);
         if (text === undefined) return failure('Fetching of content failed');
 
         const pmsg: ProtoTextMessage = {
@@ -1435,8 +1429,8 @@ export class ClientConnection {
         looked_up_message.push(pmsg);
       }
       // For file messages
-      else if (await this.server.db.isFileMessage(msg)) {
-        const path = await this.server.db.getFilepath(msg);
+      else if (this.server.db.isFileMessage(msg)) {
+        const path = this.server.db.getFilepath(msg);
         if (path === undefined) return failure('Fetching of path failed');
 
         const pmsg: ProtoFileMessage = {
@@ -1451,16 +1445,16 @@ export class ClientConnection {
         looked_up_message.push(pmsg);
       }
       // For direct messages
-      else if (await this.server.db.isDirectMessage(msg)) {
-        const salt = await this.server.db.getSaltOfDirectMessage(msg);
+      else if (this.server.db.isDirectMessage(msg)) {
+        const salt = this.server.db.getSaltOfDirectMessage(msg);
         if (salt === undefined) return failure('Fetching of salt failed');
-        const ciphertext = await this.server.db.getCipherTextOfDirectMessage(msg);
+        const ciphertext = this.server.db.getCipherTextOfDirectMessage(msg);
         if (ciphertext === undefined) return failure('Fetching of cipher text failed');
-        const nonce = await this.server.db.getNonceOfDirectMessage(msg);
+        const nonce = this.server.db.getNonceOfDirectMessage(msg);
         if (nonce === undefined) return failure('Fetching of nonce failed');
         const content = { salt, ciphertext, nonce };
 
-        const channel_participants = await this.server.db.getChannelParticipants(channelID);
+        const channel_participants = this.server.db.getChannelParticipants(channelID);
         if (channel_participants === undefined) {
           return failure('Fetching of channel participants failed');
         }
@@ -1471,7 +1465,7 @@ export class ClientConnection {
           }
         }
 
-        const public_key = await this.server.db.getEncryptionPublicKey(user_id);
+        const public_key = this.server.db.getEncryptionPublicKey(user_id);
         if (public_key === undefined) return failure('Fetching of public key failed');
 
         const pmsg: ProtoDirectMessage = {
@@ -1503,7 +1497,7 @@ export class ClientConnection {
       return failure('Already logged in');
     }
     try {
-      const userExists = (await this.server.db.getUserByEmail(req.email)) !== undefined;
+      const userExists = this.server.db.getUserByEmail(req.email) !== undefined;
       if (userExists) {
         return failure('Email already registered');
       }
@@ -1543,7 +1537,7 @@ export class ClientConnection {
 
     const currentChannel = req.channel_id; //await this.server.db.getActiveChannel(req.email);
 
-    if (!(await this.server.db.hasPermission(this.currentUserID, req.channel_id))) {
+    if (!this.server.db.hasPermission(this.currentUserID, req.channel_id)) {
       return failure('Not in channel');
     }
 
@@ -1559,13 +1553,13 @@ export class ClientConnection {
       return failure('Channel does not exist');
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(currentChannel);
+    const channelParticipants = this.server.db.getChannelParticipants(currentChannel);
     if (typeof channelParticipants === 'undefined') {
       return failure('Channel does not exist');
     }
 
-    const username = (await this.server.db.getUsername(this.currentUserID)) || 'Unknown';
-    const channelname = (await this.server.db.getChannelDisplay(currentChannel)) || 'Unknown';
+    const username = this.server.db.getUsername(this.currentUserID) || 'Unknown';
+    const channelname = this.server.db.getChannelDisplay(currentChannel) || 'Unknown';
     for (const client of Array.from(this.server.connectedClients)) {
       if (
         client.currentUserID !== null &&
@@ -1591,15 +1585,15 @@ export class ClientConnection {
       return failure('Login required');
     }
     // debug('Received ask file request: %o', req);
-    const fileAsMessage = await this.server.db.isFileMessage(req.message_id);
+    const fileAsMessage = this.server.db.isFileMessage(req.message_id);
     if (!fileAsMessage) {
       return failure('File does not exist');
     }
     // const fileChannelNr = fileAsMessage._channelID;
     // const userChannelId = req.channel_id; //await this.server.db.getActiveChannel(req.email); // wat als active channel null is? kan dan niet vergeleken worden
-    const channel = await this.server.db.getChannelOfMessage(req.message_id);
+    const channel = this.server.db.getChannelOfMessage(req.message_id);
     if (channel === undefined) return failure('Fetching of channel failed');
-    if (!(await this.server.db.hasPermission(this.currentUserID, channel))) {
+    if (!this.server.db.hasPermission(this.currentUserID, channel)) {
       return failure('No permission');
     }
     const message = await this.server.db.getFileFromDatabase(req.message_id);
@@ -1632,7 +1626,7 @@ export class ClientConnection {
       return failure('Users do not match');
     }
 
-    if (!(await this.server.db.userExists(req.id))) {
+    if (!this.server.db.userExists(req.id)) {
       return failure('Unknown user');
     }
 
@@ -1644,13 +1638,13 @@ export class ClientConnection {
     return success(undefined);
   }
 
-  async onShowChannelFiles(_ws: IWebSocket, req: ShowChannelFilesRequest): Promise<Response<ShowChannelFilesResponse>> {
+  onShowChannelFiles(_ws: IWebSocket, req: ShowChannelFilesRequest): Response<ShowChannelFilesResponse> {
     debug('Received showChannelFiles Request: %o', req);
 
     if (req.channel_id === null || undefined) {
       return failure('Not in a Channel');
     }
-    const channelFiles = await this.server.db.getChannelFileMessages(req.channel_id);
+    const channelFiles = this.server.db.getChannelFileMessages(req.channel_id);
 
     if (channelFiles === undefined) {
       return failure('no files');
@@ -1681,30 +1675,30 @@ export class ClientConnection {
       return failure('Login required');
     }
 
-    const joining_ids = await this.SnowflakeFromUserIdentifier(req.joining_id);
+    const joining_ids = this.SnowflakeFromUserIdentifier(req.joining_id);
     if (joining_ids.size !== 1) {
       return failure('Invalid joining ID');
     }
     const joining_id = Array.from(joining_ids.values())![0]!;
-    const joining_username = await this.server.db.getUsername(joining_id);
+    const joining_username = this.server.db.getUsername(joining_id);
 
-    const inviting_ids = await this.SnowflakeFromUserIdentifier(req.inviting_id);
+    const inviting_ids = this.SnowflakeFromUserIdentifier(req.inviting_id);
     if (inviting_ids.size !== 1) {
       return failure('Invalid inviting ID');
     }
     const inviting_id = Array.from(inviting_ids.values())![0]!;
-    const inviting_username = await this.server.db.getUsername(inviting_id);
-    const inviting_email = (await this.server.db.getEmailOfUser(inviting_id))!;
+    const inviting_username = this.server.db.getUsername(inviting_id);
+    const inviting_email = this.server.db.getEmailOfUser(inviting_id)!;
 
     if (inviting_id === joining_id) {
       return failure('Cannot create a DM with yourself');
     }
 
-    if (await this.server.db.existsDirectChannel(inviting_id, joining_id)) {
+    if (this.server.db.existsDirectChannel(inviting_id, joining_id)) {
       return failure('Email already in DM');
     }
 
-    if (await this.server.db.existsDMInvite(inviting_id, joining_id)) {
+    if (this.server.db.existsDMInvite(inviting_id, joining_id)) {
       return failure('Invite to DM already exists');
     }
     if (inviting_username === undefined || joining_username === undefined) {
@@ -1749,14 +1743,14 @@ export class ClientConnection {
 
     if (
       req.inviting_id === this.currentUserID ||
-      req.inviting_id === (await this.server.db.getEmailOfUser(this.currentUserID))
+      req.inviting_id === this.server.db.getEmailOfUser(this.currentUserID)
     ) {
       return failure('Joining DM of yourself');
     }
 
-    const inviting_userIDs = await this.SnowflakeFromUserIdentifier(
+    const inviting_userIDs = this.SnowflakeFromUserIdentifier(
       req.inviting_id,
-      new Set((await this.server.db.getReceivedInvitesFrom(this.currentUserID))![0]),
+      new Set(this.server.db.getReceivedInvitesFrom(this.currentUserID)![0]),
     );
     if (inviting_userIDs.size !== 1) {
       return failure('Invalid user identifier');
@@ -1765,22 +1759,22 @@ export class ClientConnection {
 
     if (inviting_userID === undefined) return failure('Fetching of user failed');
 
-    if (!(await this.server.db.existsDMInvite(inviting_userID, this.currentUserID))) {
+    if (!this.server.db.existsDMInvite(inviting_userID, this.currentUserID)) {
       return failure('No DM request to accept');
     }
-    const channel_id = await this.server.db.getDirectChannelFromInvite(inviting_userID, this.currentUserID);
+    const channel_id = this.server.db.getDirectChannelFromInvite(inviting_userID, this.currentUserID);
     if (channel_id === undefined) return failure('Fetching of channel failed');
 
     await this.server.db.deleteInvite(inviting_userID, this.currentUserID, channel_id);
     await this.server.db.addUserToChannel(this.currentUserID, channel_id);
     await this.server.db.addModeratorToChannel(this.currentUserID, channel_id); //Every member of a direct channel is a moderator
-    const displayname = await this.server.db.getChannelDisplay(channel_id);
+    const displayname = this.server.db.getChannelDisplay(channel_id);
     if (displayname === undefined) {
       return failure('No channel name');
     }
 
-    const joining_username = (await this.server.db.getUsername(this.currentUserID))!;
-    const joining_email = (await this.server.db.getEmailOfUser(this.currentUserID))!;
+    const joining_username = this.server.db.getUsername(this.currentUserID)!;
+    const joining_email = this.server.db.getEmailOfUser(this.currentUserID)!;
 
     for (const client of Array.from(this.server.connectedClients)) {
       if (client.currentUserID === inviting_userID) {
@@ -1821,7 +1815,7 @@ export class ClientConnection {
 
   async verifyLeaveAdminTransfer(channelID: Snowflake) {
     if (this.currentUserID === null) return;
-    const moderators = await this.server.db.getChannelModerators(channelID);
+    const moderators = this.server.db.getChannelModerators(channelID);
     if (moderators === undefined) return;
     if (!moderators.has(this.currentUserID) && moderators.size > 1) return;
 
@@ -1836,11 +1830,11 @@ export class ClientConnection {
   async verifyDeleteAdminTransfer() {
     if (this.currentUserID === null) return;
 
-    const channelIDs = await this.server.db.getChannelsOf(this.currentUserID);
+    const channelIDs = this.server.db.getChannelsOf(this.currentUserID);
     if (channelIDs === undefined) return;
 
     for (const i of channelIDs) {
-      const moderators = await this.server.db.getChannelModerators(i);
+      const moderators = this.server.db.getChannelModerators(i);
       if (moderators === undefined) return;
       if (moderators.has(this.currentUserID) && moderators.size === 1) await this.transferAdmin(i);
     }
@@ -1849,18 +1843,18 @@ export class ClientConnection {
   async transferAdmin(channelID: Snowflake) {
     if (this.currentUserID === null) return;
 
-    const participants = await this.server.db.getChannelParticipants(channelID);
+    const participants = this.server.db.getChannelParticipants(channelID);
     if (participants === undefined || participants.size <= 1) return;
 
     // If No Messages Sent, Everyone Becomes Admin
-    const messages = await this.server.db.getChannelMessages(channelID);
+    const messages = this.server.db.getChannelMessages(channelID);
     if (messages === undefined) {
       for (const i of participants) await this.server.db.addModeratorToChannel(i, channelID);
     } else {
       for (const i of messages.reverse()) {
-        const sender = await this.server.db.getSender(i);
+        const sender = this.server.db.getSender(i);
         if (sender === undefined) return;
-        if ((await this.server.db.getSender(i)) !== this.currentUserID && participants.has(sender)) {
+        if (this.server.db.getSender(i) !== this.currentUserID && participants.has(sender)) {
           await this.server.db.addModeratorToChannel(sender, channelID);
           return;
         }
@@ -1878,10 +1872,7 @@ export class ClientConnection {
    * @returns A set of matching Channels
    * @author Tom
    */
-  private async SnowflakeFromChannelIdentifier(
-    identifier: ChannelIdentifier,
-    global: boolean = false,
-  ): Promise<Set<Snowflake>> {
+  private SnowflakeFromChannelIdentifier(identifier: ChannelIdentifier, global: boolean = false): Set<Snowflake> {
     if (this.currentUserID === null) return new Set<Snowflake>();
     // Try to cast it as BigInt, and if it failed, assume a String was given
     let snowflakeID: Snowflake = 0n;
@@ -1894,8 +1885,8 @@ export class ClientConnection {
       // If the cast was SUCCESSfull, The channelID should exist,
       // and the User should have permission to this Channel (or GLOBAL)
       snowflakeID !== 0n &&
-      (await this.server.db.channelExists(snowflakeID)) &&
-      ((await this.server.db.hasPermission(this.currentUserID, snowflakeID)) || global)
+      this.server.db.channelExists(snowflakeID) &&
+      (this.server.db.hasPermission(this.currentUserID, snowflakeID) || global)
     ) {
       return new Set([snowflakeID]);
     } else {
@@ -1903,12 +1894,12 @@ export class ClientConnection {
       // Search for a matching ChannelDisplayname in the Joined Channels of the User
       // or if GLOBAL, check through every possible ChannelDisplayname
       const possibleChannelIDs = global
-        ? await this.server.db.getAllChannels()
-        : (await this.server.db.getPermissions(this.currentUserID))!;
+        ? this.server.db.getAllChannels()
+        : this.server.db.getPermissions(this.currentUserID)!;
       if (possibleChannelIDs === undefined) return new Set<Snowflake>();
       const matchingChannels: Set<Snowflake> = new Set();
       for (const channelID of possibleChannelIDs) {
-        if (identifier === (await this.server.db.getChannelDisplay(channelID))) {
+        if (identifier === this.server.db.getChannelDisplay(channelID)) {
           matchingChannels.add(channelID);
         }
       }
@@ -1923,10 +1914,7 @@ export class ClientConnection {
    * @returns A set of matching Users
    * @author Tom
    */
-  private async SnowflakeFromUserIdentifier(
-    identifier: UserIdentifier,
-    in_channel?: Set<Snowflake>,
-  ): Promise<Set<Snowflake>> {
+  private SnowflakeFromUserIdentifier(identifier: UserIdentifier, in_channel?: Set<Snowflake>): Set<Snowflake> {
     let snowflakeID: Snowflake = 0n;
     // We first try to cast it as a Snowflake
     // If the cast succeeds, and the User with that ID exists, We got'm
@@ -1937,7 +1925,7 @@ export class ClientConnection {
     }
     if (
       snowflakeID !== 0n &&
-      (await this.server.db.userExists(snowflakeID)) &&
+      this.server.db.userExists(snowflakeID) &&
       (in_channel === undefined || in_channel.has(snowflakeID))
     ) {
       return new Set([snowflakeID]);
@@ -1947,7 +1935,7 @@ export class ClientConnection {
     // A valid Email should contain an @
     // Emails are UNIQUE
     if (mailorname.includes('@')) {
-      const user = await this.server.db.getUserByEmail(mailorname);
+      const user = this.server.db.getUserByEmail(mailorname);
       if (user === undefined) return new Set<Snowflake>();
       snowflakeID = user;
       if (snowflakeID !== 0n && (in_channel === undefined || in_channel.has(snowflakeID))) {
@@ -1961,7 +1949,7 @@ export class ClientConnection {
     } else {
       const matchingUsers = new Set<Snowflake>();
       for (const userID of in_channel) {
-        if ((await this.server.db.getUsername(userID)) === mailorname) {
+        if (this.server.db.getUsername(userID) === mailorname) {
           matchingUsers.add(userID);
         }
       }
@@ -1982,7 +1970,7 @@ export class ClientConnection {
       return failure('Client not logged in');
     }
 
-    const channelParticipants = await this.server.db.getChannelParticipants(req.channel_id);
+    const channelParticipants = this.server.db.getChannelParticipants(req.channel_id);
 
     if (channelParticipants === undefined) {
       debug('Client sent invalid channel in message send request');
@@ -1993,7 +1981,7 @@ export class ClientConnection {
       return failure('Insufficient permission to Channel');
     }
 
-    const channel_type = await this.server.db.getChannelType(req.channel_id);
+    const channel_type = this.server.db.getChannelType(req.channel_id);
     if (channel_type !== ChannelType.DM) {
       return failure('This channel is not a direct channel');
     }
@@ -2016,11 +2004,11 @@ export class ClientConnection {
       return failure('Unknown user');
     }
 
-    const channel_name = await this.server.db.getChannelDisplay(req.channel_id);
+    const channel_name = this.server.db.getChannelDisplay(req.channel_id);
     if (channel_name === undefined) {
       return failure('No channel name');
     }
-    const user_name = await this.server.db.getUsername(this.currentUserID);
+    const user_name = this.server.db.getUsername(this.currentUserID);
     if (user_name === undefined) {
       return failure('No user name');
     }
@@ -2030,7 +2018,7 @@ export class ClientConnection {
       if (channel_participant !== this.currentUserID) other_userID = channel_participant;
     }
 
-    const public_key = await this.server.db.getEncryptionPublicKey(this.currentUserID);
+    const public_key = this.server.db.getEncryptionPublicKey(this.currentUserID);
     if (public_key === undefined) {
       return failure('Unknown user');
     }
@@ -2055,11 +2043,11 @@ export class ClientConnection {
     return success({ message_id: msg_id });
   }
 
-  async onGetPublicKeyRequest(_ws: IWebSocket, req: GetPublicKeyRequest): Promise<Response<GetPublicKeyResult>> {
+  onGetPublicKeyRequest(_ws: IWebSocket, req: GetPublicKeyRequest): Response<GetPublicKeyResult> {
     if (this.currentUserID === null) {
       return failure('Login required');
     }
-    const channel_participants = await this.server.db.getChannelParticipants(req.channel_id);
+    const channel_participants = this.server.db.getChannelParticipants(req.channel_id);
     if (channel_participants === undefined) {
       return failure("Channel doesn't exist");
     }
@@ -2076,7 +2064,7 @@ export class ClientConnection {
       }
     }
 
-    const key = await this.server.db.getEncryptionPublicKey(user_id);
+    const key = this.server.db.getEncryptionPublicKey(user_id);
     if (key) {
       return success({ key: key });
     } else {
@@ -2084,11 +2072,11 @@ export class ClientConnection {
     }
   }
 
-  async onIsDirectChannel(_ws: IWebSocket, req: isDirectChannelRequest): Promise<Response<isDirectChannelResponse>> {
+  onIsDirectChannel(_ws: IWebSocket, req: isDirectChannelRequest): Response<isDirectChannelResponse> {
     if (this.currentUserID === null) {
       return failure('Login required');
     }
-    if ((await this.server.db.getChannelType(req.channel_id)) !== ChannelType.DM) {
+    if (this.server.db.getChannelType(req.channel_id) !== ChannelType.DM) {
       const resp = { isDirectChannel: false };
       return success(resp);
     } else {

@@ -19,6 +19,7 @@ if (args.indexOf('--localtunnel') > -1) {
 }
 
 const database = new ServerState('assets/database');
+await database.initialize();
 // database.setFolderPath('assets/database/database.json');
 await database.tick();
 
