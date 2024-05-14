@@ -7,6 +7,7 @@ import type {
   TableField,
   UserField,
   TextMessageField,
+  DirectMessageField,
   FileMessageField,
   UserInChannelField,
   BannedField,
@@ -18,6 +19,7 @@ import type {
   ReversableTableField,
   EntryFields,
   UserIDToEmailField,
+  InviteField,
 } from './database-proto.mjs';
 
 import { decode, encode } from 'cborg';
@@ -35,6 +37,7 @@ export class Database {
     this.#tables.set('users', new Table<UserField>('users'));
     this.#tables.set('channels', new Table<ChannelField>('channels'));
     this.#tables.set('textMessages', new Table<TextMessageField>('textMessages'));
+    this.#tables.set('directMessages', new Table<DirectMessageField>('directMessages'));
     this.#tables.set('fileMessages', new Table<FileMessageField>('fileMessages'));
     this.#tables.set('userInChannels', new Table<UserInChannelField>('userInChannels'));
     this.#tables.set('joinRequests', new Table<JoinRequestField>('joinRequests'));
@@ -42,12 +45,15 @@ export class Database {
     this.#tables.set('messagesSentIn', new Table<MessageSentInField>('messagesSentIn'));
     this.#tables.set('messagesSentBy', new Table<MessageSentByField>('messagesSentBy'));
     this.#tables.set('userIDToEmail', new Table<UserIDToEmailField>('userIDToEmail'));
+    this.#tables.set('invites', new Table<InviteField>('invites'));
     this.#reversedTables.set('reversedUserInChannels', new Table<UserInChannelField>('reversedUserInChannels'));
     this.#reversedTables.set('reversedJoinRequests', new Table<JoinRequestField>('reversedJoinRequests'));
     this.#reversedTables.set('reversedBans', new Table<BannedField>('reversedBans'));
     this.#reversedTables.set('reversedMessagesSentIn', new Table<MessageSentInField>('reversedMessagesSentIn'));
     this.#reversedTables.set('reversedMessagesSentBy', new Table<MessageSentByField>('reversedMessagesSentBy'));
     this.#reversedTables.set('reversedUserIDToEmail', new Table<UserIDToEmailField>('reversedUserIDToEmail'));
+    this.#reversedTables.set('reversedInvitesOnJoining', new Table<InviteField>('reversedInvitesOnJoining'));
+    this.#reversedTables.set('reversedInvitesOnChannel', new Table<InviteField>('reversedInvitesOnChannel'));
   }
 
   /**
@@ -97,6 +103,21 @@ export class Database {
       values.set('timestamp', i.timestamp);
 
       table.insert(i.messageID, new Entry<TextMessageField>(values));
+    }
+
+    // Direct Messages
+    table = this.getTable('directMessages');
+
+    for (const i of parsed.data.directMessages) {
+      const values = new Map<DirectMessageField, ValueType>();
+
+      values.set('messageID', i.messageID);
+      values.set('salt', i.salt);
+      values.set('ciphertext', i.ciphertext);
+      values.set('nonce', i.nonce);
+      values.set('timestamp', i.timestamp);
+
+      table.insert(i.messageID, new Entry<DirectMessageField>(values));
     }
 
     // File Messages
@@ -183,6 +204,19 @@ export class Database {
       values.set('email', i.email);
 
       table.insert(i.userID, new Entry<UserIDToEmailField>(values));
+    }
+
+    // Invites
+    table = this.getTable('invites');
+
+    for (const i of parsed.data.invites) {
+      const values = new Map<InviteField, ValueType>();
+
+      values.set('joining_userID', i.joining_userID);
+      values.set('inviting_userID', i.inviting_userID);
+      values.set('channelID', i.channelID);
+
+      table.insert(i.inviting_userID, new Entry<InviteField>(values));
     }
 
     // Channels
@@ -277,6 +311,34 @@ export class Database {
       table.insert(i.email, new Entry<UserIDToEmailField>(values));
     }
 
+    // Invites on joining
+    table = new Table<InviteField>('reversedInvitesOnJoining', this.#path);
+    this.#reversedTables.set('reversedInvitesOnJoining', table);
+
+    for (const i of parsed.data.invites) {
+      const values = new Map<InviteField, ValueType>();
+
+      values.set('joining_userID', i.joining_userID);
+      values.set('inviting_userID', i.inviting_userID);
+      values.set('channelID', i.channelID);
+
+      table.insert(i.joining_userID, new Entry<InviteField>(values));
+    }
+
+    // Invites on channel
+    table = new Table<InviteField>('reversedInvitesOnChannel', this.#path);
+    this.#reversedTables.set('reversedInvitesOnChannel', table);
+
+    for (const i of parsed.data.invites) {
+      const values = new Map<InviteField, ValueType>();
+
+      values.set('joining_userID', i.joining_userID);
+      values.set('inviting_userID', i.inviting_userID);
+      values.set('channelID', i.channelID);
+
+      table.insert(i.channelID, new Entry<InviteField>(values));
+    }
+
     return true;
   }
 
@@ -313,6 +375,7 @@ export class Database {
     this.#tables.set('users', new Table<UserField>('users'));
     this.#tables.set('channels', new Table<ChannelField>('channels'));
     this.#tables.set('textMessages', new Table<TextMessageField>('textMessages'));
+    this.#tables.set('directMessages', new Table<DirectMessageField>('directMessages'));
     this.#tables.set('fileMessages', new Table<FileMessageField>('fileMessages'));
     this.#tables.set('userInChannels', new Table<UserInChannelField>('userInChannels'));
     this.#tables.set('joinRequests', new Table<JoinRequestField>('joinRequests'));
@@ -320,12 +383,15 @@ export class Database {
     this.#tables.set('messagesSentIn', new Table<MessageSentInField>('messagesSentIn'));
     this.#tables.set('messagesSentBy', new Table<MessageSentByField>('messagesSentBy'));
     this.#tables.set('userIDToEmail', new Table<UserIDToEmailField>('userIDToEmail'));
+    this.#tables.set('invites', new Table<InviteField>('invites'));
     this.#reversedTables.set('reversedUserInChannels', new Table<UserInChannelField>('reversedUserInChannels'));
     this.#reversedTables.set('reversedJoinRequests', new Table<JoinRequestField>('reversedJoinRequests'));
     this.#reversedTables.set('reversedBans', new Table<BannedField>('reversedBans'));
     this.#reversedTables.set('reversedMessagesSentIn', new Table<MessageSentInField>('reversedMessagesSentIn'));
     this.#reversedTables.set('reversedMessagesSentBy', new Table<MessageSentByField>('reversedMessagesSentBy'));
     this.#reversedTables.set('reversedUserIDToEmail', new Table<UserIDToEmailField>('reversedUserIDToEmail'));
+    this.#reversedTables.set('reversedInvitesOnJoining', new Table<InviteField>('reversedInvitesOnJoining'));
+    this.#reversedTables.set('reversedInvitesOnChannel', new Table<InviteField>('reversedInvitesOnChannel'));
     // Write Table To File
     await this.commit();
   }

@@ -3,7 +3,7 @@ import { doCompression, doDecompression } from '../compression/Huffcompression-u
 import { fileToString } from '../file-tools/read-file.mjs';
 import { findClosestCommand } from '../ui-tools/tab-completion.mjs';
 import { basename } from 'node:path';
-import type { Snowflake } from '../protocol/common.mjs';
+import { Snowflake } from '../protocol/common.mjs';
 import type { ChannelIdentifier } from '../protocol/proto.mjs';
 import { writeToNewFile } from '../file-tools/write-file.mjs';
 import { readFile } from 'node:fs/promises';
@@ -13,9 +13,11 @@ import {
   printServerResponse,
   createChannelsOverview,
   createParticipantsOverview,
+  createInvitesOverview,
 } from '../ui-tools/visualization.mjs';
 import type { ServerConnection } from './server-connection.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
+import { decryptMessage } from '../lib/encryption.mjs';
 
 //const mutedChannels: Set<bigint> = new Set<bigint>();
 //const mutedUsers: Set<number> = new Set<number>();
@@ -152,6 +154,94 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
         break;
       }
 
+      case '/createdm': {
+        if (user_input.length !== 2) {
+          printServerResponse('> Failed to create a DM. Please enter an email with whom you want to chat');
+        } else {
+          const user_identifier: string = user_input[1]!;
+
+          const resp = await conn.createDirectChannel(user_identifier);
+          if (resp.status === 'success') {
+            printServerResponse('> DM request was sent. Wait for a reaction before chatting');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Invalid joining ID') {
+              printServerResponse('> Failed to send DM request, please use a valid user email');
+            } else if (resp.pretty_error === 'Invite to DM already exists') {
+              printServerResponse('> Failed to send DM request. You already sent a DM request to this user');
+            } else if (resp.pretty_error === 'Email already in DM') {
+              printServerResponse('> Failed to send DM request. You already have a DM with this user');
+            } else if (resp.pretty_error === 'Cannot create a DM with yourself') {
+              printServerResponse("> Failed to send DM request. You cant't create a DM with yourself");
+            } else {
+              printServerResponse('> Failed to send DM');
+            }
+          }
+        }
+        break;
+      }
+
+      case '/joindm': {
+        if (user_input.length !== 2) {
+          printServerResponse('> Failed to create a DM. Please enter an email that sent you a DM request');
+        } else {
+          const user_identifier: string = user_input[1]!;
+
+          const resp = await conn.joinDirectChannel(user_identifier);
+          if (resp.status === 'success') {
+            printServerResponse('> DM request was succesfully accepted');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'Invalid user identifier') {
+              printServerResponse('> Failed to accept DM request, please use an email that sent you a DM request');
+            } else if (resp.pretty_error === 'No DM request to accept') {
+              printServerResponse("> Failed to accept DM request. This user didn't send a DM request");
+            } else if (resp.pretty_error === 'Joining DM of yourself') {
+              printServerResponse("> Failed to accept DM request. You can't make a DM for yourself");
+            } else {
+              printServerResponse('> Failed to accept DM');
+            }
+          }
+        }
+        break;
+      }
+
+      case '/invite': {
+        if (user_input.length !== 2) {
+          printServerResponse('> Failed to invite user. Please supply a user.');
+        } else {
+          const receiverIdentifier: string = user_input[1]!;
+
+          const resp = await conn.invite(receiverIdentifier);
+
+          if (resp.status === 'success') {
+            printServerResponse('> Invited ' + user_input[1] + '!');
+          } else if (resp.status === 'failed') {
+            if (resp.pretty_error === 'no current user') printServerResponse('> No current user!');
+            else if (resp.pretty_error === 'no channel')
+              printServerResponse('> No active channel! Please join a channel before executing this command.');
+            else printServerResponse('> ' + resp.pretty_error);
+          }
+        }
+        break;
+      }
+
+      case '/acceptinvite': {
+        if (user_input.length !== 2) {
+          printServerResponse('> Failed to accept invite. Please supply the channel name or id of the invite.');
+        } else {
+          const channelIdentifier: ChannelIdentifier = user_input[1]!;
+
+          const resp = await conn.acceptInvite(channelIdentifier);
+
+          if (resp.status === 'success') {
+            printServerResponse('> Invite accepted!');
+          } else if (resp.status === 'failed') {
+            printServerResponse('> ' + resp.pretty_error);
+          }
+        }
+
+        break;
+      }
+
       case '/join': {
         // The User requests to join a Channel they are not a part of
         // Else, try for Channel Name or Channel Snowflake using ChannelIdentifier
@@ -180,7 +270,9 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
             } else if (resp.pretty_error === 'Already sent a join request') {
               printServerResponse('> You already sent a join request to this channel');
             } else if (resp.pretty_error === 'You are banned') {
-              printServerResponse('> Failed to send join request, you have been banned from this channel');
+              printServerResponse('> Failed to send join request. You have been banned from this channel');
+            } else if (resp.pretty_error === 'This server can only be joined by being invited') {
+              printServerResponse('> Failed to send join request. You need to receive an invite for this channel');
             } else {
               printServerResponse('> Failed to send join request');
             }
@@ -502,6 +594,40 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
         break;
       }
 
+      case '/showinvites': {
+        // The User requests their joined Channels
+        // Request the Channel Info from their Channels
+        // Format this Info, or if None, tell they can Join a Channel
+        const resp = await conn.showInvites();
+        if (resp.status !== 'success') {
+          if (resp.status === 'failed' && resp.pretty_error === 'Login required') {
+            printServerResponse(
+              '> Failed to fetch invite list. Please use the command /login or /signup to create an account',
+            );
+          } else {
+            printServerResponse('> Failed to show invites');
+          }
+        } else {
+          if (resp.response.invites.length === 0) {
+            printServerResponse("> You don't currently have pending invites");
+          } else {
+            const data_array = new Array<[string, Snowflake, string, string, Snowflake]>();
+            for (const item of resp.response.invites) {
+              const data: [string, Snowflake, string, string, Snowflake] = [
+                item.channel_name,
+                item.channel_id,
+                item.inviting_username,
+                item.inviting_email,
+                item.inviting_userID,
+              ];
+              data_array.push(data);
+            }
+            createInvitesOverview(data_array);
+          }
+        }
+        break;
+      }
+
       case '/lookup': {
         const datum = user_input[1] || undefined;
         if (typeof datum === 'undefined') {
@@ -527,6 +653,20 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
                 case 'FileMessage':
                   printServerResponse(
                     `File from ${msg.senderNick} at ${new Date(msg.sendAtUtcTimestamp).toString()} with id: ${msg.id}`,
+                  );
+                  break;
+                case 'DirectMessage':
+                  try {
+                    decryptMessage(conn.getPrivateKey() as Uint8Array, msg.public_key, msg.message);
+                  } catch (e) {
+                    printServerResponse('Decryption failed');
+                  }
+                  printServerResponse(
+                    `Message from ${msg.senderNick} at ${new Date(msg.sendAtUtcTimestamp).toString()}: ${decryptMessage(
+                      conn.getPrivateKey() as Uint8Array,
+                      msg.public_key,
+                      msg.message,
+                    )}`,
                   );
                   break;
               }
@@ -820,9 +960,27 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
           printServerResponse('Invalid command! Did you mean ' + closest_command + '?');
         } else {
           // Default message behaviour
-          const resp = await conn.sendMessage(inputRequest);
-          if (resp.status !== 'success') {
-            printServerResponse('Failed to send message.');
+          if (requestType !== '') {
+            const resp1 = await conn.isDirectChannel();
+            if (resp1.status === 'failed') {
+              printServerResponse('Failed to send message.');
+            } else if (resp1.status === 'success') {
+              if (resp1.response.isDirectChannel) {
+                const resp = await conn.sendDirectMessage(inputRequest);
+                if (resp.status === 'failed') {
+                  if (resp.pretty_error === 'No second user in DM') {
+                    printServerResponse('Failed to send message. Wait untill the other user accepted your DM request');
+                  } else {
+                    printServerResponse('Failed to send message.');
+                  }
+                }
+              } else {
+                const resp = await conn.sendMessage(inputRequest);
+                if (resp.status === 'failed') {
+                  printServerResponse('Failed to send message.');
+                }
+              }
+            }
           }
         }
         break;

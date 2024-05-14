@@ -2,14 +2,16 @@
 // @date 2024-03-11
 
 import { z } from 'zod';
-import { type Snowflake, uint8array } from '../protocol/common.mjs';
+import { Snowflake, uint8array } from '../protocol/common.mjs';
 import { RelationUserIDToEmail } from './relation-userIDToEmail.mjs';
+import { DMRequestStatus } from '../protocol/proto.mjs';
 
 export enum ChannelType {
   public,
   inviteOnly,
   requestOnly,
   inviteRequest,
+  DM,
 }
 
 export type KeyType = Snowflake | string;
@@ -22,11 +24,14 @@ export type ReversableTableField =
   | 'reversedJoinRequests'
   | 'reversedMessagesSentIn'
   | 'reversedMessagesSentBy'
-  | 'reversedUserIDToEmail';
+  | 'reversedUserIDToEmail'
+  | 'reversedInvitesOnJoining'
+  | 'reversedInvitesOnChannel';
 
 export type UserField = keyof z.infer<typeof userObject>;
 
 export type TextMessageField = keyof z.infer<typeof textMessageObject>;
+export type DirectMessageField = keyof z.infer<typeof directMessageObject>;
 export type FileMessageField = keyof z.infer<typeof fileMessageObject>;
 export type UserInChannelField = keyof z.infer<typeof userInChannelObject>;
 export type BannedField = keyof z.infer<typeof bannedObject>;
@@ -34,10 +39,12 @@ export type JoinRequestField = keyof z.infer<typeof joinRequestObject>;
 export type MessageSentInField = keyof z.infer<typeof messageSentInObject>;
 export type MessageSentByField = keyof z.infer<typeof messageSentByObject>;
 export type UserIDToEmailField = keyof z.infer<typeof userIDToEmailObject>;
+export type InviteField = keyof z.infer<typeof inviteObject>;
 export type ChannelField = keyof z.infer<typeof channelObject>;
 export type EntryFields =
   | UserField
   | TextMessageField
+  | DirectMessageField
   | FileMessageField
   | UserInChannelField
   | BannedField
@@ -45,7 +52,8 @@ export type EntryFields =
   | MessageSentInField
   | MessageSentByField
   | ChannelField
-  | UserIDToEmailField;
+  | UserIDToEmailField
+  | InviteField;
 
 export const userObject = z.object({
   userID: z.coerce.bigint(),
@@ -56,12 +64,22 @@ export const userObject = z.object({
   salt: uint8array,
   selfDestructAtUtcTimestamp: z.number(),
   notified: z.boolean(),
+  privateKey: uint8array,
+  encryptionPublicKey: uint8array,
 });
 
 export const textMessageObject = z.object({
   messageID: z.coerce.bigint(),
   content: z.string(),
   timestamp: z.number(),
+});
+
+export const directMessageObject = z.object({
+  messageID: z.coerce.bigint(),
+  timestamp: z.number(),
+  salt: uint8array,
+  ciphertext: uint8array,
+  nonce: uint8array,
 });
 
 export const fileMessageObject = z.object({
@@ -108,9 +126,16 @@ export const userIDToEmailObject = z.object({
   email: z.string(),
 });
 
+export const inviteObject = z.object({
+  joining_userID: z.coerce.bigint(),
+  inviting_userID: z.coerce.bigint(),
+  channelID: z.coerce.bigint(),
+});
+
 export const databaseObject = z.object({
   users: userObject.array(),
   textMessages: textMessageObject.array(),
+  directMessages: directMessageObject.array(),
   fileMessages: fileMessageObject.array(),
   userInChannels: userInChannelObject.array(),
   bans: bannedObject.array(),
@@ -119,4 +144,5 @@ export const databaseObject = z.object({
   messagesSentBy: messageSentByObject.array(),
   channels: channelObject.array(),
   userIDToEmail: userIDToEmailObject.array(),
+  invites: inviteObject.array(),
 });

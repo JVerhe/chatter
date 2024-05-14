@@ -45,7 +45,22 @@ export const TextMessage = z.object({
   senderNick: z.string(),
 });
 export type TextMessage = z.infer<typeof TextMessage>;
-export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMessage]);
+export const DirectMessage = z.object({
+  id: Snowflake,
+  senderID: Snowflake,
+  channelID: Snowflake,
+  sendAtUtcTimestamp: z.number(),
+  message: z.object({
+    salt: uint8array,
+    nonce: uint8array,
+    ciphertext: uint8array,
+  }),
+  public_key: uint8array,
+  message_type: z.literal('DirectMessage'),
+  senderNick: z.string(),
+});
+export type DirectMessage = z.infer<typeof DirectMessage>;
+export const Message = z.discriminatedUnion('message_type', [TextMessage, FileMessage, DirectMessage]);
 
 /**
  * ZOD-schemas for Data in REQUESTS to Server
@@ -66,6 +81,7 @@ export const LoginRequest = z.object({
 });
 export const LoginResponse = z.object({
   id: Snowflake,
+  privateKey: uint8array,
 });
 
 export const LogoutRequest = z.object({});
@@ -77,10 +93,11 @@ export const SendMessageRequest = z.object({
 
 export const ChannelAskToJoinRequest = z.object({
   channel_id: ChannelIdentifier,
-  // user_id: Snowflake,
 });
 export const ChannelAskToJoinResponse = z.object({
   channelType: z.nativeEnum(ChannelType),
+  channel_id: Snowflake,
+  display: z.string(),
 });
 
 export const ChannelAcceptRequest = z.object({
@@ -111,9 +128,6 @@ export const ChannelSwitchResponse = z.object({
   last_messages: z.array(MessageData),
 });
 
-// export const ChannelActiveRequest = z.object({
-//   email: z.string(),
-// });
 export const ChannelAliveRequest = z.object({
   channel_id: Snowflake,
 });
@@ -132,6 +146,8 @@ export const SignUpRequest = z.object({
   email: z.string(),
   publicKey: uint8array,
   salt: uint8array,
+  privateKey: uint8array,
+  encryptionPublicKey: uint8array,
 });
 export const SignUpResponse = z.object({
   user_id: Snowflake,
@@ -142,20 +158,16 @@ export const SentFileRequest = z.object({
   bits: uint8array,
   bitLength: z.number(),
   frequencyTable: z.array(z.tuple([z.string(), z.number()])),
-  // email: z.string(),
 });
 export const CreateChannelRequest = z.object({
-  // channel_id: Snow,
   displayname: z.string(),
   channelType: z.nativeEnum(ChannelType),
-  // email: z.string(),
 });
 export const CreateChannelResponse = z.object({
   channel_id: Snowflake,
 });
 export const AskFileRequest = z.object({
   message_id: Snowflake,
-  // email: z.string(),
 });
 export const DeleteUserRequest = z.object({
   id: Snowflake,
@@ -208,6 +220,19 @@ export const ShowChannelsResponse = z.object({
   ),
 });
 
+export const ShowInvitesRequest = z.object({});
+export const ShowInvitesResponse = z.object({
+  invites: z.array(
+    z.object({
+      channel_name: z.string(),
+      channel_id: Snowflake,
+      inviting_username: z.string(),
+      inviting_email: z.string(),
+      inviting_userID: Snowflake,
+    }),
+  ),
+});
+
 export const ShowChannelFilesRequest = z.object({
   channel_id: Snowflake.nullable(),
 });
@@ -218,6 +243,45 @@ export const ShowChannelFilesResponse = z.object({
       fname: z.string(),
     }),
   ),
+});
+
+export const CreateDirectChannelRequest = z.object({
+  inviting_id: UserIdentifier,
+  joining_id: UserIdentifier,
+});
+export const CreateDirectChannelResponse = z.object({
+  channel_id: Snowflake,
+  displayname: z.string(),
+});
+
+export const JoinDirectChannelRequest = z.object({
+  inviting_id: UserIdentifier,
+});
+export const JoinDirectChannelResponse = z.object({
+  channel_id: Snowflake,
+  displayname: z.string(),
+});
+
+export const InviteRequest = z.object({
+  joining_userID: UserIdentifier,
+  channelID: ChannelIdentifier,
+});
+
+export const AcceptInviteRequest = z.object({
+  channelID: ChannelIdentifier,
+});
+
+export const AcceptInviteResponse = z.object({
+  channelType: z.nativeEnum(ChannelType),
+  channel_id: Snowflake,
+  display: z.string(),
+});
+
+export const isDirectChannelRequest = z.object({
+  channel_id: Snowflake,
+});
+export const isDirectChannelResponse = z.object({
+  isDirectChannel: z.boolean(),
 });
 
 /**
@@ -232,7 +296,6 @@ export type ChannelAcceptRequest = z.infer<typeof ChannelAcceptRequest>;
 export type ChannelRejectRequest = z.infer<typeof ChannelRejectRequest>;
 export type ChannelLeaveRequest = z.infer<typeof ChannelLeaveRequest>;
 export type ChannelSwitchRequest = z.infer<typeof ChannelSwitchRequest>;
-// export type ChannelActiveRequest = z.infer<typeof ChannelActiveRequest>;
 export type ChannelAliveRequest = z.infer<typeof ChannelAliveRequest>;
 export type LookupRequest = z.infer<typeof LookupRequest>;
 export type SignUpRequest = z.infer<typeof SignUpRequest>;
@@ -253,11 +316,24 @@ export type SignUpResponse = z.infer<typeof SignUpResponse>;
 export type ShowParticipantsResponse = z.infer<typeof ShowParticipantsResponse>;
 export type ShowChannelsRequest = z.infer<typeof ShowChannelsRequest>;
 export type ShowChannelsResponse = z.infer<typeof ShowChannelsResponse>;
+export type ShowInvitesRequest = z.infer<typeof ShowInvitesRequest>;
+export type ShowInvitesResponse = z.infer<typeof ShowInvitesResponse>;
 export type CreateChannelResponse = z.infer<typeof CreateChannelResponse>;
 export type ChannelSwitchResponse = z.infer<typeof ChannelSwitchResponse>;
 export type ChannelAskToJoinResponse = z.infer<typeof ChannelAskToJoinResponse>;
 export type ShowChannelFilesRequest = z.infer<typeof ShowChannelFilesRequest>;
 export type ShowChannelFilesResponse = z.infer<typeof ShowChannelFilesResponse>;
+
+export type CreateDirectChannelRequest = z.infer<typeof CreateDirectChannelRequest>;
+export type CreateDirectChannelResponse = z.infer<typeof CreateDirectChannelResponse>;
+export type JoinDirectChannelRequest = z.infer<typeof JoinDirectChannelRequest>;
+export type JoinDirectChannelResponse = z.infer<typeof JoinDirectChannelResponse>;
+
+export type InviteRequest = z.infer<typeof InviteRequest>;
+export type AcceptInviteRequest = z.infer<typeof AcceptInviteRequest>;
+export type AcceptInviteResponse = z.infer<typeof AcceptInviteResponse>;
+export type isDirectChannelRequest = z.infer<typeof isDirectChannelRequest>;
+export type isDirectChannelResponse = z.infer<typeof isDirectChannelResponse>;
 
 export type IClientRequests = {
   [Prop in keyof Api]: Parameters<Api[Prop]>[0];
@@ -279,7 +355,6 @@ export interface Api {
   channelAccept(req: ChannelAcceptRequest): void;
   channelReject(req: ChannelRejectRequest): void;
   channelSwitch(req: ChannelSwitchRequest): ChannelSwitchResponse;
-  // channelActive(req: ChannelActiveRequest): void;
   channelAlive(req: ChannelAliveRequest): void;
 
   sendMessage(req: SendMessageRequest): void;
@@ -294,7 +369,58 @@ export interface Api {
   removeMessages(req: RemoveMessagesRequest): void;
   showParticipants(req: ShowParticipantsRequest): ShowParticipantsResponse;
   showChannels(req: ShowChannelsRequest): ShowChannelsResponse;
+  showInvites(req: ShowInvitesRequest): ShowInvitesResponse;
   showChannelFiles(req: ShowChannelFilesRequest): ShowChannelFilesResponse;
+
+  createDirectChannel(req: CreateDirectChannelRequest): CreateDirectChannelResponse;
+  joinDirectChannel(req: JoinDirectChannelRequest): JoinDirectChannelResponse;
+
+  invite(req: InviteRequest): void;
+  acceptInvite(req: AcceptInviteRequest): AcceptInviteResponse;
+
+  isDirectChannel(req: isDirectChannelRequest): isDirectChannelResponse;
+}
+
+export const EncryptedMessage = z.object({
+  nonce: uint8array,
+  salt: uint8array,
+  ciphertext: uint8array,
+});
+
+export type EncryptedMessage = z.infer<typeof EncryptedMessage>;
+
+export const DMRequestStatus = z.enum(['accepted', 'pending', 'rejected']);
+export type DMRequestStatus = z.infer<typeof DMRequestStatus>;
+
+export const SendDirectMessageRequest = z.object({
+  channel_id: Snowflake,
+  message: EncryptedMessage,
+});
+
+export type SendDirectMessageRequest = z.infer<typeof SendDirectMessageRequest>;
+
+export const SendDirectMessageResult = z.object({
+  message_id: Snowflake,
+});
+
+export type SendDirectMessageResult = z.infer<typeof SendDirectMessageResult>;
+
+export const GetPublicKeyRequest = z.object({
+  channel_id: Snowflake,
+});
+
+export type GetPublicKeyRequest = z.infer<typeof GetPublicKeyRequest>;
+
+export const GetPublicKeyResult = z.object({
+  key: uint8array,
+});
+
+export type GetPublicKeyResult = z.infer<typeof GetPublicKeyResult>;
+
+export interface Api {
+  sendDirectMessage(req: SendDirectMessageRequest): SendDirectMessageResult;
+
+  getPublicKey(req: GetPublicKeyRequest): GetPublicKeyResult;
 }
 
 export type RespMap = {
@@ -320,13 +446,24 @@ export const respMap: RespMap = {
   removeMessages: [RemoveMessagesRequest, z.void()],
   showParticipants: [ShowParticipantsRequest, ShowParticipantsResponse],
   channelJoin: [ChannelAskToJoinRequest, ChannelAskToJoinResponse],
-  // channelActive: [ChannelActiveRequest, z.void()],
   channelAlive: [ChannelAliveRequest, z.void()],
   channelAccept: [ChannelAcceptRequest, z.void()],
   channelReject: [ChannelRejectRequest, z.void()],
   channelSwitch: [ChannelSwitchRequest, ChannelSwitchResponse],
   showChannels: [ShowChannelsRequest, ShowChannelsResponse],
+  showInvites: [ShowInvitesRequest, ShowInvitesResponse],
   showChannelFiles: [ShowChannelFilesRequest, ShowChannelFilesResponse],
+
+  createDirectChannel: [CreateDirectChannelRequest, CreateDirectChannelResponse],
+  joinDirectChannel: [JoinDirectChannelRequest, JoinDirectChannelResponse],
+
+  invite: [InviteRequest, z.void()],
+  acceptInvite: [AcceptInviteRequest, AcceptInviteResponse],
+
+  isDirectChannel: [isDirectChannelRequest, isDirectChannelResponse],
+
+  sendDirectMessage: [SendDirectMessageRequest, SendDirectMessageResult],
+  getPublicKey: [GetPublicKeyRequest, GetPublicKeyResult],
 };
 
 export function isValidMethod(m: string): m is keyof Api {

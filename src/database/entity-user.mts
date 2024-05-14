@@ -135,7 +135,45 @@ export class EntityUser {
       const publicKey = entry.get('publicKey');
       return publicKey as Uint8Array;
     }
-    throw Error('No password');
+    throw Error('No public key');
+  }
+
+  static getEncryptionPublicKey(database: Database, userID: Snowflake): Uint8Array {
+    const table = database.getTable<UserField>('users');
+    if (table === undefined) {
+      throw Error('No table of users');
+    }
+    const entriesForKey = table.get(userID);
+    if (entriesForKey === undefined) {
+      throw Error("User doesn't exist");
+    }
+    if (entriesForKey.length !== 1) {
+      throw Error('User is not unique');
+    }
+    for (const entry of entriesForKey) {
+      const publicKey = entry.get('encryptionPublicKey');
+      return publicKey as Uint8Array;
+    }
+    throw Error('No public key');
+  }
+
+  static getPrivateKey(database: Database, userID: Snowflake): Uint8Array {
+    const table = database.getTable<UserField>('users');
+    if (table === undefined) {
+      throw Error('No table of users');
+    }
+    const entriesForKey = table.get(userID);
+    if (entriesForKey === undefined) {
+      throw Error("User doesn't exist");
+    }
+    if (entriesForKey.length !== 1) {
+      throw Error('User is not unique');
+    }
+    for (const entry of entriesForKey) {
+      const privateKey = entry.get('privateKey');
+      return privateKey as Uint8Array;
+    }
+    throw Error('No private key');
   }
 
   /**
@@ -198,6 +236,8 @@ export class EntityUser {
     salt: Uint8Array,
     selfDestructAtUtcTimestamp: Date,
     notified: boolean,
+    privateKey: Uint8Array,
+    encryptionPublicKey?: Uint8Array,
   ): boolean {
     const table = database.getTable<UserField>('users');
     if (table === undefined) {
@@ -212,6 +252,9 @@ export class EntityUser {
     values.set('publicKey', publicKey);
     values.set('selfDestructAtUtcTimestamp', selfDestructAtUtcTimestamp.getTime());
     values.set('notified', notified);
+    values.set('privateKey', privateKey);
+    encryptionPublicKey ??= new Uint8Array(0);
+    values.set('encryptionPublicKey', encryptionPublicKey);
     const entry = new Entry<UserField>(values);
 
     table.insert(userID, entry);

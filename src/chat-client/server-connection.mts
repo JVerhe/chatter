@@ -25,21 +25,32 @@ import {
   ChannelSwitchResponse,
   ChannelAskToJoinResponse,
   ShowChannelFilesResponse,
+  JoinDirectChannelResponse,
+  CreateDirectChannelResponse,
+  AcceptInviteResponse,
+  ShowInvitesResponse,
+  SendDirectMessageResult,
+  isDirectChannelResponse,
 } from '../protocol/proto/api.mjs';
 
 import { ServerNotificationObject } from '../protocol/proto/notification.mjs';
 
 import Debug from 'debug';
 import { z } from 'zod';
-import { flakeFromDate, type Snowflake } from '../protocol/common.mjs';
+import { Snowflake, flakeFromDate } from '../protocol/common.mjs';
 import { decode, encode } from 'cborg';
 import { getRandomValues } from 'node:crypto';
 import { hash } from 'argon2';
-import * as ed25519 from '@noble/ed25519';
 import { ChannelType } from '../database/database-proto.mjs';
 import { uiManager } from './chat-client.mjs';
 import { printLastMessagesOnSwitch } from '../ui-tools/visualization.mjs';
-
+import { x25519, ed25519 } from '@noble/curves/ed25519';
+import { encryptMessage } from '../lib/encryption.mjs';
+import { randomBytes } from '@noble/hashes/utils';
+import { expand, hkdf } from '@noble/hashes/hkdf';
+import { sha256 } from '@noble/hashes/sha256';
+import { xchacha20poly1305 } from '@noble/ciphers/chacha';
+import { managedNonce } from '@noble/ciphers/webcrypto';
 const debug = Debug('ServerConnection');
 
 // Server returns 'success' or 'failure', 'timeout' is for timeouts detected by the client
@@ -51,6 +62,9 @@ export type Response<T> =
 export type NotificationHandler = (notification: ServerNotificationObject) => void;
 
 type ServerResponse = Response<void>;
+
+const AUTH_INFO = 'CodeConvo Mon Apr 29 13:11:35 UTC 2024 user authentication key v1';
+const ENC_INFO = 'CodeConvo Mon Apr 29 13:12:12 UTC 2024 user encryption key v1';
 
 export class ServerConnection {
   static connect(addr: string, notificationHandler: NotificationHandler): Promise<ServerConnection> {
@@ -70,6 +84,7 @@ export class ServerConnection {
 
   ws: IWebSocket;
   currentUserID: Snowflake | null = null;
+  currentUserPrivateKey: Uint8Array | null = null;
   activeChannel: Snowflake | null = null;
   activeChannelDisplay: string | null = null;
   messageId = 0;
@@ -84,6 +99,14 @@ export class ServerConnection {
       // console.log('received: %s', data);
       this.handleServerMessage(data);
     });
+  }
+
+  getPrivateKey(): Uint8Array | null {
+    return this.currentUserPrivateKey;
+  }
+
+  getActiveChannel(): Snowflake | null {
+    return this.activeChannel;
   }
 
   sendRequest<T extends keyof IClientRequests>(
@@ -125,18 +148,20 @@ export class ServerConnection {
     const preloginResp = await this.sendRequest('prelogin', preloginReq);
 
     if (preloginResp.status !== 'success') {
-      throw 'TODO: handle this better';
+      return { status: 'failed', pretty_error: 'Prelogin failed' };
     }
 
     const { salt, nonce } = preloginResp.response;
 
-    const privateKey = await hash(`${email}:${password}`, {
+    const parentKey = await hash(`${email}:${password}`, {
       salt: Buffer.from(salt),
       saltLength: salt.length,
       raw: true,
     });
 
-    const signature = await ed25519.signAsync(nonce, privateKey);
+    const authPrivateKey = expand(sha256, parentKey, AUTH_INFO, 32);
+
+    const signature = ed25519.sign(nonce, authPrivateKey);
 
     const loginReq = {
       email,
@@ -146,30 +171,49 @@ export class ServerConnection {
     const resp = await this.sendRequest('login', loginReq);
     if (resp.status === 'success') {
       this.currentUserID = resp.response.id;
+      const encryptionKey = expand(sha256, parentKey, ENC_INFO, 32);
+
+      const xchacha = managedNonce(xchacha20poly1305)(encryptionKey);
+
+      const realPrivateKey = xchacha.decrypt(resp.response.privateKey);
+
+      this.currentUserPrivateKey = realPrivateKey;
     }
     return resp;
   }
 
   async signUp(email: string, nickname: string, password: string): Promise<Response<SignUpResponse>> {
-    const salt = getRandomValues(new Uint8Array(16));
+    const salt = randomBytes(16);
 
-    const privateKey = await hash(`${email}:${password}`, {
+    const parentKey = await hash(`${email}:${password}`, {
       salt: Buffer.from(salt),
       saltLength: salt.length,
       raw: true,
     });
 
-    const publicKey = await ed25519.getPublicKeyAsync(privateKey);
+    const authPrivateKey = expand(sha256, parentKey, AUTH_INFO, 32);
+    const encryptionKey = expand(sha256, parentKey, ENC_INFO, 32);
+
+    const realPrivateKey = randomBytes(32);
+
+    const xchacha = managedNonce(xchacha20poly1305)(encryptionKey);
+
+    const encryptedKey = xchacha.encrypt(realPrivateKey);
+
+    const publicKey = ed25519.getPublicKey(authPrivateKey);
     const req = {
       email,
       publicKey,
       salt,
       nickname,
+      privateKey: encryptedKey,
+      encryptionPublicKey: x25519.getPublicKey(realPrivateKey),
     };
 
     const resp = await this.sendRequest('signup', req);
     if (resp.status === 'success') {
       this.currentUserID = resp.response.user_id;
+      this.currentUserPrivateKey = realPrivateKey;
     }
     return resp;
   }
@@ -186,6 +230,7 @@ export class ServerConnection {
     const rc = await this.sendRequest('deleteUser', req);
     if (rc.status === 'success') {
       this.currentUserID = null;
+      this.currentUserPrivateKey = null;
       this.activeChannel = null;
       this.activeChannelDisplay = null;
       uiManager.returnToStart();
@@ -194,14 +239,12 @@ export class ServerConnection {
   }
 
   async logout(): Promise<Response<void>> {
-    const req = {
-      email: String(this.currentUserID),
-    };
-    const resp = await this.sendRequest('logout', req);
+    const resp = await this.sendRequest('logout', {});
     if (resp.status === 'success') {
       this.currentUserID = null;
       this.activeChannel = null;
       this.activeChannelDisplay = null;
+      this.currentUserPrivateKey = null;
       uiManager.returnToStart();
     }
     return resp;
@@ -248,6 +291,8 @@ export class ServerConnection {
     };
     const resp = await this.sendRequest('channelJoin', req);
     if (resp.status === 'success') {
+      this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = resp.response.display;
       await uiManager.update();
     }
     return resp;
@@ -353,7 +398,6 @@ export class ServerConnection {
   async askText(message_id: Snowflake): Promise<Response<encodedFile>> {
     const req = {
       message_id,
-      email: String(this.currentUserID),
     };
     return await this.sendRequest('askFile', req);
   }
@@ -481,6 +525,11 @@ export class ServerConnection {
     return await this.sendRequest('showChannels', req);
   }
 
+  async showInvites(): Promise<Response<ShowInvitesResponse>> {
+    const req = {};
+    return await this.sendRequest('showInvites', req);
+  }
+
   async showChannelFiles(channel_id = this.activeChannel): Promise<Response<ShowChannelFilesResponse>> {
     if (this.activeChannel === undefined || null) {
       return Promise.resolve({ status: 'failed', pretty_error: 'No active channel -> should not happen' });
@@ -489,6 +538,120 @@ export class ServerConnection {
     }
     const req = { channel_id };
     return await this.sendRequest('showChannelFiles', req);
+  }
+
+  async createDirectChannel(joining_id: UserIdentifier): Promise<Response<CreateDirectChannelResponse>> {
+    const inviting_id = this.currentUserID;
+    if (inviting_id === null) {
+      return { status: 'failed', pretty_error: 'Login required' };
+    }
+    const req = {
+      inviting_id,
+      joining_id, // The person that will join if accepted
+    };
+    const resp = await this.sendRequest('createDirectChannel', req);
+    if (resp.status === 'success') {
+      this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = resp.response.displayname;
+      await uiManager.update();
+    }
+    return resp;
+  }
+
+  async joinDirectChannel(inviting_id: UserIdentifier): Promise<Response<JoinDirectChannelResponse>> {
+    const joining_id = this.currentUserID;
+    if (joining_id === null) {
+      return { status: 'failed', pretty_error: 'Login required' };
+    }
+    const req = {
+      inviting_id,
+    };
+
+    const resp = await this.sendRequest('joinDirectChannel', req);
+    if (resp.status === 'success') {
+      this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = resp.response.displayname;
+      await uiManager.update();
+    }
+    return resp;
+  }
+
+  async invite(receiverIdentifier: UserIdentifier): Promise<ServerResponse> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'no current user' });
+    }
+
+    if (this.activeChannel === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'no channel' });
+    }
+
+    const req = {
+      joining_userID: receiverIdentifier,
+      channelID: this.activeChannel,
+    };
+
+    return await this.sendRequest('invite', req);
+  }
+
+  async acceptInvite(channelIdentifier: ChannelIdentifier): Promise<Response<AcceptInviteResponse>> {
+    if (this.currentUserID === null) {
+      return Promise.resolve({ status: 'failed', pretty_error: 'no current user' });
+    }
+
+    const req = {
+      channelID: channelIdentifier,
+    };
+
+    const resp = await this.sendRequest('acceptInvite', req);
+
+    if (resp.status === 'success') {
+      this.activeChannel = resp.response.channel_id;
+      this.activeChannelDisplay = resp.response.display;
+      await uiManager.update();
+    }
+    return resp;
+  }
+
+  async sendDirectMessage(contents: string): Promise<Response<SendDirectMessageResult>> {
+    if (this.currentUserID === null) {
+      return { status: 'failed', pretty_error: 'Login required' };
+    }
+
+    if (this.currentUserPrivateKey === null) {
+      return { status: 'failed', pretty_error: 'No private key' };
+    }
+    if (this.activeChannel === null) {
+      return { status: 'failed', pretty_error: 'No active channel' };
+    }
+    const pk_resp = await this.sendRequest('getPublicKey', { channel_id: this.activeChannel }); // Faalt als nog 2e persoon nog niet in
+    if (pk_resp.status !== 'success') {
+      return { status: 'failed', pretty_error: 'No second user in DM' };
+    }
+    const publicKey = pk_resp.response.key;
+    const privateKey = this.currentUserPrivateKey;
+
+    const message = encryptMessage(privateKey, publicKey, contents);
+
+    const req = {
+      message,
+      channel_id: this.activeChannel,
+    };
+    const resp = await this.sendRequest('sendDirectMessage', req);
+    return resp;
+  }
+
+  async isDirectChannel(): Promise<Response<isDirectChannelResponse>> {
+    if (this.currentUserID === null) {
+      return { status: 'failed', pretty_error: 'Login required' };
+    }
+    if (this.activeChannel === null) {
+      return { status: 'failed', pretty_error: 'No active channel' };
+    }
+    const req = {
+      channel_id: this.activeChannel,
+    };
+    const resp = await this.sendRequest('isDirectChannel', req);
+    return resp;
   }
 
   handleServerMessage(data: RawData) {

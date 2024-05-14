@@ -36,6 +36,7 @@ for (let numberOfUsers = 10; numberOfUsers <= n; numberOfUsers++) {
       new Uint8Array(),
       new Date('April 16, 2034 17:03:00'),
       false,
+      new Uint8Array(),
     );
   }
   await db.commit();

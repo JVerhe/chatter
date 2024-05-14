@@ -27,6 +27,24 @@ export class RelationUserIDToEmail {
   }
 
   /**
+   * Checks wether a email to userID exists or not
+   */
+  static existUserID(database: Database, userID: Snowflake): boolean {
+    const table = database.getTable<UserIDToEmailField>('userIDToEmail');
+    if (table === undefined) {
+      throw Error('No table of userID to email');
+    }
+    const entriesForKey = table.get(userID);
+    if (entriesForKey === undefined) {
+      return false;
+    }
+    if (entriesForKey.length !== 1) {
+      throw Error('UserID is not unique in relation');
+    }
+    return true;
+  }
+
+  /**
    * Returns a set of all channel ID's in which a user is banned
    */
   static getEmail(database: Database, userID: Snowflake): string {
