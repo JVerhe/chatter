@@ -47,6 +47,12 @@ export class ServerState {
     });
   }
 
+  async initialize(): Promise<ServerState> {
+    await new Promise((resolve) => setTimeout(resolve, 1000)); // Wacht 1 seconde
+    await this.#database.load();
+    return this;
+  }
+
   /*
    * Testing only
    */
@@ -100,11 +106,8 @@ export class ServerState {
     return this.#folderPath;
   }
 
-  async getUsersCount(commitAndLoad = true): Promise<number | undefined> {
+  getUsersCount(): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityUser.getUserCount(this.#database);
     } catch (error) {
       console.error(error);
@@ -112,11 +115,8 @@ export class ServerState {
     }
   }
 
-  async getMessagesCount(commitAndLoad = true): Promise<number | undefined> {
+  getMessagesCount(): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return (
         EntityTextMessage.getTextMessageCount(this.#database) +
         EntityFileMessage.getFileMessageCount(this.#database) +
@@ -128,11 +128,8 @@ export class ServerState {
     }
   }
 
-  async getTextMessagesCount(commitAndLoad = true): Promise<number | undefined> {
+  getTextMessagesCount(): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityTextMessage.getTextMessageCount(this.#database);
     } catch (error) {
       console.error(error);
@@ -140,11 +137,8 @@ export class ServerState {
     }
   }
 
-  async getFileMessagesCount(commitAndLoad = true): Promise<number | undefined> {
+  getFileMessagesCount(): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityFileMessage.getFileMessageCount(this.#database);
     } catch (error) {
       console.error(error);
@@ -152,11 +146,8 @@ export class ServerState {
     }
   }
 
-  async getChannelsCount(commitAndLoad = true): Promise<number | undefined> {
+  getChannelsCount(): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityChannel.getChannelCount(this.#database);
     } catch (error) {
       console.error(error);
@@ -164,11 +155,8 @@ export class ServerState {
     }
   }
 
-  async getChannelUserCount(channelID: Snowflake, commitAndLoad = true): Promise<number | undefined> {
+  getChannelUserCount(channelID: Snowflake): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       if (!RelationUserInChannel.existsChannel(this.#database, channelID)) return 0;
       return RelationUserInChannel.getUsersOfChannel(this.#database, channelID).size;
@@ -178,11 +166,8 @@ export class ServerState {
     }
   }
 
-  async getChannelMessageCount(channelID: Snowflake, commitAndLoad = true): Promise<number | undefined> {
+  getChannelMessageCount(channelID: Snowflake): number | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       if (!RelationMessageSentIn.existsChannel(this.#database, channelID)) return 0;
       return RelationMessageSentIn.getMessagesIn(this.#database, channelID).length;
@@ -196,11 +181,8 @@ export class ServerState {
     await this.verifyUsers();
   }
 
-  async getUserByEmail(email: string, commitAndLoad = true): Promise<Snowflake | undefined> {
+  getUserByEmail(email: string): Snowflake | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!RelationUserIDToEmail.existEmail(this.#database, email)) return undefined;
       return RelationUserIDToEmail.getUserID(this.#database, email);
     } catch (error) {
@@ -209,11 +191,8 @@ export class ServerState {
     }
   }
 
-  async getEmailOfUser(userID: Snowflake, commitAndLoad = true): Promise<string | undefined> {
+  getEmailOfUser(userID: Snowflake): string | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!RelationUserIDToEmail.existUserID(this.#database, userID)) return undefined;
       return RelationUserIDToEmail.getEmail(this.#database, userID);
     } catch (error) {
@@ -233,9 +212,6 @@ export class ServerState {
     encryptionPublicKey = new Uint8Array(),
   ): Promise<Snowflake | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (RelationUserIDToEmail.existEmail(this.#database, email)) {
         return undefined;
       }
@@ -274,9 +250,6 @@ export class ServerState {
     channel_id: Snowflake,
     commitAndLoad = true,
   ): Promise<boolean> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
     try {
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channel_id)) return false;
@@ -297,9 +270,6 @@ export class ServerState {
 
   async removeUser(userID: Snowflake, purge: boolean = false, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad === true) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
 
       // Remove user out of channels and remove channel when it's empty
@@ -383,11 +353,8 @@ export class ServerState {
     }
   }
 
-  async userExists(userID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  userExists(userID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityUser.existsUser(this.#database, userID);
     } catch (error) {
       console.error(error);
@@ -395,11 +362,8 @@ export class ServerState {
     }
   }
 
-  async getUsername(userID: Snowflake, commitAndLoad = true): Promise<string | undefined> {
+  getUsername(userID: Snowflake): string | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityUser.getUsername(this.#database, userID);
     } catch (error) {
       console.error(error);
@@ -407,11 +371,8 @@ export class ServerState {
     }
   }
 
-  async getPermissions(userID: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getPermissions(userID: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) {
         return undefined;
       }
@@ -421,81 +382,57 @@ export class ServerState {
       return undefined;
     }
   }
-  async getPublicKey(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getPublicKey(userID: Snowflake): Uint8Array | undefined {
     if (!EntityUser.existsUser(this.#database, userID)) {
       return undefined;
     }
     return EntityUser.getPublicKey(this.#database, userID);
   }
 
-  async getEncryptionPublicKey(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getEncryptionPublicKey(userID: Snowflake): Uint8Array | undefined {
     if (!EntityUser.existsUser(this.#database, userID)) {
       return undefined;
     }
     return EntityUser.getEncryptionPublicKey(this.#database, userID);
   }
 
-  async getUserPrivateKey(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getUserPrivateKey(userID: Snowflake): Uint8Array | undefined {
     if (!EntityUser.existsUser(this.#database, userID)) {
       return undefined;
     }
     return EntityUser.getPrivateKey(this.#database, userID);
   }
 
-  async getSalt(userID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getSalt(userID: Snowflake): Uint8Array | undefined {
     if (!EntityUser.existsUser(this.#database, userID)) {
       return undefined;
     }
     return EntityUser.getSalt(this.#database, userID);
   }
 
-  async getSaltOfDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getSaltOfDirectMessage(messageID: Snowflake): Uint8Array | undefined {
     if (!EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
       return undefined;
     }
     return EntityDirectMessage.getSalt(this.#database, messageID);
   }
 
-  async getCipherTextOfDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getCipherTextOfDirectMessage(messageID: Snowflake): Uint8Array | undefined {
     if (!EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
       return undefined;
     }
     return EntityDirectMessage.getCipherText(this.#database, messageID);
   }
 
-  async getNonceOfDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<Uint8Array | undefined> {
-    if (commitAndLoad) {
-      await this.#database.load();
-    }
+  getNonceOfDirectMessage(messageID: Snowflake): Uint8Array | undefined {
     if (!EntityDirectMessage.existsDirectMessage(this.#database, messageID)) {
       return undefined;
     }
     return EntityDirectMessage.getNonce(this.#database, messageID);
   }
 
-  async hasPermission(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  hasPermission(userID: Snowflake, channelID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) {
         return false;
       }
@@ -510,11 +447,8 @@ export class ServerState {
     }
   }
 
-  async getLastSeenDate(userID: Snowflake, commitAndLoad = true): Promise<Date | undefined> {
+  getLastSeenDate(userID: Snowflake): Date | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityUser.getLastSeenUtcTimestamp(this.#database, userID);
     } catch (error) {
       console.error(error);
@@ -524,9 +458,6 @@ export class ServerState {
 
   async updateLastSeenDate(userID: Snowflake, date?: Date, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // If the date is set, use the given date, else Date.now()
       let new_date = new Date(Date.now());
       if (date !== undefined) new_date = date;
@@ -546,11 +477,8 @@ export class ServerState {
     }
   }
 
-  async getTerminationDate(userID: Snowflake, commitAndLoad = true): Promise<Date | undefined> {
+  getTerminationDate(userID: Snowflake): Date | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityUser.getSelfDestructAtUtcTimestamp(this.#database, userID);
     } catch (error) {
       console.error(error);
@@ -560,9 +488,6 @@ export class ServerState {
 
   async setTerminationDate(userID: Snowflake, extra_days: number, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // If the User does not exist, or extra_days is negative, return FALSE
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (extra_days < 0) return false;
@@ -586,9 +511,6 @@ export class ServerState {
 
   async setNotification(userID: Snowflake, notificationStatus: boolean, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // If the User does not exist, return FALSE
       if (!EntityUser.existsUser(this.#database, userID)) return false;
 
@@ -605,11 +527,8 @@ export class ServerState {
     }
   }
 
-  async isNotified(userID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  isNotified(userID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityUser.isNotified(this.#database, userID);
     } catch (error) {
       console.error(error);
@@ -619,9 +538,6 @@ export class ServerState {
 
   async verifyUsers(commitAndLoad = true): Promise<Set<string> | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       const userIDs = EntityUser.getAllUserIDs(this.#database);
       const deletedEmails = new Set<string>();
       const userWarning = USER_WARNING;
@@ -656,9 +572,6 @@ export class ServerState {
     commitAndLoad = true,
   ): Promise<Snowflake | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       const channelID = generateSnowflake();
 
       if (EntityChannel.existsChannel(this.#database, channelID)) return undefined;
@@ -676,10 +589,6 @@ export class ServerState {
 
   async removeChannel(channelID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
-
       // Does the Channel exist? If not, return FALSE
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
 
@@ -727,11 +636,8 @@ export class ServerState {
     }
   }
 
-  async channelExists(id: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  channelExists(id: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityChannel.existsChannel(this.#database, id);
     } catch (error) {
       console.error(error);
@@ -739,11 +645,8 @@ export class ServerState {
     }
   }
 
-  async getChannelDisplay(id: Snowflake, commitAndLoad = true): Promise<string | undefined> {
+  getChannelDisplay(id: Snowflake): string | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityChannel.getChannelName(this.#database, id);
     } catch (error) {
       console.error(error);
@@ -751,11 +654,8 @@ export class ServerState {
     }
   }
 
-  async getChannelsOf(userID: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getChannelsOf(userID: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return undefined;
       return RelationUserInChannel.getChannelsOfUser(this.#database, userID);
     } catch (error) {
@@ -764,11 +664,8 @@ export class ServerState {
     }
   }
 
-  async getChannelModerators(id: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getChannelModerators(id: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, id)) return undefined;
       const result = new Set<Snowflake>();
       for (const userID of RelationUserInChannel.getUsersOfChannel(this.#database, id)) {
@@ -781,26 +678,20 @@ export class ServerState {
     }
   }
 
-  async getChannelBannedUsers(id: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getChannelBannedUsers(id: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
-      if (!(await this.channelExists(id))) return undefined;
-      return Promise.resolve(RelationBanned.getBansOfChannel(this.#database, id));
+      if (!this.channelExists(id)) return undefined;
+      return RelationBanned.getBansOfChannel(this.#database, id);
     } catch (error) {
       console.error(error);
       return undefined;
     }
   }
 
-  async getChannelType(id: Snowflake, commitAndLoad = true): Promise<ChannelType | undefined> {
+  getChannelType(id: Snowflake): ChannelType | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
-      if (!(await this.channelExists(id))) return undefined;
-      return Promise.resolve(EntityChannel.getChannelType(this.#database, id));
+      if (!this.channelExists(id)) return undefined;
+      return EntityChannel.getChannelType(this.#database, id);
     } catch (error) {
       console.error(error);
       return undefined;
@@ -809,9 +700,6 @@ export class ServerState {
 
   async addModeratorToChannel(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
       RelationUserInChannel.setModerator(this.#database, userID, channelID, true);
@@ -828,9 +716,6 @@ export class ServerState {
 
   async addBannedUserToChannel(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
       RelationBanned.addBan(this.#database, userID, channelID);
@@ -845,13 +730,10 @@ export class ServerState {
     }
   }
 
-  async getJoinRequestsOfUser(userID: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getJoinRequestsOfUser(userID: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return undefined;
-      return Promise.resolve(RelationJoinRequest.getJoinRequestsOfUser(this.#database, userID));
+      return RelationJoinRequest.getJoinRequestsOfUser(this.#database, userID);
     } catch (error) {
       console.error(error);
       return undefined;
@@ -860,9 +742,6 @@ export class ServerState {
 
   async addUserToJoinRequests(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
       if (RelationUserInChannel.existsUserInChannel(this.#database, userID, channelID)) return false;
@@ -880,9 +759,6 @@ export class ServerState {
 
   async addUserToChannel(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
       // Delete user out of join request if he has sent one
@@ -903,10 +779,6 @@ export class ServerState {
 
   async removeUserFromChannel(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
-
       // Return FALSE if the User or Channel do not exist
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
@@ -938,9 +810,6 @@ export class ServerState {
 
   async removeModeratorFromChannel(userID: Snowflake, channel_id: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channel_id)) return false;
       if (!RelationUserInChannel.existsUserInChannel(this.#database, userID, channel_id)) return false;
@@ -960,9 +829,6 @@ export class ServerState {
 
   async removeBannedUserFromChannel(userID: Snowflake, channel_id: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channel_id)) return false;
       if (!RelationBanned.existsBan(this.#database, userID, channel_id)) return false;
@@ -981,9 +847,6 @@ export class ServerState {
 
   async changeChannelDisplay(id: Snowflake, name: string, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // Return FALSE if the Channel does not exist
       if (!EntityChannel.existsChannel(this.#database, id)) return false;
 
@@ -1001,11 +864,8 @@ export class ServerState {
     }
   }
 
-  async getChannelParticipants(id: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getChannelParticipants(id: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!this.channelExists) return undefined;
       return RelationUserInChannel.getUsersOfChannel(this.#database, id);
     } catch (error) {
@@ -1014,15 +874,8 @@ export class ServerState {
     }
   }
 
-  async getChannelMessages(
-    id: Snowflake,
-    k?: number | undefined,
-    commitAndLoad = true,
-  ): Promise<Snowflake[] | undefined> {
+  getChannelMessages(id: Snowflake, k?: number | undefined): Snowflake[] | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // If Channel does not exist or K is negative
       if (!EntityChannel.existsChannel(this.#database, id)) return undefined;
       if (k !== undefined && k <= 0) return undefined;
@@ -1044,13 +897,10 @@ export class ServerState {
   /**
    * This function returns the file messages of a channel and its corresponding file name
    */
-  async getChannelFileMessages(id: Snowflake, commitAndLoad = true): Promise<[Snowflake, string][] | undefined> {
+  getChannelFileMessages(id: Snowflake): [Snowflake, string][] | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // If Channel does not exist or K is negative
-      if (!(await this.channelExists(id))) return undefined;
+      if (!this.channelExists(id)) return undefined;
 
       // Give only the file messages
       const messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id);
@@ -1077,13 +927,10 @@ export class ServerState {
     }
   }
 
-  async getChannelTextMessages(id: Snowflake, commitAndLoad = true): Promise<Snowflake[] | undefined> {
+  getChannelTextMessages(id: Snowflake): Snowflake[] | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       // If Channel does not exist or K is negative
-      if (!(await this.channelExists(id))) return undefined;
+      if (!this.channelExists(id)) return undefined;
 
       // Give only the file messages
       const messageIDs = RelationMessageSentIn.getMessagesIn(this.#database, id);
@@ -1149,11 +996,8 @@ export class ServerState {
     dateArray[j] = temp2!;
   }
 
-  async getSender(messageID: Snowflake, commitAndLoad = true): Promise<Snowflake | undefined> {
+  getSender(messageID: Snowflake): Snowflake | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (
         !EntityTextMessage.existsTextMessage(this.#database, messageID) &&
         !EntityFileMessage.existsFileMessage(this.#database, messageID) &&
@@ -1167,11 +1011,8 @@ export class ServerState {
     }
   }
 
-  async getContent(messageID: Snowflake, commitAndLoad = true): Promise<string | undefined> {
+  getContent(messageID: Snowflake): string | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityTextMessage.existsTextMessage(this.#database, messageID)) return undefined;
       return EntityTextMessage.getContent(this.#database, messageID);
     } catch (error) {
@@ -1180,11 +1021,8 @@ export class ServerState {
     }
   }
 
-  async isTextMessage(messageID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  isTextMessage(messageID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityTextMessage.existsTextMessage(this.#database, messageID);
     } catch (error) {
       console.error(error);
@@ -1192,11 +1030,8 @@ export class ServerState {
     }
   }
 
-  async isFileMessage(messageID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  isFileMessage(messageID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityFileMessage.existsFileMessage(this.#database, messageID);
     } catch (error) {
       console.error(error);
@@ -1204,11 +1039,8 @@ export class ServerState {
     }
   }
 
-  async isDirectMessage(messageID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  isDirectMessage(messageID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityDirectMessage.existsDirectMessage(this.#database, messageID);
     } catch (error) {
       console.error(error);
@@ -1216,11 +1048,8 @@ export class ServerState {
     }
   }
 
-  async messageExists(messageID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  messageExists(messageID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad === true) {
-        await this.#database.load();
-      }
       return (
         EntityTextMessage.existsTextMessage(this.#database, messageID) ||
         EntityFileMessage.existsFileMessage(this.#database, messageID) ||
@@ -1232,11 +1061,8 @@ export class ServerState {
     }
   }
 
-  async getChannelOfMessage(messageID: Snowflake, commitAndLoad = true): Promise<Snowflake | undefined> {
+  getChannelOfMessage(messageID: Snowflake): Snowflake | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (
         !EntityTextMessage.existsTextMessage(this.#database, messageID) &&
         !EntityFileMessage.existsFileMessage(this.#database, messageID) &&
@@ -1250,11 +1076,8 @@ export class ServerState {
     }
   }
 
-  async getFilepath(messageID: Snowflake, commitAndLoad = true): Promise<string | undefined> {
+  getFilepath(messageID: Snowflake): string | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityFileMessage.existsFileMessage(this.#database, messageID)) return undefined;
       return EntityFileMessage.getFilepath(this.#database, messageID);
     } catch (error) {
@@ -1263,11 +1086,8 @@ export class ServerState {
     }
   }
 
-  async getTimestamp(messageID: Snowflake, commitAndLoad = true): Promise<Date | undefined> {
+  getTimestamp(messageID: Snowflake): Date | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (EntityTextMessage.existsTextMessage(this.#database, messageID)) {
         return EntityTextMessage.getTimestamp(this.#database, messageID);
       }
@@ -1286,11 +1106,7 @@ export class ServerState {
 
   async removeMessage(messageID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad === true) {
-        await this.#database.load();
-      }
-
-      if (!(await this.messageExists(messageID, false))) return false;
+      if (!this.messageExists(messageID)) return false;
 
       RelationMessageSentBy.deleteMessageSentBy(
         this.#database,
@@ -1346,9 +1162,6 @@ export class ServerState {
     commitAndLoad = true,
   ): Promise<Snowflake | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, senderID)) return undefined;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       const messageID = generateSnowflake();
@@ -1378,9 +1191,6 @@ export class ServerState {
     commitAndLoad = true,
   ): Promise<Snowflake | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, senderID)) return undefined;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
 
@@ -1421,9 +1231,6 @@ export class ServerState {
     commitAndLoad = true,
   ) {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, senderID)) return undefined;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       const messageID = generateSnowflake();
@@ -1448,17 +1255,13 @@ export class ServerState {
    * If a search type and search id are given, it will search as wanted around the message.
    * The returned array gives the last sent message at index [0]
    */
-  async messageLookup(
+  messageLookup(
     channel_id: Snowflake,
     amount: number,
     search_type?: 'before' | 'after' | 'around',
     search_id?: Snowflake,
-    commitAndLoad = true,
-  ): Promise<Snowflake[] | undefined> {
+  ): Snowflake[] | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, channel_id)) return new Array<Snowflake>();
       if (amount <= 0) return new Array<Snowflake>();
 
@@ -1487,12 +1290,8 @@ export class ServerState {
 
   async getFileFromDatabase(
     messageID: Snowflake,
-    commitAndLoad = true,
   ): Promise<[Uint8Array, number, [string, number][], string] | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityFileMessage.existsFileMessage(this.#database, messageID)) return undefined;
       const filePath: string = EntityFileMessage.getFilepath(this.#database, messageID);
 
@@ -1534,11 +1333,8 @@ export class ServerState {
     }
   }
 
-  async isModerator(userID: Snowflake, channel_id: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  isModerator(userID: Snowflake, channel_id: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, userID)) return undefined;
       if (!EntityChannel.existsChannel(this.#database, channel_id)) return undefined;
       if (!RelationUserInChannel.existsUserInChannel(this.#database, userID, channel_id)) return undefined;
@@ -1549,11 +1345,8 @@ export class ServerState {
     }
   }
 
-  async getChannelJoinRequests(channelID: Snowflake, commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getChannelJoinRequests(channelID: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       if (!RelationJoinRequest.existsChannel(this.#database, channelID)) return new Set<Snowflake>();
       return RelationJoinRequest.getJoinRequestsOfChannel(this.#database, channelID);
@@ -1563,11 +1356,8 @@ export class ServerState {
     }
   }
 
-  async hasJoinRequest(userID: Snowflake, channelID: Snowflake, commitAndLoad = true): Promise<boolean | undefined> {
+  hasJoinRequest(userID: Snowflake, channelID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       return RelationJoinRequest.existsJoinRequest(this.#database, userID, channelID);
@@ -1579,9 +1369,6 @@ export class ServerState {
 
   async removeBothJoinRequests(channelID: Snowflake, userID: Snowflake, commitAndLoad = true): Promise<boolean> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
       if (!EntityUser.existsUser(this.#database, userID)) return false;
       if (!RelationJoinRequest.existsJoinRequest(this.#database, userID, channelID)) return false;
@@ -1597,11 +1384,8 @@ export class ServerState {
     }
   }
 
-  async getAllChannels(commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getAllChannels(): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return EntityChannel.getAllChannels(this.#database);
     } catch (error) {
       console.error(error);
@@ -1609,11 +1393,8 @@ export class ServerState {
     }
   }
 
-  async getAllDirectChannels(commitAndLoad = true): Promise<Set<Snowflake> | undefined> {
+  getAllDirectChannels(): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       const directChannels = new Set<Snowflake>();
       const channels = EntityChannel.getAllChannels(this.#database);
       for (const channel of channels) {
@@ -1628,15 +1409,8 @@ export class ServerState {
     }
   }
 
-  async existsInvite(
-    inviting_userID: Snowflake,
-    joining_userID: Snowflake,
-    commitAndLoad = true,
-  ): Promise<boolean | undefined> {
+  existsInvite(inviting_userID: Snowflake, joining_userID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return RelationInvite.existsInvite(this.#database, inviting_userID, joining_userID);
     } catch (error) {
       console.error(error);
@@ -1644,15 +1418,8 @@ export class ServerState {
     }
   }
 
-  async existsDMInvite(
-    inviting_userID: Snowflake,
-    joining_userID: Snowflake,
-    commitAndLoad = true,
-  ): Promise<boolean | undefined> {
+  existsDMInvite(inviting_userID: Snowflake, joining_userID: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       const channels = RelationInvite.getChannelsInvite(this.#database, inviting_userID, joining_userID);
       for (const channel of channels) {
         if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) return true;
@@ -1664,15 +1431,8 @@ export class ServerState {
     }
   }
 
-  async getDirectChannelFromInvite(
-    inviting_userID: Snowflake,
-    joining_userID: Snowflake,
-    commitAndLoad = true,
-  ): Promise<Snowflake | undefined> {
+  getDirectChannelFromInvite(inviting_userID: Snowflake, joining_userID: Snowflake): Snowflake | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       const channels = RelationInvite.getChannelsInvite(this.#database, inviting_userID, joining_userID);
       for (const channel of channels) {
         if (EntityChannel.getChannelType(this.#database, channel) === ChannelType.DM) return channel;
@@ -1691,9 +1451,6 @@ export class ServerState {
     commitAndLoad = true,
   ): Promise<boolean | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, inviting_userID)) return false;
       if (!EntityUser.existsUser(this.#database, joining_userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
@@ -1720,9 +1477,6 @@ export class ServerState {
     commitAndLoad = true,
   ): Promise<boolean | undefined> {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, inviting_userID)) return false;
       if (!EntityUser.existsUser(this.#database, joining_userID)) return false;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return false;
@@ -1739,15 +1493,8 @@ export class ServerState {
     }
   }
 
-  async getChannelsFromInvite(
-    inviting_userID: Snowflake,
-    joining_userID: Snowflake,
-    commitAndLoad = true,
-  ): Promise<Set<Snowflake> | undefined> {
+  getChannelsFromInvite(inviting_userID: Snowflake, joining_userID: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return RelationInvite.getChannelsInvite(this.#database, inviting_userID, joining_userID);
     } catch (error) {
       console.error(error);
@@ -1755,11 +1502,8 @@ export class ServerState {
     }
   }
 
-  async getReceivedInvitesIn(joining_userID: Snowflake, commitAndLoad = true) {
+  getReceivedInvitesIn(joining_userID: Snowflake): Set<Snowflake> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return RelationInvite.getReceivedInvitesIn(this.#database, joining_userID);
     } catch (error) {
       console.error(error);
@@ -1767,11 +1511,8 @@ export class ServerState {
     }
   }
 
-  async getInvitesIn(channelID: Snowflake, commitAndLoad = true) {
+  getInvitesIn(channelID: Snowflake): Set<[Snowflake, Snowflake]> | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return RelationInvite.getInvitesIn(this.#database, channelID);
     } catch (error) {
       console.error(error);
@@ -1782,14 +1523,8 @@ export class ServerState {
   /**
    * Shows the invites that a user received, returns the inviting ID and channel ID
    */
-  async getReceivedInvitesFrom(
-    joining_userID: Snowflake,
-    commitAndLoad = true,
-  ): Promise<[Snowflake[], Snowflake[]] | undefined> {
+  getReceivedInvitesFrom(joining_userID: Snowflake): [Snowflake[], Snowflake[]] | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       return RelationInvite.getReceivedInvitesFrom(this.#database, joining_userID);
     } catch (error) {
       console.error(error);
@@ -1797,15 +1532,8 @@ export class ServerState {
     }
   }
 
-  async existsDirectChannel(
-    userID1: Snowflake,
-    userID2: Snowflake,
-    commitAndLoad = true,
-  ): Promise<boolean | undefined> {
+  existsDirectChannel(userID1: Snowflake, userID2: Snowflake): boolean | undefined {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       const directChannels_user1 = new Set<Snowflake>();
       const channels_user1 = RelationUserInChannel.getChannelsOfUser(this.#database, userID1);
       for (const channel of channels_user1) {
@@ -2052,9 +1780,6 @@ export class ServerState {
 
   async sendManyRandomMessagesAtOnce(senderID: Snowflake, channelID: Snowflake, n: number, commitAndLoad = true) {
     try {
-      if (commitAndLoad) {
-        await this.#database.load();
-      }
       if (!EntityUser.existsUser(this.#database, senderID)) return undefined;
       if (!EntityChannel.existsChannel(this.#database, channelID)) return undefined;
       for (let i = 0; i < n; i++) {

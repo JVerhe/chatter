@@ -110,16 +110,29 @@ export class RelationUserInChannel {
    *  Set the role of a user in a channel
    */
   static setModerator(database: Database, userID: Snowflake, channelID: Snowflake, moderator: boolean): boolean {
-    const table = database.getTable<UserInChannelField>('userInChannels');
+    let table = database.getTable<UserInChannelField>('userInChannels');
     if (table === undefined) {
       throw Error('No table of users in channels');
     }
-    const entriesForKey = table.get(userID);
+    let entriesForKey = table.get(userID);
     if (entriesForKey === undefined) {
-      throw Error("Email doesn't exist in relation");
+      throw Error("User ID doesn't exist in relation");
     }
     for (const entry of entriesForKey) {
       if (entry.get('channelID') === channelID) {
+        entry.update('moderator', moderator);
+      }
+    }
+    table = database.getReversedTable<UserInChannelField>('reversedUserInChannels');
+    if (table === undefined) {
+      throw Error('No table of users in channels');
+    }
+    entriesForKey = table.get(channelID);
+    if (entriesForKey === undefined) {
+      throw Error("Channel ID doesn't exist in relation");
+    }
+    for (const entry of entriesForKey) {
+      if (entry.get('userID') === userID) {
         entry.update('moderator', moderator);
         return true;
       }
@@ -131,17 +144,28 @@ export class RelationUserInChannel {
    * Adds a user in a channel, given his role in the channel
    */
   static addUserToChannel(database: Database, userID: Snowflake, channelID: Snowflake, isModerator: boolean): boolean {
-    const table = database.getTable<UserInChannelField>('userInChannels');
+    let table = database.getTable<UserInChannelField>('userInChannels');
     if (table === undefined) {
       throw Error('No table of users in channels');
     }
-    const values = new Map<UserInChannelField, ValueType>();
+    let values = new Map<UserInChannelField, ValueType>();
     values.set('userID', userID);
     values.set('channelID', channelID);
     values.set('moderator', isModerator);
-    const entry = new Entry<UserInChannelField>(values);
+    let entry = new Entry<UserInChannelField>(values);
 
     table.insert(userID, entry);
+    table = database.getReversedTable<UserInChannelField>('reversedUserInChannels');
+    if (table === undefined) {
+      throw Error('No table of users in channels');
+    }
+    values = new Map<UserInChannelField, ValueType>();
+    values.set('userID', userID);
+    values.set('channelID', channelID);
+    values.set('moderator', isModerator);
+    entry = new Entry<UserInChannelField>(values);
+
+    table.insert(channelID, entry);
     return true;
   }
 
@@ -154,17 +178,28 @@ export class RelationUserInChannel {
     channelID: Snowflake,
     isModerator: boolean,
   ): boolean {
-    const table = database.getTable<UserInChannelField>('userInChannels');
+    let table = database.getTable<UserInChannelField>('userInChannels');
     if (table === undefined) {
       throw Error('No table of users in channels');
     }
-    const values = new Map<UserInChannelField, ValueType>();
+    let values = new Map<UserInChannelField, ValueType>();
     values.set('userID', userID);
     values.set('channelID', channelID);
     values.set('moderator', isModerator);
-    const entry = new Entry<UserInChannelField>(values);
+    let entry = new Entry<UserInChannelField>(values);
 
     table.delete(userID, entry);
+    table = database.getReversedTable<UserInChannelField>('reversedUserInChannels');
+    if (table === undefined) {
+      throw Error('No table of users in channels');
+    }
+    values = new Map<UserInChannelField, ValueType>();
+    values.set('userID', userID);
+    values.set('channelID', channelID);
+    values.set('moderator', isModerator);
+    entry = new Entry<UserInChannelField>(values);
+
+    table.delete(channelID, entry);
     return true;
   }
 }

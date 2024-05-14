@@ -80,7 +80,7 @@ describe('Signup', () => {
 
     const { user_id } = assertSuccess(response);
 
-    expect(await chatServer.db.userExists(user_id)).toEqual(true);
+    expect(chatServer.db.userExists(user_id)).toEqual(true);
     //expect(await chatServer.db.getUserByEmail(signup.email)).not.toBeUndefined();
   });
   it('Server handels invalid signup request', async () => {
@@ -106,7 +106,7 @@ describe('Signup', () => {
     );
     assert(user_id !== undefined);
     assert((await testconnection.onClientSignUpRequest(ws, signup1)).status === 'failed');
-    expect(await chatServer.db.userExists(user_id)).toEqual(true);
+    expect(chatServer.db.userExists(user_id)).toEqual(true);
 
     testconnection.currentUserID = user_id;
 
@@ -120,7 +120,7 @@ describe('Signup', () => {
     };
 
     assert((await testconnection.onClientSignUpRequest(ws, signup2)).status === 'failed');
-    expect(await chatServer.db.userExists(user_id)).toEqual(true);
+    expect(chatServer.db.userExists(user_id)).toEqual(true);
   });
 });
 
@@ -146,7 +146,7 @@ describe('DeleteUser', () => {
 
     await testconnection.onClientDeleteUserRequest(ws, deleteUser);
     //TODO make changes when userExists becomes async
-    expect(await chatServer.db.userExists(user_id)).toEqual(false);
+    expect(chatServer.db.userExists(user_id)).toEqual(false);
   });
 
   it('Server handels invalid deleteUser request, user does not exist', async () => {
@@ -155,15 +155,15 @@ describe('DeleteUser', () => {
 
     const user_id = (testconnection.currentUserID = generateSnowflake());
 
-    expect(await chatServer.db.userExists(user_id)).toEqual(false);
-    const userAmount = await chatServer.db.getUsersCount();
+    expect(chatServer.db.userExists(user_id)).toEqual(false);
+    const userAmount = chatServer.db.getUsersCount();
 
     const deleteUser: DeleteUserRequest = {
       id: user_id,
     };
 
     assert((await testconnection.onClientDeleteUserRequest(ws, deleteUser)).status === 'failed');
-    expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
+    expect(chatServer.db.getUsersCount()).toEqual(userAmount);
   });
 
   it('Server handels invalid deleteUser request, user does not match', async () => {
@@ -190,13 +190,13 @@ describe('DeleteUser', () => {
     );
     assert(other_id !== undefined);
 
-    const userAmount = await chatServer.db.getUsersCount();
+    const userAmount = chatServer.db.getUsersCount();
 
     const deleteUser: DeleteUserRequest = {
       id: other_id,
     };
     await testconnection.onClientDeleteUserRequest(ws, deleteUser);
-    expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
+    expect(chatServer.db.getUsersCount()).toEqual(userAmount);
   });
 
   it('Server handels invalid deleteUser request, user not logged in', async () => {
@@ -212,14 +212,14 @@ describe('DeleteUser', () => {
       10000,
     );
     assert(user_id !== undefined);
-    const userAmount = await chatServer.db.getUsersCount();
+    const userAmount = chatServer.db.getUsersCount();
 
     const deleteUser: DeleteUserRequest = {
       id: user_id,
     };
 
     await testconnection.onClientDeleteUserRequest(ws, deleteUser);
-    expect(await chatServer.db.getUsersCount()).toEqual(userAmount);
+    expect(chatServer.db.getUsersCount()).toEqual(userAmount);
   });
 });
 
@@ -247,9 +247,9 @@ describe('createChannel', () => {
     const response = await testconnection.onClientCreateChannelRequest(ws, createChannel);
     assert(response.status === 'success');
     const { channel_id } = response.response;
-    assert(await chatServer.db.channelExists(channel_id));
-    assert(await chatServer.db.hasPermission(user_id, channel_id));
-    assert(await chatServer.db.isModerator(user_id, channel_id));
+    assert(chatServer.db.channelExists(channel_id));
+    assert(chatServer.db.hasPermission(user_id, channel_id));
+    assert(chatServer.db.isModerator(user_id, channel_id));
   });
 
   it('handles incorrect createchannel requests', async () => {
@@ -319,14 +319,14 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     };
 
     assertSuccess(await testconnection.onClientChannelAskToJoinRequest(ws, askToJoinChannel));
-    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
-    assert(await chatServer.db.hasJoinRequest(user_id, channel_id));
+    assert(!chatServer.db.hasPermission(user_id, channel_id));
+    assert(chatServer.db.hasJoinRequest(user_id, channel_id));
 
     testconnection.currentUserID = moderator_id;
 
     assertSuccess(await testconnection.onClientChannelAcceptRequest(ws, joinChannel));
-    assert(await chatServer.db.hasPermission(user_id, channel_id));
-    assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
+    assert(chatServer.db.hasPermission(user_id, channel_id));
+    assert(!chatServer.db.hasJoinRequest(user_id, channel_id));
   });
 
   it('handles incorrect joinRequestchannel and joinChannel requests', async () => {
@@ -353,7 +353,7 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
 
     //User not logged in
     assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, askToJoinChannel));
-    assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
+    assert(!chatServer.db.hasJoinRequest(user_id, channel_id));
 
     testconnection.currentUserID = user_id;
 
@@ -366,12 +366,12 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     };
 
     assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, join_request_no_channel));
-    assert(!(await chatServer.db.hasPermission(user_id, BigInt(join_request_no_channel.channel_id))));
-    assert(!(await chatServer.db.hasJoinRequest(user_id, BigInt(join_request_no_channel.channel_id))));
+    assert(!chatServer.db.hasPermission(user_id, BigInt(join_request_no_channel.channel_id)));
+    assert(!chatServer.db.hasJoinRequest(user_id, BigInt(join_request_no_channel.channel_id)));
 
     assertFailed(await testconnection.onClientChannelAskToJoinRequest(ws, join_request_already_in_channel));
-    assert(await chatServer.db.hasPermission(user_id, channel_id));
-    assert(!(await chatServer.db.hasJoinRequest(user_id, channel_id)));
+    assert(chatServer.db.hasPermission(user_id, channel_id));
+    assert(!chatServer.db.hasJoinRequest(user_id, channel_id));
 
     // Not in join requests
     const joinChannel1: ChannelAcceptRequest = {
@@ -380,13 +380,13 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     };
     const joining_id = BigInt(joinChannel1.joining_id);
 
-    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
+    assert(!chatServer.db.hasPermission(joining_id, channel_id));
+    assert(!chatServer.db.hasJoinRequest(joining_id, channel_id));
 
     assertFailed(await testconnection.onClientChannelAcceptRequest(ws, joinChannel1));
 
-    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
+    assert(!chatServer.db.hasPermission(joining_id, channel_id));
+    assert(!chatServer.db.hasJoinRequest(joining_id, channel_id));
   });
   it('handles rejectRequest', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -424,18 +424,18 @@ describe('ChannelAcceptRequest, channelJoin and rejectRequest', () => {
     };
     testconnection.currentUserID = joining_id;
 
-    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
+    assert(!chatServer.db.hasPermission(joining_id, channel_id));
+    assert(!chatServer.db.hasJoinRequest(joining_id, channel_id));
 
     assertSuccess(await testconnection.onClientChannelAskToJoinRequest(ws, askToJoinChannel));
 
-    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
-    assert(await chatServer.db.hasJoinRequest(joining_id, channel_id));
+    assert(!chatServer.db.hasPermission(joining_id, channel_id));
+    assert(chatServer.db.hasJoinRequest(joining_id, channel_id));
 
     testconnection.currentUserID = user_id;
     assertSuccess(await testconnection.onClientChannelRejectRequest(ws, rejectJoin));
-    assert(!(await chatServer.db.hasPermission(joining_id, channel_id)));
-    assert(!(await chatServer.db.hasJoinRequest(joining_id, channel_id)));
+    assert(!chatServer.db.hasPermission(joining_id, channel_id));
+    assert(!chatServer.db.hasJoinRequest(joining_id, channel_id));
   });
 });
 
@@ -463,18 +463,18 @@ describe('channelLeave', () => {
       channel_id,
     };
 
-    assert(await chatServer.db.hasPermission(user_id, channel_id));
+    assert(chatServer.db.hasPermission(user_id, channel_id));
     assertSuccess(await testconnection.onClientChannelLeaveRequest(ws, leavechannel));
-    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
+    assert(!chatServer.db.hasPermission(user_id, channel_id));
 
     // User is not in channel
     assertFailed(await testconnection.onClientChannelLeaveRequest(ws, leavechannel));
-    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
+    assert(!chatServer.db.hasPermission(user_id, channel_id));
 
     leavechannel.channel_id = generateSnowflake();
     // Channel does not exist
     assertFailed(await testconnection.onClientChannelLeaveRequest(ws, leavechannel));
-    assert(!(await chatServer.db.hasPermission(user_id, channel_id)));
+    assert(!chatServer.db.hasPermission(user_id, channel_id));
   });
 });
 
@@ -506,8 +506,8 @@ describe('channelAlive', () => {
       channel_id: generateSnowflake(),
     };
 
-    assertSuccess(await testconnection.onClientChannelAliveRequest(ws, aliveChannel1));
-    assertFailed(await testconnection.onClientChannelAliveRequest(ws, aliveChannel2));
+    assertSuccess(testconnection.onClientChannelAliveRequest(ws, aliveChannel1));
+    assertFailed(testconnection.onClientChannelAliveRequest(ws, aliveChannel2));
   });
 });
 
@@ -540,7 +540,7 @@ describe('Login', () => {
       email: 'fakeuser@email.com',
     };
 
-    const { nonce, salt } = assertSuccess(await testconnection.onClientPreLoginRequest(ws, prelogin));
+    const { nonce, salt } = assertSuccess(testconnection.onClientPreLoginRequest(ws, prelogin));
 
     assert(arrayEqual(salt, stored_salt));
 
@@ -660,9 +660,9 @@ describe('Sending a file', () => {
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
-    expect(await chatServer.db.getFileMessagesCount()).toBe(0);
+    expect(chatServer.db.getFileMessagesCount()).toBe(0);
     assertSuccess(await testconnection.onClientSentFileRequest(ws, sendfile));
-    expect(await chatServer.db.getFileMessagesCount()).toBe(1);
+    expect(chatServer.db.getFileMessagesCount()).toBe(1);
   });
   it('Server handels incorrect sendfile request', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -677,9 +677,9 @@ describe('Sending a file', () => {
       bitLength: 1,
       frequencyTable: [['a', 1]],
     };
-    expect(await chatServer.db.getFileMessagesCount()).toBe(0);
+    expect(chatServer.db.getFileMessagesCount()).toBe(0);
     assertFailed(await testconnection.onClientSentFileRequest(ws, sendfile));
-    expect(await chatServer.db.getFileMessagesCount()).toBe(0);
+    expect(chatServer.db.getFileMessagesCount()).toBe(0);
   });
 });
 
@@ -774,7 +774,7 @@ describe('Client make moderator', () => {
 
     assertSuccess(await testconnection.onClientMakeModeratorRequest(ws, req));
 
-    assert(await chatServer.db.isModerator(new_moderator_id, channel_id));
+    assert(chatServer.db.isModerator(new_moderator_id, channel_id));
   });
   it('ban request', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -815,7 +815,7 @@ describe('Client make moderator', () => {
     };
 
     assertSuccess(await testconnection.onClientBanUserRequest(ws, req));
-    assert((await chatServer.db.getChannelBannedUsers(channel_id))?.has(user_to_ban));
+    assert(chatServer.db.getChannelBannedUsers(channel_id)?.has(user_to_ban));
   });
   it('unban request', async () => {
     const [ws, chatServer] = await setupTestServer();
@@ -856,7 +856,7 @@ describe('Client make moderator', () => {
     };
 
     assertSuccess(await testconnection.onClientUnBanUserRequest(ws, req));
-    assert(!(await chatServer.db.getChannelBannedUsers(channel_id))?.has(user_to_unban));
+    assert(!chatServer.db.getChannelBannedUsers(channel_id)?.has(user_to_unban));
   });
 
   it('remove messages request', async () => {
@@ -900,6 +900,6 @@ describe('Client make moderator', () => {
     };
 
     assertSuccess(await testconnection.onClientRemoveMessagesRequest(ws, req));
-    assert((await chatServer.db.getChannelMessages(channel_id))?.every((msg) => msg !== user_id));
+    assert(chatServer.db.getChannelMessages(channel_id)?.every((msg) => msg !== user_id));
   });
 });
