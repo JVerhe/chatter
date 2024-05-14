@@ -261,6 +261,10 @@ export class CreateScreen extends Screen {
       }
       if (channelName.replaceAll(/(\s)/g, '') === '') {
         L_createLabel.setContent('{bold}CREATE{/bold} {#af0000-fg}- Please enter a channel name!{/#af0000-fg}');
+      } else if (channelName.includes(' ')) {
+        L_createLabel.setContent(
+          '{bold}CREATE{/bold} {#af0000-fg}- A channel name cannot contain any spaces!{/#af0000-fg}',
+        );
       } else {
         const resp = await connection.createChannel(channelName, channelType);
         if (resp.status === 'success') {

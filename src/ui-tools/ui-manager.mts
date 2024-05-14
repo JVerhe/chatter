@@ -56,6 +56,42 @@ export class UIManager {
     }
   }
 
+  public showDisconnectedMessage() {
+    if (this.screen !== undefined) {
+      this.screen.destroy();
+    }
+
+    const errorScreen = blessed.box({
+      parent: this.root,
+      width: '100%',
+      height: '100%',
+    });
+    const errorMenu = blessed.box({
+      parent: errorScreen,
+      width: '30%',
+      height: '50%',
+      left: 'center',
+      top: '50%',
+    });
+    blessed.text({
+      parent: errorMenu,
+      width: '50%',
+      align: 'center',
+      left: 'center',
+      top: 0,
+      content: 'The connection with the server has been closed!',
+      style: {
+        fg: '#af0000',
+        bold: true,
+        blink: true,
+      },
+      tags: true,
+    });
+
+    this.root.render();
+    this.root.debug('Connection closed!');
+  }
+
   /**
    * On Logout and DeleteUser, switch back to the startScreen
    */

@@ -20,8 +20,6 @@
 /logout                                     Logout from the server
 /lookup <date>                              Get messages that were sent around the given date
 /makeModerator <user> <?channel>            Makes the given user moderator of the given channel (only moderators)
-/muteChannel <channelID>                    Mutes the given channel for this session
-/muteUser <userID>                          Mutes the given user for this session
 /rejectRequest <user> <?channel>            Reject the join request of this user in your active channel
 /removeMessages <user> <?channel>           Removes the message of a user in a channel (only moderators)
 /sendfile <filepath>                        Send an encoded file in your current active channel
@@ -31,5 +29,3 @@
 /signup <email> <nickname> <password>       Create an account with the given credentials
 /switch <channel>                           Switch your current active channel
 /unban <user> <?channel>                    Unbans a user (only moderators)
-/unmuteChannel <channelID>                  Unmutes the channel
-/unmuteUser <userID>                        Unmutes the given user

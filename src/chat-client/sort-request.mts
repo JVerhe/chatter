@@ -14,6 +14,7 @@ import {
   createChannelsOverview,
   createParticipantsOverview,
   createInvitesOverview,
+  printMessageLookupResult,
 } from '../ui-tools/visualization.mjs';
 import type { ServerConnection } from './server-connection.mjs';
 import { ChannelType } from '../database/database-proto.mjs';
@@ -643,34 +644,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
               break;
             }
             printServerResponse('> Here are the messages you were looking for:');
-            for (const msg of messages.response) {
-              switch (msg.message_type) {
-                case 'TextMessage':
-                  printServerResponse(
-                    `Message from ${msg.senderNick} at ${new Date(msg.sendAtUtcTimestamp).toString()}: ${msg.text}`,
-                  );
-                  break;
-                case 'FileMessage':
-                  printServerResponse(
-                    `File from ${msg.senderNick} at ${new Date(msg.sendAtUtcTimestamp).toString()} with id: ${msg.id}`,
-                  );
-                  break;
-                case 'DirectMessage':
-                  try {
-                    decryptMessage(conn.getPrivateKey() as Uint8Array, msg.public_key, msg.message);
-                  } catch (e) {
-                    printServerResponse('Decryption failed');
-                  }
-                  printServerResponse(
-                    `Message from ${msg.senderNick} at ${new Date(msg.sendAtUtcTimestamp).toString()}: ${decryptMessage(
-                      conn.getPrivateKey() as Uint8Array,
-                      msg.public_key,
-                      msg.message,
-                    )}`,
-                  );
-                  break;
-              }
-            }
+            printMessageLookupResult(messages.response, conn.currentUserID, conn.getPrivateKey());
           }
         }
         break;
@@ -817,7 +791,7 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
               );
             } else if (resp.pretty_error === 'Insufficient permission') {
               printServerResponse(
-                "> Failed to ban '${user_identifier}', you have to be a moderator to use this command",
+                `> Failed to ban '${user_identifier}', you have to be a moderator to use this command`,
               );
             } else if (resp.pretty_error === 'user_to_ban not in channel') {
               printServerResponse(`> Failed to ban '${user_identifier}'. The user isn't in this channel`);
@@ -977,7 +951,15 @@ export async function sortRequest(inputRequest: string, conn: ServerConnection) 
               } else {
                 const resp = await conn.sendMessage(inputRequest);
                 if (resp.status === 'failed') {
-                  printServerResponse('Failed to send message.');
+                  if (resp.pretty_error === 'Login required') {
+                    printServerResponse(
+                      '> Failed to send message. Please use the command /login or /signup to create an account',
+                    );
+                  } else if (resp.status === 'failed' && resp.pretty_error === 'No active channel') {
+                    printServerResponse('> Failed to send message. You are currently not active in a channel');
+                  } else {
+                    printServerResponse('Failed to send message.');
+                  }
                 }
               }
             }

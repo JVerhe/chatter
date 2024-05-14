@@ -4,7 +4,12 @@
 import { getPrintInColorStyleFormat } from './print-color.mjs';
 import { extractTimestamp, type Snowflake } from '../protocol/common.mjs';
 import { uiManager } from '../chat-client/chat-client.mjs';
-import type { MessageData } from '../protocol/proto.mjs';
+import type { LookupMessageResult, MessageData } from '../protocol/proto.mjs';
+import { decryptMessage } from '../lib/encryption.mjs';
+
+const COLOUR_GRAY = '#777777';
+const OPEN_GRAY = '{' + COLOUR_GRAY + '-fg}';
+const CLOSE_GRAY = '{/' + COLOUR_GRAY + '-fg}';
 
 /**
  * Replaces console.log(text)
@@ -473,6 +478,84 @@ export function printReceivedInvite(channelID: Snowflake, channelName: string, s
     getPrintInColorStyleFormat(channelName, channelColor(channelID));
 
   return string;
+}
+
+export function printMessageLookupResult(
+  messageData: LookupMessageResult,
+  myID: Snowflake | null,
+  privateKey: Uint8Array | null,
+) {
+  for (const message of messageData) {
+    const timestamp = new Date(extractTimestamp(message.id));
+    const hours = timestamp.getHours().toLocaleString('en-US', {
+      minimumIntegerDigits: 2,
+      useGrouping: false,
+    });
+    const minutes = timestamp.getMinutes().toLocaleString('en-US', {
+      minimumIntegerDigits: 2,
+      useGrouping: false,
+    });
+    let printString = OPEN_GRAY + hours + ':' + minutes + ' ';
+    if (message.message_type === 'FileMessage') {
+      printString =
+        printString +
+        '{bold}' +
+        message.senderNick +
+        '{/bold}' +
+        CLOSE_GRAY +
+        '\n' +
+        OPEN_GRAY +
+        'New file sent with fileID: ' +
+        message.id.toString() +
+        CLOSE_GRAY +
+        '\n {/}';
+      uiManager.print(printString);
+    } else {
+      // It is a TextMessage or a DirectMessage
+      let messageContent: string | null = null;
+      if (message.message_type === 'TextMessage') {
+        messageContent = message.text;
+      } else {
+        try {
+          messageContent = decryptMessage(privateKey as Uint8Array, message.public_key, message.message);
+        } catch (e) {
+          messageContent = null;
+          printServerResponse('Decryption failed');
+        }
+      }
+      if (messageContent !== null) {
+        if (myID === message.senderID) {
+          printString =
+            '{right}' +
+            OPEN_GRAY +
+            printString +
+            '{bold}You {/bold}' +
+            CLOSE_GRAY +
+            '{/right}\n' +
+            '{right}' +
+            OPEN_GRAY +
+            messageContent +
+            CLOSE_GRAY +
+            '{/right}\n {/}';
+        } else {
+          printString =
+            OPEN_GRAY +
+            printString +
+            '{bold}' +
+            message.senderNick +
+            '{/bold}' +
+            CLOSE_GRAY +
+            '\n' +
+            OPEN_GRAY +
+            messageContent +
+            CLOSE_GRAY +
+            '\n {/}';
+        }
+
+        uiManager.print(printString);
+      }
+    }
+  }
 }
 
 /**

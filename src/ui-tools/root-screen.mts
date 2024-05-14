@@ -14,6 +14,28 @@ export function createRootScreen(): blessed.Widgets.Screen {
 
   rootScreen.debug('Welkom :)');
 
+  const establishMenu = blessed.box({
+    parent: rootScreen,
+    width: '30%',
+    height: '50%',
+    left: 'center',
+    top: '50%',
+  });
+  blessed.text({
+    parent: establishMenu,
+    width: '50%',
+    align: 'center',
+    left: 'center',
+    top: 0,
+    content: 'Establishing connection\n   with the server...',
+    style: {
+      fg: '#fefe00',
+      bold: true,
+      blink: true,
+    },
+    tags: true,
+  });
+
   // Listen for universal keypresses
   // Navigation on the rootScreen with (up), (down) and (tab)
   // (!) TextBox and FileManager elements should be handles seperately

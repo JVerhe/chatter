@@ -265,8 +265,10 @@ export class ServerConnection {
         message,
       };
       return await this.sendRequest('sendMessage', req);
+    } else if (this.activeChannel === null) {
+      return { status: 'failed', pretty_error: 'No active channel' };
     } else {
-      return { status: 'failed', pretty_error: 'You are not logged in' };
+      return { status: 'failed', pretty_error: 'Login required' };
     }
   }
 
